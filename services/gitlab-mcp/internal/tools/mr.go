@@ -1,0 +1,148 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-08
+package tools
+
+import (
+	"strconv"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/syakuis/pkg/climcp"
+)
+
+// MRListInput is the input for the mr_list tool.
+type MRListInput struct {
+	Project      string   `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
+	Group        string   `json:"group,omitempty" jsonschema:"list merge requests across an entire group instead of a single project"`
+	State        string   `json:"state,omitempty" jsonschema:"merge request state: opened, closed, merged, or all (default: opened)"`
+	Assignee     string   `json:"assignee,omitempty" jsonschema:"filter by assignee username"`
+	Labels       []string `json:"labels,omitempty" jsonschema:"filter by labels"`
+	TargetBranch string   `json:"target_branch,omitempty" jsonschema:"filter by target branch"`
+	SourceBranch string   `json:"source_branch,omitempty" jsonschema:"filter by source branch"`
+	Author       string   `json:"author,omitempty" jsonschema:"filter by author username"`
+	Page         int      `json:"page,omitempty" jsonschema:"page number (default: 1)"`
+	PerPage      int      `json:"per_page,omitempty" jsonschema:"items per page, max 100 (default: 20)"`
+	OrderBy      string   `json:"order_by,omitempty" jsonschema:"created_at or updated_at"`
+	Sort         string   `json:"sort,omitempty" jsonschema:"asc or desc"`
+}
+
+// MRViewInput is the input for the mr_view and mr_diff tools.
+type MRViewInput struct {
+	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
+	IID     int    `json:"iid" jsonschema:"merge request IID"`
+}
+
+// MRCreateInput is the input for the mr_create tool.
+type MRCreateInput struct {
+	Project            string   `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
+	Title              string   `json:"title" jsonschema:"merge request title"`
+	SourceBranch       string   `json:"source_branch" jsonschema:"source branch name"`
+	TargetBranch       string   `json:"target_branch" jsonschema:"target branch name"`
+	Description        string   `json:"description,omitempty" jsonschema:"merge request description"`
+	Assignee           string   `json:"assignee,omitempty" jsonschema:"assignee username"`
+	Labels             []string `json:"labels,omitempty" jsonschema:"labels to apply"`
+	RemoveSourceBranch bool     `json:"remove_source_branch,omitempty" jsonschema:"delete the source branch after merge"`
+	Squash             bool     `json:"squash,omitempty" jsonschema:"squash commits on merge"`
+	Draft              bool     `json:"draft,omitempty" jsonschema:"create as a draft merge request"`
+}
+
+// MRUpdateInput is the input for the mr_update tool.
+type MRUpdateInput struct {
+	Project            string   `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
+	IID                int      `json:"iid" jsonschema:"merge request IID"`
+	Title              string   `json:"title,omitempty" jsonschema:"new title"`
+	Description        string   `json:"description,omitempty" jsonschema:"new description"`
+	TargetBranch       string   `json:"target_branch,omitempty" jsonschema:"new target branch"`
+	Assignee           string   `json:"assignee,omitempty" jsonschema:"new assignee username"`
+	AddLabels          []string `json:"add_labels,omitempty" jsonschema:"labels to add"`
+	RemoveLabels       []string `json:"remove_labels,omitempty" jsonschema:"labels to remove"`
+	RemoveSourceBranch *bool    `json:"remove_source_branch,omitempty" jsonschema:"change the delete-source-branch-on-merge setting"`
+	Squash             *bool    `json:"squash,omitempty" jsonschema:"change the squash-on-merge setting"`
+}
+
+// MRCloseInput is the input for the mr_close tool.
+type MRCloseInput struct {
+	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
+	IID     int    `json:"iid" jsonschema:"merge request IID"`
+}
+
+func registerMR(s *mcp.Server, bin string) {
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "mr_list",
+		Description: "List GitLab merge requests for a project or group",
+	}, bin, func(in MRListInput) []string {
+		args := []string{"mr", "list"}
+		args = appendStr(args, "--project", in.Project)
+		args = appendStr(args, "--group", in.Group)
+		args = appendStr(args, "--state", in.State)
+		args = appendStr(args, "--assignee", in.Assignee)
+		args = appendStrSlice(args, "--label", in.Labels)
+		args = appendStr(args, "--target-branch", in.TargetBranch)
+		args = appendStr(args, "--source-branch", in.SourceBranch)
+		args = appendStr(args, "--author", in.Author)
+		args = appendInt(args, "--page", in.Page)
+		args = appendInt(args, "--per-page", in.PerPage)
+		args = appendStr(args, "--order-by", in.OrderBy)
+		args = appendStr(args, "--sort", in.Sort)
+		return args
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "mr_view",
+		Description: "Show a GitLab merge request's details",
+	}, bin, func(in MRViewInput) []string {
+		args := []string{"mr", "view", strconv.Itoa(in.IID)}
+		return appendStr(args, "--project", in.Project)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "mr_diff",
+		Description: "Show a GitLab merge request's changed files and diff",
+	}, bin, func(in MRViewInput) []string {
+		args := []string{"mr", "diff", strconv.Itoa(in.IID)}
+		return appendStr(args, "--project", in.Project)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "mr_create",
+		Description: "Create a new GitLab merge request",
+	}, bin, func(in MRCreateInput) []string {
+		args := []string{"mr", "create",
+			"--title", in.Title,
+			"--source-branch", in.SourceBranch,
+			"--target-branch", in.TargetBranch,
+		}
+		args = appendStr(args, "--project", in.Project)
+		args = appendStr(args, "--description", in.Description)
+		args = appendStr(args, "--assignee", in.Assignee)
+		args = appendStrSlice(args, "--label", in.Labels)
+		args = appendBool(args, "--remove-source-branch", in.RemoveSourceBranch)
+		args = appendBool(args, "--squash", in.Squash)
+		args = appendBool(args, "--draft", in.Draft)
+		return args
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "mr_update",
+		Description: "Update an existing GitLab merge request",
+	}, bin, func(in MRUpdateInput) []string {
+		args := []string{"mr", "update", strconv.Itoa(in.IID)}
+		args = appendStr(args, "--project", in.Project)
+		args = appendStr(args, "--title", in.Title)
+		args = appendStr(args, "--description", in.Description)
+		args = appendStr(args, "--target-branch", in.TargetBranch)
+		args = appendStr(args, "--assignee", in.Assignee)
+		args = appendStrSlice(args, "--label", in.AddLabels)
+		args = appendStrSlice(args, "--unlabel", in.RemoveLabels)
+		args = appendOptBool(args, "--remove-source-branch", in.RemoveSourceBranch)
+		args = appendOptBool(args, "--squash", in.Squash)
+		return args
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "mr_close",
+		Description: "Close a GitLab merge request (reversible; does not delete it)",
+	}, bin, func(in MRCloseInput) []string {
+		args := []string{"mr", "close", strconv.Itoa(in.IID), "--yes"}
+		return appendStr(args, "--project", in.Project)
+	})
+}

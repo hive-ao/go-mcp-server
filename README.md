@@ -16,9 +16,18 @@ go-mcp-server/
 
 모듈을 추가하는 규칙은 `pkg/README.md`, `services/README.md`를 참고한다. 구성 원칙 전체는 `~/.claude/guidelines/go-monorepo.md`를 따른다.
 
+## 서비스
+
+| 서비스 | 감싸는 CLI | 설명 |
+|---|---|---|
+| [`services/gitlab-mcp`](./services/gitlab-mcp) | `gitlab-cli` | GitLab MR·코멘트·디스커션 등을 MCP 툴로 노출 |
+| [`services/dooray-mcp`](./services/dooray-mcp) | `dooray-cli` | Dooray 업무(post)·위키를 MCP 툴로 노출 |
+
+둘 다 CLI 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json`으로 서브프로세스 실행한다. 설계 배경은 [`docs/mcp-design.md`](./docs/mcp-design.md), 각 서비스의 `mcp.json` 연결 방법은 서비스별 README를 참고한다.
+
 ## 현재 상태
 
-골격만 구성된 상태이며, 아직 등록된 MCP 서버는 없다.
+`pkg/climcp`(공유 어댑터), `services/gitlab-mcp`, `services/dooray-mcp` 구현 완료. 배포(Docker/CI)는 아직 구성하지 않았다.
 
 ## 개발
 

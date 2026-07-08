@@ -20,12 +20,16 @@
 - 공유 라이브러리: `github.com/syakuis/pkg/<name>`
 - 서비스: `github.com/syakuis/<service-name>`
 
+## 서비스
+
+- `gitlab-mcp`, `dooray-mcp`: 기존 `gitlab-cli`/`dooray-cli` 바이너리를 서브프로세스로 감싸는 MCP 서버. 둘 다 구현 완료 (`pkg/climcp` 공유 어댑터 사용). 상세 설계는 [`docs/mcp-design.md`](./mcp-design.md) 참고.
+
 ## 현재 구현 한계
 
-- 골격만 구성된 상태다. `pkg/`, `services/` 아래 실제 모듈은 아직 없다.
-- `go.work`의 `use` 목록이 비어 있다. 첫 모듈 추가 시 등록한다.
-- `deployments/docker-compose.yml`은 아직 없다. 첫 서비스 추가 시 작성한다.
-- CI/CD(GitLab CI) 파이프라인은 아직 구성하지 않았다. 서비스가 추가되는 시점에 `~/.claude/guidelines/go.md`의 CI/CD 섹션을 따라 구성한다.
+- `deployments/docker-compose.yml`은 아직 없다. `gitlab-mcp`/`dooray-mcp`는 mcp.json이 로컬 서브프로세스(stdio)로 구동하는 성격이라 Docker 배포와는 맞지 않는다 — 추후 HTTP 기반 서비스가 추가되면 그때 작성한다.
+- `Procfile`은 각 MCP 서버를 개별적으로 `go run`하는 참고용이다. stdio 기반 서버라 `goreman`으로 여러 개를 한 번에 띄워도 상호작용(표준입력)은 별도로 붙여야 한다.
+- CI/CD(GitLab CI) 파이프라인은 아직 구성하지 않았다. 필요해지면 `~/.claude/guidelines/go.md`의 CI/CD 섹션을 따라 구성한다.
+- MCP 서버 바이너리 자체의 자동 설치(`go install` 기반)는 미구현 — `docs/mcp-design.md`의 "현재 구현 한계" 참고.
 
 ## 참고한 기존 프로젝트
 
