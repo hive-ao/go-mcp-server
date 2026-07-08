@@ -1,0 +1,43 @@
+# dooray-mcp
+
+`dooray-cli`(`/Volumes/Develop/workspace/devtools/go-dooray-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `dooray-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+
+## 사전 준비
+
+`dooray-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
+
+- PATH에 설치 (기본으로 탐색하는 방식, 예: `/usr/local/bin/dooray-cli`)
+- `DOORAY_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
+
+`dooray-cli` 자체의 설정(`~/.config/dooray-cli/config.yaml` 또는 `DOORAY_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
+
+## 빌드
+
+```bash
+cd services/dooray-mcp
+go build -o dooray-mcp ./cmd
+```
+
+## mcp.json 연결 (Claude Code, Codex 등)
+
+```json
+{
+  "mcpServers": {
+    "dooray": {
+      "command": "/absolute/path/to/dooray-mcp"
+    }
+  }
+}
+```
+
+PATH에 설치했다면 `"command": "dooray-mcp"`만으로 충분하다.
+
+## 노출 툴
+
+`post_list`, `post_get`, `post_create`, `post_update`, `post_done`, `post_workflow`, `post_comment_list`, `post_comment_create`, `wiki_list`, `wiki_get`, `wiki_create`, `wiki_update`, `wiki_comment_list`, `wiki_comment_create`
+
+`tag`·`messenger`·`member`·`organization`·`cache` 전체와 모든 `delete` 명령은 의도적으로 노출하지 않는다 (관리자 권한 또는 파괴적 동작). 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.
+
+## 마크다운 기반 툴
+
+`post_create`/`post_update`/`wiki_create`/`wiki_update`는 `dooray-cli`의 마크다운 파일 인자를 흉내 내기 위해, 입력받은 `subject`/`body`로 임시 마크다운 파일(`# subject\n\n{body}`)을 만들어 전달한 뒤 삭제한다 (`dooray-cli`의 `internal/mdparse`는 frontmatter 없이 첫 `# ` 줄을 subject로, 파일 전체를 body로 사용한다).

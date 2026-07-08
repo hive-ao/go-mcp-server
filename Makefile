@@ -1,5 +1,5 @@
-PKGS    :=
-SVCS    :=
+PKGS    := pkg/climcp
+SVCS    := services/gitlab-mcp services/dooray-mcp
 MODULES := $(PKGS) $(SVCS)
 
 build:

@@ -1,0 +1,267 @@
+# MCP 서버 설계
+
+## 목적
+
+기존에 각자 독립적으로 개발된 명령 프로그램(CLI)을 MCP(Model Context Protocol) 서버로 노출해, Claude Code·Codex 같은 MCP 호스트가 `mcp.json` 표준 설정만으로 이 명령들을 도구(tool)로 호출할 수 있게 한다.
+
+1차 대상:
+
+- `gitlab-cli` (`/Volumes/Develop/workspace/devtools/go-gitlab-cli`) → `services/gitlab-mcp`
+- `dooray-cli` (`/Volumes/Develop/workspace/devtools/go-dooray-cli`) → `services/dooray-mcp`
+
+두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
+
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(16개 툴), `services/dooray-mcp`(14개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+
+## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
+
+두 CLI의 재사용 가능한 로직(`internal/api`, `internal/dooray`, `internal/config` 등)은 전부 `internal/` 아래에 있어 Go 언어 규칙상 다른 모듈에서 import할 수 없다. 검토한 대안:
+
+| 방식 | 내용 | 채택 여부 |
+|---|---|---|
+| A. CLI 리포의 `internal/` → `pkg/` 공개 리팩터링 | 코드 레벨 재사용 | 기각 — 기존 CLI 2개를 건드려야 하고 이번 범위 밖 |
+| B. CLI 로직을 이 모노레포에 복사/이식 | 빠름 | 기각 — 원본과 별도로 관리되어 곧 어긋남 |
+| **C. 설치된 CLI 바이너리를 서브프로세스로 실행** | `gitlab-cli`/`dooray-cli` 바이너리를 `--agent --json`으로 호출 | **채택** |
+
+두 CLI에는 이미 `--agent` 모드가 구현되어 있다.
+
+- 성공: `{"status":"success","data":...,"meta":{...}}`
+- 실패: `{"status":"error","error":{"code":...,"message":...}}`, 결정적 종료 코드(0/1/2=401/3=403/4=404/5=422·400/6=network 등)
+- 확인 프롬프트·`$EDITOR` 호출 없이 항상 비대화형으로 동작
+
+이 봉투를 그대로 MCP 툴 응답으로 변환하기만 하면 되므로, MCP 서버는 자격증명이나 API 로직을 전혀 다루지 않는 무상태 어댑터로 남는다. 자격증명은 서브프로세스로 실행되는 CLI가 각자의 기존 설정 파일(`~/.gitlab-cli/config.yaml`, `~/.config/dooray-cli/config.yaml`)을 그대로 읽어 처리한다.
+
+## MCP 코어: 공식 SDK 사용
+
+MCP 프로토콜(초기화, 세션, JSON-RPC 프레이밍, stdio 전송 등)은 직접 구현하지 않고 공식 Go SDK를 사용한다.
+
+- 모듈: `github.com/modelcontextprotocol/go-sdk/mcp` (Anthropic·Google 공동 유지)
+- 서버 생성: `mcp.NewServer(&mcp.Implementation{Name: "...", Version: "..."}, nil)`
+- 툴 등록: `mcp.AddTool[In, Out any](server, &mcp.Tool{Name, Description}, handler)` — `In`/`Out`은 `json`+`jsonschema` 태그가 붙은 Go 구조체. SDK가 구조체로부터 JSON Schema를 자동 생성한다.
+- 실행: `server.Run(ctx, &mcp.StdioTransport{})`
+
+## 구조
+
+```
+go-mcp-server/
+├── pkg/
+│   └── climcp/                          공유 어댑터
+│       ├── go.mod
+│       ├── runner.go                     서브프로세스 실행 + agent 봉투 파싱
+│       ├── binary.go                     바이너리 경로 탐색 (PATH + env override)
+│       ├── tempfile.go                   임시 마크다운 파일 기반 실행 (RunWithTempFile)
+│       └── tool.go                       RegisterCLITool / RegisterCLIToolWithTempFile (mcp.AddTool 감싸기)
+│
+├── services/
+│   ├── gitlab-mcp/
+│   │   ├── go.mod
+│   │   ├── cmd/main.go                    mcp.NewServer + StdioTransport
+│   │   └── internal/tools/                툴 1개 = 파일 1개 + register.go/args.go
+│   │       ├── mr.go                      mr_list/view/diff/create/update/close
+│   │       ├── comment.go                 comment_list/create/update
+│   │       ├── discussion.go              discussion_list/create/resolve
+│   │       ├── project.go                 project_list/view (읽기 전용)
+│   │       ├── group.go                   group_list (읽기 전용)
+│   │       └── file.go                    file_get
+│   │
+│   └── dooray-mcp/
+│       ├── go.mod
+│       ├── cmd/main.go
+│       └── internal/tools/
+│           ├── post.go                    post_list/get/create/update/done/workflow
+│           ├── post_comment.go            post_comment_list/create
+│           ├── wiki.go                    wiki_list/get/create/update
+│           └── wiki_comment.go            wiki_comment_list/create
+```
+
+모듈 등록·`require`+`replace`·`go.work` 등록 규칙은 `~/.claude/guidelines/go-monorepo.md`를 그대로 따른다 (반복하지 않음).
+
+### 모듈 경로
+
+- `github.com/syakuis/pkg/climcp`
+- `github.com/syakuis/gitlab-mcp`
+- `github.com/syakuis/dooray-mcp`
+
+## 데이터 흐름
+
+```mermaid
+sequenceDiagram
+    participant Client as "Claude Code / Codex"
+    participant MCP as "gitlab-mcp<br>(MCP Server)"
+    participant CLI as "gitlab-cli<br>(subprocess)"
+    participant API as "GitLab API"
+
+    Client->>MCP: "MCP tool call: mr_create(...)"
+    MCP->>CLI: "exec: gitlab-cli mr create --agent --json ..."
+    CLI->>API: "REST 호출"
+    API-->>CLI: "응답"
+    CLI-->>MCP: "{status, data} JSON 봉투 (stdout)"
+    MCP-->>Client: "CallToolResult"
+```
+
+```mermaid
+graph TD
+    A["services/gitlab-mcp"] --> C["pkg/climcp"]
+    B["services/dooray-mcp"] --> C
+    A -->|"exec"| D["gitlab-cli<br>(PATH에 설치된 바이너리)"]
+    B -->|"exec"| E["dooray-cli<br>(PATH에 설치된 바이너리)"]
+```
+
+## pkg/climcp 어댑터 개념
+
+```go
+// runner.go
+type AgentEnvelope struct {
+    Status string          `json:"status"`
+    Data   json.RawMessage `json:"data,omitempty"`
+    Error  *AgentError     `json:"error,omitempty"`
+}
+
+type AgentError struct {
+    Code    string `json:"code"`
+    Message string `json:"message"`
+}
+
+// Run executes bin with args + "--agent" "--json", parses the CLI's agent-mode envelope.
+func Run(ctx context.Context, bin string, args []string) (json.RawMessage, error)
+
+// binary.go
+// ResolveBinary looks up name on PATH; envVar, if set, overrides the lookup.
+func ResolveBinary(name, envVar string) (string, error)
+
+// tempfile.go
+// RunWithTempFile writes content to a temp file, runs bin with args plus
+// the temp file path, and removes the file afterward.
+func RunWithTempFile(ctx context.Context, bin string, args []string, content string) (json.RawMessage, error)
+
+// tool.go
+// RegisterCLITool wires an MCP tool to a CLI subcommand invocation.
+func RegisterCLITool[In any](server *mcp.Server, tool *mcp.Tool, bin string, toArgs func(In) []string)
+
+// RegisterCLIToolWithTempFile is RegisterCLITool for commands whose sole
+// positional argument is a markdown file (see RunWithTempFile).
+func RegisterCLIToolWithTempFile[In any](server *mcp.Server, tool *mcp.Tool, bin string, toArgs func(In) []string, toContent func(In) string)
+```
+
+`RegisterCLITool`의 핸들러는 내부적으로 `toArgs(input)`으로 CLI 인자를 만들고 `Run`을 호출해, 성공 시 `data`를 MCP 결과 콘텐츠로, 실패 시 `AgentError`를 `IsError: true` MCP 결과로 변환한다. 새 툴을 추가할 때 이 계층은 건드리지 않는다.
+
+### 서비스 쪽 예시 (gitlab-mcp/internal/tools/mr.go 일부)
+
+```go
+type MRCreateInput struct {
+    Project      string `json:"project" jsonschema:"GitLab project path (group/project)"`
+    Title        string `json:"title" jsonschema:"merge request title"`
+    SourceBranch string `json:"source_branch" jsonschema:"source branch name"`
+    TargetBranch string `json:"target_branch" jsonschema:"target branch name"`
+    Description  string `json:"description,omitempty" jsonschema:"merge request description"`
+}
+
+func registerMRCreate(s *mcp.Server, bin string) {
+    climcp.RegisterCLITool(s, &mcp.Tool{
+        Name:        "mr_create",
+        Description: "Create a new GitLab merge request",
+    }, bin, func(in MRCreateInput) []string {
+        args := []string{"mr", "create",
+            "--project", in.Project,
+            "--title", in.Title,
+            "--source-branch", in.SourceBranch,
+            "--target-branch", in.TargetBranch,
+        }
+        if in.Description != "" {
+            args = append(args, "--description", in.Description)
+        }
+        return args
+    })
+}
+```
+
+새 CLI 명령을 MCP 툴로 추가하는 절차: `internal/tools/`에 Input 구조체 + `toArgs` 함수 하나를 작성해 `RegisterCLITool`을 호출하는 파일을 추가한다. 15~20줄 내외.
+
+### 대화형 입력이 있는 CLI 명령 처리
+
+일부 명령(`comment create`, `wiki comment create` 등)은 `--body`를 생략하면 `$EDITOR`를 여는데, `--agent` 모드는 이를 비활성화하고 실패 처리한다. 따라서 MCP 툴의 Input 구조체에서는 CLI 상에서 선택적이던 필드(예: `body`)를 **필수 필드로 승격**한다 — MCP 호출에는 TTY가 없으므로 에디터로 대체할 방법이 없다.
+
+### 마크다운 파일 기반 명령 (Dooray) — 해결됨
+
+`dooray-cli`의 `post create/update`, `wiki create/update`는 로컬 마크다운 파일 경로를 인자로 받는다. 구현 단계에서 `go-dooray-cli/internal/mdparse`를 확인한 결과, frontmatter는 쓰지 않는다 — 첫 `# 제목` 줄을 subject로, **파일 전체 내용**(그 `#` 줄 포함)을 그대로 body로 사용하는 단순한 파서다.
+
+그래서 `climcp.RunWithTempFile(ctx, bin, args, content string)` + `RegisterCLIToolWithTempFile`을 추가해, MCP 입력의 `subject`/`body` 필드로 `# {subject}\n\n{body}\n` 형태의 임시 마크다운 파일을 만들고 그 경로를 CLI에 넘긴 뒤 삭제한다 (`services/dooray-mcp/internal/tools/markdown.go`의 `renderMarkdown`).
+
+## 노출 툴 범위 (화이트리스트)
+
+CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 `docs/worker.md`에 이미 기록된 원칙 — "GitLab MCP Server는 이슈 생성/조회, MR 생성/조회, 코드리뷰 코멘트 작성 권한만 노출", "Dooray MCP Server도 업무 등록/상태 갱신 범위로 한정" — 을 따른다. CLI 자체가 거부하는 `project delete`/`group delete` 같은 명령뿐 아니라, CLI에서는 허용되지만 LLM이 실수로 호출하면 위험한 명령(`mr delete` 등)도 애초에 등록하지 않는다.
+
+새 CLI 명령이 추가되어도 자동으로 MCP 툴이 되지 않는다 — 개발자가 `internal/tools/`에 파일을 추가해야 노출된다. 이 문서의 목록은 초기 화이트리스트이며, 실제 등록 여부는 `internal/tools/` 코드가 최종 근거다.
+
+### gitlab-mcp
+
+| 툴 | CLI 명령 | 비고 |
+|---|---|---|
+| `mr_list` | `mr list` | 읽기 |
+| `mr_view` | `mr view` | 읽기 |
+| `mr_diff` | `mr diff` | 읽기 |
+| `mr_create` | `mr create` | 쓰기 |
+| `mr_update` | `mr update` | 쓰기 |
+| `mr_close` | `mr close` | 쓰기 (되돌릴 수 있음) |
+| `comment_list` | `comment list` | 읽기 |
+| `comment_create` | `comment create` | 쓰기 (`--body` 필수화) |
+| `comment_update` | `comment update` | 쓰기 (`--body` 필수화) |
+| `discussion_list` | `discussion list` | 읽기 |
+| `discussion_create` | `discussion create` | 쓰기 |
+| `discussion_resolve` | `discussion resolve` | 쓰기 |
+| `project_list` | `project list` | 읽기 |
+| `project_view` | `project view` | 읽기 |
+| `group_list` | `group list` | 읽기 |
+| `file_get` | `file get` | 읽기 |
+
+제외: `project create/update/delete`, `group create/update/delete`, `mr delete`, `comment delete`, `discussion delete` — 파괴적이거나 관리자 권한 성격.
+
+### dooray-mcp
+
+| 툴 | CLI 명령 | 비고 |
+|---|---|---|
+| `post_list` | `post list` | 읽기 |
+| `post_get` | `post get` | 읽기 |
+| `post_create` | `post create` | 쓰기 (임시 마크다운 파일 사용) |
+| `post_update` | `post update` | 쓰기 (임시 마크다운 파일 사용) |
+| `post_done` | `post done` | 쓰기 |
+| `post_workflow` | `post workflow` | 쓰기 |
+| `post_comment_list` | `post comment list` | 읽기 |
+| `post_comment_create` | `post comment create` | 쓰기 (`--body` 필수화) |
+| `wiki_list` | `wiki list` | 읽기 |
+| `wiki_get` | `wiki get` | 읽기 |
+| `wiki_create` | `wiki create` | 쓰기 (임시 마크다운 파일 사용) |
+| `wiki_update` | `wiki update` | 쓰기 (임시 마크다운 파일 사용) |
+| `wiki_comment_list` | `wiki comment list` | 읽기 |
+| `wiki_comment_create` | `wiki comment create` | 쓰기 (`--body` 필수화) |
+
+제외: `tag`·`messenger`·`member`·`organization`·`cache` 전체, 모든 `delete` 명령 — 관리자 권한(Admin API) 또는 파괴적 동작.
+
+## 바이너리 경로 해석
+
+`pkg/climcp.ResolveBinary(name, envVar)`:
+
+1. `envVar`(예: `GITLAB_MCP_CLI_BIN`, `DOORAY_MCP_CLI_BIN`)가 설정되어 있으면 그 경로를 그대로 사용.
+2. 아니면 `exec.LookPath(name)`으로 PATH에서 탐색.
+3. 둘 다 실패하면 서버 시작을 중단하고 "`gitlab-cli`가 설치되어 있지 않습니다. go-gitlab-cli를 먼저 빌드/설치하세요" 형태의 안내 에러로 종료.
+
+바이너리 자동 설치(`go install` 등)는 이번 범위에 포함하지 않는다 — 아래 "현재 구현 한계" 참고.
+
+## mcp.json 연결
+
+```json
+{
+  "mcpServers": {
+    "gitlab": { "command": "gitlab-mcp" },
+    "dooray": { "command": "dooray-mcp" }
+  }
+}
+```
+
+`gitlab-mcp`/`dooray-mcp` 바이너리를 PATH에 설치하면 `command`에 이름만 쓰면 된다. PATH에 없으면 절대경로를 `command`에 지정한다.
+
+## 현재 구현 한계
+
+- 바이너리 자동 설치(`go install` 기반, brew/npm의 Go 버전)는 미구현. 시도하려면 두 가지 전제가 필요하다: (1) `go-gitlab-cli`의 `go.mod` module 경로가 현재 `go-gitlab-cli`로만 되어 있어 실제 호스팅 주소(`gitlab.frefins.link/frefins/go-gitlab-cli`)와 다름 — `go install`이 어디서 받아올지 알 수 없는 상태. `go-dooray-cli`도 module이 `github.com/syaku/go-dooray-cli`로 선언돼 있지만 실제로는 같은 사설 GitLab에 있어 마찬가지로 안 맞음. (2) 사설 GitLab이므로 `GOPRIVATE=gitlab.frefins.link` 설정이 필요. 두 CLI 리포를 수정하는 별도 작업이므로 범위 밖으로 미뤘다 — PATH에 없으면 안내 에러로 종료한다.
+- CI/CD, Docker 배포(`deployments/docker-compose.yml`)는 아직 구성하지 않았다. stdio 기반 MCP 서버는 Docker 배포와 성격이 맞지 않아 필요성이 생기면 그때 재검토한다.
+- `mr_close`는 항상 `--yes`를 붙여 확인 프롬프트를 건너뛴다 (`--agent` 모드가 이미 프롬프트를 생략하므로 중복 안전장치).

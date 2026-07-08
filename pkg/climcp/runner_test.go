@@ -1,0 +1,80 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-08
+package climcp
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strconv"
+	"testing"
+)
+
+// newFakeCLI writes a shell script that prints body to stdout and exits with
+// code, standing in for a real --agent-mode CLI binary.
+func newFakeCLI(t *testing.T, body string, code int) string {
+	t.Helper()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "fake-cli")
+	script := "#!/bin/sh\ncat <<'EOF'\n" + body + "\nEOF\nexit " + strconv.Itoa(code) + "\n"
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatalf("failed to write fake CLI script: %v", err)
+	}
+	return path
+}
+
+func TestRun(t *testing.T) {
+	tests := []struct {
+		name       string
+		body       string
+		exitCode   int
+		wantData   string
+		wantErr    bool
+		wantErrMsg string
+	}{
+		{
+			name:     "success envelope",
+			body:     `{"status":"success","data":{"iid":1,"title":"fix bug"}}`,
+			exitCode: 0,
+			wantData: `{"iid":1,"title":"fix bug"}`,
+		},
+		{
+			name:       "structured error envelope",
+			body:       `{"status":"error","error":{"code":"404","message":"not found"}}`,
+			exitCode:   4,
+			wantErr:    true,
+			wantErrMsg: "404: not found",
+		},
+		{
+			name:     "unparseable output surfaces exit code",
+			body:     "not json",
+			exitCode: 1,
+			wantErr:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			bin := newFakeCLI(t, tt.body, tt.exitCode)
+
+			data, err := Run(context.Background(), bin, []string{"mr", "view", "1"})
+
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("Run() error = nil, want error")
+				}
+				if tt.wantErrMsg != "" && err.Error() != tt.wantErrMsg {
+					t.Errorf("Run() error = %q, want %q", err.Error(), tt.wantErrMsg)
+				}
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("Run() unexpected error: %v", err)
+			}
+			if string(data) != tt.wantData {
+				t.Errorf("Run() data = %s, want %s", data, tt.wantData)
+			}
+		})
+	}
+}

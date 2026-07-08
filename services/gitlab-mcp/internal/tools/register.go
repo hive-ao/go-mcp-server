@@ -1,0 +1,17 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-08
+package tools
+
+import "github.com/modelcontextprotocol/go-sdk/mcp"
+
+// RegisterAll registers every whitelisted gitlab-mcp tool on server, each
+// invoking the gitlab-cli binary at bin. See docs/mcp-design.md for the
+// whitelist and the rationale for not auto-mirroring the full CLI surface.
+func RegisterAll(s *mcp.Server, bin string) {
+	registerMR(s, bin)
+	registerComment(s, bin)
+	registerDiscussion(s, bin)
+	registerProject(s, bin)
+	registerGroup(s, bin)
+	registerFile(s, bin)
+}
