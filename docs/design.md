@@ -1,0 +1,32 @@
+# 설계 문서
+
+## 목적
+
+여러 MCP 서버를 하나의 저장소에서 개발·관리한다. 서비스마다 저장소를 따로 두면 설정 로딩, 로깅, MCP 프로토콜 처리 같은 공통 로직이 서비스 수만큼 중복된다. 모노레포로 묶어 `pkg/`의 공유 라이브러리를 통해 이 중복을 없앤다.
+
+## 구조
+
+- `pkg/<lib>`: 서비스 간 공유 라이브러리. 각자 독립 `go.mod`.
+- `services/<service>`: MCP 서버 하나 = 배포 단위 하나. 각자 독립 `go.mod`, `cmd/`(진입점) + `internal/`(도메인 패키지) 구조.
+- `go.work`: 로컬 개발 중 모듈 간 참조(IDE 타입 탐색, 워크스페이스 단위 빌드)를 중간 버전 태깅·퍼블리시 없이 가능하게 한다.
+- `deployments/docker-compose.yml`: 여러 서비스를 스테이징·운영과 동일한 환경으로 통합 검증할 때 사용 (첫 서비스 추가 시 작성).
+- `Procfile` + `goreman`: 로컬에서 여러 서비스를 동시에 띄워 즉시 확인할 때 사용.
+
+상세 구성 규칙(모듈 명명, replace 지시자, Docker 빌드 패턴 등)은 `~/.claude/guidelines/go-monorepo.md`에 있다. 이 문서는 반복하지 않고 이 저장소에 적용된 현재 상태만 기록한다.
+
+## 모듈 경로
+
+- 조직/네임스페이스: `github.com/syakuis`
+- 공유 라이브러리: `github.com/syakuis/pkg/<name>`
+- 서비스: `github.com/syakuis/<service-name>`
+
+## 현재 구현 한계
+
+- 골격만 구성된 상태다. `pkg/`, `services/` 아래 실제 모듈은 아직 없다.
+- `go.work`의 `use` 목록이 비어 있다. 첫 모듈 추가 시 등록한다.
+- `deployments/docker-compose.yml`은 아직 없다. 첫 서비스 추가 시 작성한다.
+- CI/CD(GitLab CI) 파이프라인은 아직 구성하지 않았다. 서비스가 추가되는 시점에 `~/.claude/guidelines/go.md`의 CI/CD 섹션을 따라 구성한다.
+
+## 참고한 기존 프로젝트
+
+- `go-claude-cli`: 폴더 구조·`build.sh`·`.gitmessage.txt`·`.gitignore` 관례를 참고했다. 단일 모듈 구조 프로젝트이며, MCP 서버 관련 내용은 `docs/worker.md`·`docs/design.md`에 개념 설계(GitLab MCP Server, Dooray MCP Server 역할 분리)만 존재하고 실제 구현 코드는 없어 개념 참고로만 사용했다.

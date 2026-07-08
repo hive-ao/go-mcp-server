@@ -1,0 +1,19 @@
+PKGS    :=
+SVCS    :=
+MODULES := $(PKGS) $(SVCS)
+
+build:
+	@for m in $(MODULES); do echo "▶ build $$m" && (cd $$m && go build ./...) || exit 1; done
+
+test:
+	@for m in $(MODULES); do echo "▶ test $$m" && (cd $$m && go test ./...) || exit 1; done
+
+tidy:
+	go work sync
+	@for m in $(MODULES); do echo "▶ tidy $$m" && (cd $$m && go mod tidy); done
+
+lint:
+	@for m in $(MODULES); do echo "▶ lint $$m" && (cd $$m && golangci-lint run ./...) || exit 1; done
+
+run:
+	goreman start
