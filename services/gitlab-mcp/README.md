@@ -37,4 +37,4 @@ PATH에 설치했다면 `"command": "gitlab-mcp"`만으로 충분하다. 등록 
 
 `mr_list`, `mr_view`, `mr_diff`, `mr_create`, `mr_update`, `mr_close`, `comment_list`, `comment_create`, `comment_update`, `discussion_list`, `discussion_create`, `discussion_resolve`, `project_list`, `project_view`, `group_list`, `file_get`
 
-파괴적 명령(`project`/`group`/`mr`/`comment`/`discussion`의 `delete`)은 의도적으로 노출하지 않는다. 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.
+`project_delete`, `group_delete`, `mr_delete`, `comment_delete`, `discussion_delete`도 툴 목록엔 있지만 **항상 거부한다** — `CLAUDE.md` 정책상 삭제는 절대 실제로 수행하지 않는다. 호출하면 CLI/API를 전혀 건드리지 않고 "사람이 직접 해야 한다"는 메시지만 돌아온다 (`internal/tools/delete.go`). 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.

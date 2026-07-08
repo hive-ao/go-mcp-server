@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -56,7 +57,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 16
+		const wantCount = 21
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -97,6 +98,28 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		}
 		if !callResult.IsError {
 			t.Errorf("CallTool() IsError = false, want true for a not-found response")
+		}
+	})
+
+	t.Run("delete tools are always refused without shelling out", func(t *testing.T) {
+		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name:      "mr_delete",
+			Arguments: map[string]any{"iid": 1},
+		})
+		if err != nil {
+			t.Fatalf("CallTool() error: %v", err)
+		}
+		if !callResult.IsError {
+			t.Fatal("CallTool() IsError = false, want true for mr_delete")
+		}
+		text, ok := callResult.Content[0].(*mcp.TextContent)
+		if !ok {
+			t.Fatalf("CallTool() content[0] type = %T, want *mcp.TextContent", callResult.Content[0])
+		}
+		// The fake CLI only ever answers "success" or "not found" — this
+		// message can only have come from the refusal handler itself.
+		if !strings.Contains(text.Text, "mr_close") {
+			t.Errorf("CallTool() text = %q, want it to explain the mr_close alternative", text.Text)
 		}
 	})
 }

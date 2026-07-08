@@ -73,7 +73,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 23
+		const wantCount = 28
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -112,6 +112,25 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		text := firstText(t, callResult)
 		if !strings.Contains(text, "새 업무") || !strings.Contains(text, "본문 내용") {
 			t.Errorf("CallTool() data = %s, want it to contain the rendered subject and body", text)
+		}
+	})
+
+	t.Run("delete tools are always refused without shelling out", func(t *testing.T) {
+		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name:      "post_delete",
+			Arguments: map[string]any{"project": "PROJ", "id": "1"},
+		})
+		if err != nil {
+			t.Fatalf("CallTool() error: %v", err)
+		}
+		if !callResult.IsError {
+			t.Fatal("CallTool() IsError = false, want true for post_delete")
+		}
+		text := firstText(t, callResult)
+		// The fake CLI only ever answers "success" or "not found" — this
+		// message can only have come from the refusal handler itself.
+		if !strings.Contains(text, "post_done") {
+			t.Errorf("CallTool() text = %q, want it to explain the post_done alternative", text)
 		}
 	})
 }
