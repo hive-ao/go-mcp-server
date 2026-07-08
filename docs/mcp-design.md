@@ -11,7 +11,7 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(16개 툴), `services/dooray-mcp`(23개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(21개 툴), `services/dooray-mcp`(28개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
@@ -50,7 +50,7 @@ go-mcp-server/
 │       ├── runner.go                     서브프로세스 실행 + agent 봉투 파싱
 │       ├── binary.go                     바이너리 경로 탐색 (PATH + env override)
 │       ├── tempfile.go                   임시 마크다운 파일 기반 실행 (RunWithTempFile)
-│       └── tool.go                       RegisterCLITool / RegisterCLIToolWithTempFile (mcp.AddTool 감싸기)
+│       └── tool.go                       RegisterCLITool / RegisterCLIToolWithTempFile / RegisterRefusedTool
 │
 ├── services/
 │   ├── gitlab-mcp/
@@ -62,7 +62,8 @@ go-mcp-server/
 │   │       ├── discussion.go              discussion_list/create/resolve
 │   │       ├── project.go                 project_list/view (읽기 전용)
 │   │       ├── group.go                   group_list (읽기 전용)
-│   │       └── file.go                    file_get
+│   │       ├── file.go                    file_get
+│   │       └── delete.go                  project/group/mr/comment/discussion _delete (항상 거부)
 │   │
 │   └── dooray-mcp/
 │       ├── go.mod
@@ -74,7 +75,8 @@ go-mcp-server/
 │           ├── wiki_comment.go            wiki_comment_list/create
 │           ├── messenger.go               messenger_send/dm/channel_list/channel_members
 │           ├── project.go                 project_list/get
-│           └── member.go                  member_me
+│           ├── member.go                  member_me
+│           └── delete.go                  post/post_comment/wiki/wiki_comment/tag _delete (항상 거부)
 ```
 
 모듈 등록·`require`+`replace`·`go.work` 등록 규칙은 `~/.claude/guidelines/go-monorepo.md`를 그대로 따른다 (반복하지 않음).
@@ -144,6 +146,10 @@ func RegisterCLITool[In any](server *mcp.Server, tool *mcp.Tool, bin string, toA
 // RegisterCLIToolWithTempFile is RegisterCLITool for commands whose sole
 // positional argument is a markdown file (see RunWithTempFile).
 func RegisterCLIToolWithTempFile[In any](server *mcp.Server, tool *mcp.Tool, bin string, toArgs func(In) []string, toContent func(In) string)
+
+// RegisterRefusedTool registers an MCP tool that never invokes bin — it
+// always returns message as a tool error. Used for delete-shaped operations.
+func RegisterRefusedTool[In any](server *mcp.Server, tool *mcp.Tool, message string)
 ```
 
 `RegisterCLITool`의 핸들러는 내부적으로 `toArgs(input)`으로 CLI 인자를 만들고 `Run`을 호출해, 성공 시 `data`를 MCP 결과 콘텐츠로, 실패 시 `AgentError`를 `IsError: true` MCP 결과로 변환한다. 새 툴을 추가할 때 이 계층은 건드리지 않는다.
@@ -190,6 +196,12 @@ func registerMRCreate(s *mcp.Server, bin string) {
 
 그래서 `climcp.RunWithTempFile(ctx, bin, args, content string)` + `RegisterCLIToolWithTempFile`을 추가해, MCP 입력의 `subject`/`body` 필드로 `# {subject}\n\n{body}\n` 형태의 임시 마크다운 파일을 만들고 그 경로를 CLI에 넘긴 뒤 삭제한다 (`services/dooray-mcp/internal/tools/markdown.go`의 `renderMarkdown`).
 
+### 삭제(delete) 명령 처리 — 항상 노출하되 항상 거부
+
+`CLAUDE.md`에 명시된 정책: **삭제 기능은 절대 실제로 수행하지 않는다.** 다만 삭제 툴 자체를 목록에서 빼버리면(자동 미러링 안 함 원칙에 따라 애초에 등록하지 않으면) AI가 "삭제가 가능한지" 자체를 알 수 없어, 왜 안 되는지 애매하게 얼버무리거나 다른 방법으로 우회를 시도할 수 있다. 그래서 삭제류 명령은 **다른 read/write 툴과 동일하게 화이트리스트에 등록**하되, 핸들러가 `climcp.Run`을 호출하는 대신 `climcp.RegisterRefusedTool`로 등록해 CLI/API를 전혀 건드리지 않고 항상 "사람이 직접 해야 한다"는 메시지를 `IsError: true` MCP 결과로 돌려준다. 이 메시지는 MCP 규약상 AI가 반드시 사용자에게 노출해야 하는 실패 결과이므로, 사용자에게 실제로 전달된다.
+
+CLI 자체가 이미 "명령은 있지만 항상 거부"하는 경우(`project delete`, `group delete`, `mr delete`, `post delete`, `tag delete`)든, CLI에서는 실제로 삭제가 되는 경우(`comment delete`, `discussion delete`, `post comment delete`, `wiki delete`, `wiki comment delete`)든 구분 없이 전부 `RegisterRefusedTool`로 등록한다 — CLI가 나중에 실제 삭제를 지원하도록 바뀌어도 MCP 쪽 안전장치는 CLI 동작과 무관하게 유지된다.
+
 ## 노출 툴 범위 (화이트리스트)
 
 CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 `docs/worker.md`에 이미 기록된 원칙 — "GitLab MCP Server는 이슈 생성/조회, MR 생성/조회, 코드리뷰 코멘트 작성 권한만 노출", "Dooray MCP Server도 업무 등록/상태 갱신 범위로 한정" — 을 따른다. CLI 자체가 거부하는 `project delete`/`group delete` 같은 명령뿐 아니라, CLI에서는 허용되지만 LLM이 실수로 호출하면 위험한 명령(`mr delete` 등)도 애초에 등록하지 않는다.
@@ -216,8 +228,13 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `project_view` | `project view` | 읽기 |
 | `group_list` | `group list` | 읽기 |
 | `file_get` | `file get` | 읽기 |
+| `project_delete` | `project delete` | **항상 거부** (`RegisterRefusedTool`) |
+| `group_delete` | `group delete` | **항상 거부** |
+| `mr_delete` | `mr delete` | **항상 거부** (`mr_close` 사용 권장) |
+| `comment_delete` | `comment delete` | **항상 거부** |
+| `discussion_delete` | `discussion delete` | **항상 거부** |
 
-제외: `project create/update/delete`, `group create/update/delete`, `mr delete`, `comment delete`, `discussion delete` — 파괴적이거나 관리자 권한 성격.
+제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
 
 ### dooray-mcp
 
@@ -246,10 +263,15 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `messenger_channel_list` | `messenger channel list` | 읽기 |
 | `messenger_channel_members` | `messenger channel members` | 읽기 |
 | `member_me` | `member me` | 읽기 (일반 토큰, Admin API 불필요) |
+| `post_delete` | `post delete` | **항상 거부** (`post_done` 사용 권장) |
+| `post_comment_delete` | `post comment delete` | **항상 거부** |
+| `wiki_delete` | `wiki delete` | **항상 거부** |
+| `wiki_comment_delete` | `wiki comment delete` | **항상 거부** |
+| `tag_delete` | `tag delete` | **항상 거부** |
 
 `project_list`/`project_get`, `post_comment_get`, `wiki_comment_get`, `member_me`는 최초 화이트리스트에서 빠졌던 읽기 전용 명령이다 — 사용자가 실제 사용 중 "왜 읽기가 없냐"고 지적해 `go-dooray-cli/README.md`의 전체 커맨드 표를 다시 대조해 추가했다 (2026-07-08). `member_me`는 `member` 카테고리를 통째로 "관리자 권한"이라 제외했던 기존 사유가 잘못 적용된 사례였다 — README에 "Admin API 불필요"라고 명시돼 있다.
 
-제외: `tag` 전체, `member list`/`member get`·`organization list`(Admin API 필요), `cache clear`, `project create`, 모든 `delete`/`update`(CLI 자체가 거부하는 `project update`/`tag update`/`tag delete`/`post delete` 포함) — 관리자 권한 또는 파괴적 동작. `messenger`·`project_list`/`get`·`*_comment_get`·`member_me`는 Admin API도 파괴적 동작도 아니지만 애초 화이트리스트 확정 시 범위 밖이었다가 이후 사용자 지적으로 추가했다 (아래 참고).
+제외: `tag list`/`get`/`create`/`group update`(별도 논의 없었던 `tag` 조회·쓰기 자체는 이번 범위 밖), `member list`/`member get`·`organization list`(Admin API 필요), `cache clear`, `project create`, `project update`/`tag update`(CLI가 항상 거부, 삭제류가 아니므로 굳이 노출하지 않음) — 관리자 권한 또는 이번 범위 밖. `messenger`·`project_list`/`get`·`*_comment_get`·`member_me`는 애초 화이트리스트 확정 시 범위 밖이었다가 이후 사용자 지적으로 추가했다. 삭제류(`post_delete` 등)는 제외가 아니라 항상-거부 툴로 등록한다.
 
 ## 바이너리 경로 해석
 

@@ -4,6 +4,7 @@ package climcp
 
 import (
 	"context"
+	"errors"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -26,6 +27,21 @@ func RegisterCLITool[In any](server *mcp.Server, tool *mcp.Tool, bin string, toA
 		return &mcp.CallToolResult{
 			Content: []mcp.Content{&mcp.TextContent{Text: string(data)}},
 		}, nil, nil
+	})
+}
+
+// RegisterRefusedTool registers an MCP tool on server that never touches bin
+// or the underlying API — it always returns message as a tool error. It
+// exists so a delete-shaped operation is still discoverable and callable by
+// an AI caller, but always resolves to a clear "a human must do this
+// directly" message instead of silently having no such tool at all.
+func RegisterRefusedTool[In any](server *mcp.Server, tool *mcp.Tool, message string) {
+	mcp.AddTool(server, tool, func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
+		result := &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.TextContent{Text: message}},
+		}
+		result.SetError(errors.New(message))
+		return result, nil, nil
 	})
 }
 

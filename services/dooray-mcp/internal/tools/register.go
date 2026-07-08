@@ -15,4 +15,5 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerWikiComment(s, bin)
 	registerMessenger(s, bin)
 	registerMember(s, bin)
+	registerDelete(s)
 }

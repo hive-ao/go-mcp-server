@@ -39,7 +39,9 @@ PATH에 설치했다면 `"command": "dooray-mcp"`만으로 충분하다. 등록 
 
 `project_list`, `project_get`, `post_list`, `post_get`, `post_create`, `post_update`, `post_done`, `post_workflow`, `post_comment_list`, `post_comment_get`, `post_comment_create`, `wiki_list`, `wiki_get`, `wiki_create`, `wiki_update`, `wiki_comment_list`, `wiki_comment_get`, `wiki_comment_create`, `messenger_send`, `messenger_dm`, `messenger_channel_list`, `messenger_channel_members`, `member_me`
 
-`tag` 전체, `member list`/`member get`/`organization list`(Admin API 필요), `cache clear`, `project create`, 모든 `delete`/`update`(CLI가 항상 거부하는 것 포함)는 의도적으로 노출하지 않는다. `messenger_send`/`messenger_dm`은 실제로 메시지가 발송되는 되돌리기 어려운 동작이니 사용에 주의한다. 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.
+`post_delete`, `post_comment_delete`, `wiki_delete`, `wiki_comment_delete`, `tag_delete`도 툴 목록엔 있지만 **항상 거부한다** — `CLAUDE.md` 정책상 삭제는 절대 실제로 수행하지 않는다. 호출하면 CLI/API를 전혀 건드리지 않고 "사람이 직접 해야 한다"는 메시지만 돌아온다 (`internal/tools/delete.go`).
+
+`tag`(list/get/create/group update) 전체, `member list`/`member get`/`organization list`(Admin API 필요), `cache clear`, `project create`, `project update`/`tag update`(CLI가 항상 거부)는 이번 범위 밖이라 노출하지 않는다. `messenger_send`/`messenger_dm`은 실제로 메시지가 발송되는 되돌리기 어려운 동작이니 사용에 주의한다. 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.
 
 ## 마크다운 기반 툴
 

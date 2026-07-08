@@ -8,3 +8,4 @@
 - mcp.json 등록 가이드, 서비스별 `build.sh`, `make install` 타겟 추가
 - dooray-mcp에 messenger 툴 4개(send/dm/channel_list/channel_members) 추가 — 총 18개 툴
 - dooray-mcp에 누락된 읽기 전용 툴 5개(project_list/get, post_comment_get, wiki_comment_get, member_me) 추가 — 총 23개 툴
+- `CLAUDE.md`에 삭제 정책 명문화, `pkg/climcp.RegisterRefusedTool` 추가 — 삭제류 툴은 노출하되 항상 거부 메시지 반환. gitlab-mcp(21개 툴)/dooray-mcp(28개 툴)로 증가
