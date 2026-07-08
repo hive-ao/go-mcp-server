@@ -15,5 +15,8 @@ tidy:
 lint:
 	@for m in $(MODULES); do echo "▶ lint $$m" && (cd $$m && golangci-lint run ./...) || exit 1; done
 
+install:
+	@for m in $(SVCS); do echo "▶ install $$m" && (cd $$m && ./build.sh) || exit 1; done
+
 run:
 	goreman start
