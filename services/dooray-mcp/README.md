@@ -11,12 +11,13 @@
 
 `dooray-cli` 자체의 설정(`~/.config/dooray-cli/config.yaml` 또는 `DOORAY_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
 
-## 빌드
+## 빌드 및 설치
 
 ```bash
-cd services/dooray-mcp
-go build -o dooray-mcp ./cmd
+./build.sh
 ```
+
+현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin/dooray-mcp`에 설치한다 (sudo 불필요). arm64/amd64 산출물은 `./dist/`에 남는다.
 
 ## mcp.json 연결 (Claude Code, Codex 등)
 
@@ -30,7 +31,7 @@ go build -o dooray-mcp ./cmd
 }
 ```
 
-PATH에 설치했다면 `"command": "dooray-mcp"`만으로 충분하다.
+PATH에 설치했다면 `"command": "dooray-mcp"`만으로 충분하다. 등록 절차·전역 등록·세션 재시작·동작 확인까지 전체 가이드는 [루트 `README.md`의 "mcp.json 등록 및 사용"](../../README.md#mcpjson-등록-및-사용)을 참고한다.
 
 ## 노출 툴
 
