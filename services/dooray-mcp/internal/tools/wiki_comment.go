@@ -14,6 +14,12 @@ type WikiCommentListInput struct {
 	Size   int    `json:"size,omitempty" jsonschema:"page size, max 100 (default: 20)"`
 }
 
+// WikiCommentGetInput is the input for the wiki_comment_get tool.
+type WikiCommentGetInput struct {
+	PageID    string `json:"page_id" jsonschema:"wiki page ID"`
+	CommentID string `json:"comment_id" jsonschema:"comment ID"`
+}
+
 // WikiCommentCreateInput is the input for the wiki_comment_create tool.
 type WikiCommentCreateInput struct {
 	PageID string `json:"page_id" jsonschema:"wiki page ID"`
@@ -29,6 +35,13 @@ func registerWikiComment(s *mcp.Server, bin string) {
 		args = appendInt(args, "--page", in.Page)
 		args = appendInt(args, "--size", in.Size)
 		return args
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "wiki_comment_get",
+		Description: "Show a single comment on a Dooray wiki page",
+	}, bin, func(in WikiCommentGetInput) []string {
+		return []string{"wiki", "comment", "get", in.PageID, in.CommentID}
 	})
 
 	climcp.RegisterCLITool(s, &mcp.Tool{

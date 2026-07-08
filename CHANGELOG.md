@@ -4,4 +4,7 @@
 
 - Go MCP 서버 모노레포 초기 골격 구성 (`pkg/`, `services/`, `go.work`, `Makefile`, `Procfile`)
 - gitlab-mcp / dooray-mcp 설계 (`docs/mcp-design.md`) — 공식 MCP Go SDK + 기존 CLI 바이너리 서브프로세스 실행 방식
-- gitlab-mcp(16개 툴) / dooray-mcp(14개 툴) 구현 + `pkg/climcp` 공유 어댑터, 통합 테스트, mcp.json 연결 가이드
+- gitlab-mcp(16개 툴) / dooray-mcp(14개 툴) 구현 + `pkg/climcp` 공유 어댑터, 통합 테스트
+- mcp.json 등록 가이드, 서비스별 `build.sh`, `make install` 타겟 추가
+- dooray-mcp에 messenger 툴 4개(send/dm/channel_list/channel_members) 추가 — 총 18개 툴
+- dooray-mcp에 누락된 읽기 전용 툴 5개(project_list/get, post_comment_get, wiki_comment_get, member_me) 추가 — 총 23개 툴
