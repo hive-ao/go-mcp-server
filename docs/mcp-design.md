@@ -11,7 +11,7 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(16개 툴), `services/dooray-mcp`(14개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(16개 툴), `services/dooray-mcp`(23개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
@@ -71,7 +71,10 @@ go-mcp-server/
 │           ├── post.go                    post_list/get/create/update/done/workflow
 │           ├── post_comment.go            post_comment_list/create
 │           ├── wiki.go                    wiki_list/get/create/update
-│           └── wiki_comment.go            wiki_comment_list/create
+│           ├── wiki_comment.go            wiki_comment_list/create
+│           ├── messenger.go               messenger_send/dm/channel_list/channel_members
+│           ├── project.go                 project_list/get
+│           └── member.go                  member_me
 ```
 
 모듈 등록·`require`+`replace`·`go.work` 등록 규칙은 `~/.claude/guidelines/go-monorepo.md`를 그대로 따른다 (반복하지 않음).
@@ -220,6 +223,8 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 
 | 툴 | CLI 명령 | 비고 |
 |---|---|---|
+| `project_list` | `project list` | 읽기 |
+| `project_get` | `project get` | 읽기 |
 | `post_list` | `post list` | 읽기 |
 | `post_get` | `post get` | 읽기 |
 | `post_create` | `post create` | 쓰기 (임시 마크다운 파일 사용) |
@@ -227,15 +232,24 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `post_done` | `post done` | 쓰기 |
 | `post_workflow` | `post workflow` | 쓰기 |
 | `post_comment_list` | `post comment list` | 읽기 |
+| `post_comment_get` | `post comment get` | 읽기 |
 | `post_comment_create` | `post comment create` | 쓰기 (`--body` 필수화) |
 | `wiki_list` | `wiki list` | 읽기 |
 | `wiki_get` | `wiki get` | 읽기 |
 | `wiki_create` | `wiki create` | 쓰기 (임시 마크다운 파일 사용) |
 | `wiki_update` | `wiki update` | 쓰기 (임시 마크다운 파일 사용) |
 | `wiki_comment_list` | `wiki comment list` | 읽기 |
+| `wiki_comment_get` | `wiki comment get` | 읽기 |
 | `wiki_comment_create` | `wiki comment create` | 쓰기 (`--body` 필수화) |
+| `messenger_send` | `messenger send` | 쓰기 (채널에 실제 메시지 발송, 되돌리기 어려움) |
+| `messenger_dm` | `messenger dm` | 쓰기 (1:1 메시지 실제 발송, 되돌리기 어려움) |
+| `messenger_channel_list` | `messenger channel list` | 읽기 |
+| `messenger_channel_members` | `messenger channel members` | 읽기 |
+| `member_me` | `member me` | 읽기 (일반 토큰, Admin API 불필요) |
 
-제외: `tag`·`messenger`·`member`·`organization`·`cache` 전체, 모든 `delete` 명령 — 관리자 권한(Admin API) 또는 파괴적 동작.
+`project_list`/`project_get`, `post_comment_get`, `wiki_comment_get`, `member_me`는 최초 화이트리스트에서 빠졌던 읽기 전용 명령이다 — 사용자가 실제 사용 중 "왜 읽기가 없냐"고 지적해 `go-dooray-cli/README.md`의 전체 커맨드 표를 다시 대조해 추가했다 (2026-07-08). `member_me`는 `member` 카테고리를 통째로 "관리자 권한"이라 제외했던 기존 사유가 잘못 적용된 사례였다 — README에 "Admin API 불필요"라고 명시돼 있다.
+
+제외: `tag` 전체, `member list`/`member get`·`organization list`(Admin API 필요), `cache clear`, `project create`, 모든 `delete`/`update`(CLI 자체가 거부하는 `project update`/`tag update`/`tag delete`/`post delete` 포함) — 관리자 권한 또는 파괴적 동작. `messenger`·`project_list`/`get`·`*_comment_get`·`member_me`는 Admin API도 파괴적 동작도 아니지만 애초 화이트리스트 확정 시 범위 밖이었다가 이후 사용자 지적으로 추가했다 (아래 참고).
 
 ## 바이너리 경로 해석
 
@@ -246,6 +260,8 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 3. 둘 다 실패하면 서버 시작을 중단하고 "`gitlab-cli`가 설치되어 있지 않습니다. go-gitlab-cli를 먼저 빌드/설치하세요" 형태의 안내 에러로 종료.
 
 바이너리 자동 설치(`go install` 등)는 이번 범위에 포함하지 않는다 — 아래 "현재 구현 한계" 참고.
+
+**PATH 우선순위 주의:** `go-dooray-cli`의 `build.sh`는 `/usr/local/bin`에, `go-gitlab-cli`의 `build.sh`는 `~/.local/bin`에 설치한다. macOS 기본 `PATH`에서는 `/usr/local/bin`이 `~/.local/bin`보다 먼저 온다. 즉 `dooray-cli`를 재빌드하지 않고 오래 방치하면, `exec.LookPath`가 항상 그 오래된 `/usr/local/bin/dooray-cli`를 먼저 찾는다 — `dooray-mcp`가 최신 명령(`post list`, `--agent` 등)을 호출해도 구버전 바이너리엔 그 서브커맨드 자체가 없어 실패한다. `dooray-cli`를 최신으로 유지하려면 `go-dooray-cli`에서 주기적으로 `./build.sh`를 다시 실행해야 한다.
 
 ## mcp.json 연결
 

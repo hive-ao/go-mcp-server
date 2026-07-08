@@ -8,8 +8,11 @@ import "github.com/modelcontextprotocol/go-sdk/mcp"
 // invoking the dooray-cli binary at bin. See docs/mcp-design.md for the
 // whitelist and the rationale for not auto-mirroring the full CLI surface.
 func RegisterAll(s *mcp.Server, bin string) {
+	registerProject(s, bin)
 	registerPost(s, bin)
 	registerPostComment(s, bin)
 	registerWiki(s, bin)
 	registerWikiComment(s, bin)
+	registerMessenger(s, bin)
+	registerMember(s, bin)
 }

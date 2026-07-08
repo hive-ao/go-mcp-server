@@ -15,6 +15,13 @@ type PostCommentListInput struct {
 	Size    int    `json:"size,omitempty" jsonschema:"page size, max 100 (default: 20)"`
 }
 
+// PostCommentGetInput is the input for the post_comment_get tool.
+type PostCommentGetInput struct {
+	Project string `json:"project" jsonschema:"Dooray project code"`
+	ID      string `json:"id" jsonschema:"task number or post ID"`
+	LogID   string `json:"log_id" jsonschema:"comment (log) ID"`
+}
+
 // PostCommentCreateInput is the input for the post_comment_create tool.
 type PostCommentCreateInput struct {
 	Project string `json:"project" jsonschema:"Dooray project code"`
@@ -31,6 +38,13 @@ func registerPostComment(s *mcp.Server, bin string) {
 		args = appendInt(args, "--page", in.Page)
 		args = appendInt(args, "--size", in.Size)
 		return args
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "post_comment_get",
+		Description: "Show a single comment on a Dooray task",
+	}, bin, func(in PostCommentGetInput) []string {
+		return []string{"post", "comment", "get", in.ID, in.LogID, "--project", in.Project}
 	})
 
 	climcp.RegisterCLITool(s, &mcp.Tool{

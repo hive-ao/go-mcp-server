@@ -11,6 +11,8 @@
 
 `dooray-cli` 자체의 설정(`~/.config/dooray-cli/config.yaml` 또는 `DOORAY_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
 
+**`dooray-cli`를 최신으로 유지한다.** `dooray-mcp`는 `post list`, `--agent` 등 최신 명령을 전제로 만들어졌다 — 오래된 `dooray-cli` 바이너리엔 이 서브커맨드 자체가 없어 모든 호출이 실패한다. `go-dooray-cli`의 `build.sh`는 `/usr/local/bin`에 설치하는데, macOS PATH에서 `/usr/local/bin`이 `~/.local/bin`보다 먼저 오므로 오래된 바이너리가 있으면 항상 그게 먼저 잡힌다. 문제가 있으면 `go-dooray-cli`에서 `./build.sh`를 다시 실행해 재설치한다.
+
 ## 빌드 및 설치
 
 ```bash
@@ -35,9 +37,9 @@ PATH에 설치했다면 `"command": "dooray-mcp"`만으로 충분하다. 등록 
 
 ## 노출 툴
 
-`post_list`, `post_get`, `post_create`, `post_update`, `post_done`, `post_workflow`, `post_comment_list`, `post_comment_create`, `wiki_list`, `wiki_get`, `wiki_create`, `wiki_update`, `wiki_comment_list`, `wiki_comment_create`
+`project_list`, `project_get`, `post_list`, `post_get`, `post_create`, `post_update`, `post_done`, `post_workflow`, `post_comment_list`, `post_comment_get`, `post_comment_create`, `wiki_list`, `wiki_get`, `wiki_create`, `wiki_update`, `wiki_comment_list`, `wiki_comment_get`, `wiki_comment_create`, `messenger_send`, `messenger_dm`, `messenger_channel_list`, `messenger_channel_members`, `member_me`
 
-`tag`·`messenger`·`member`·`organization`·`cache` 전체와 모든 `delete` 명령은 의도적으로 노출하지 않는다 (관리자 권한 또는 파괴적 동작). 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.
+`tag` 전체, `member list`/`member get`/`organization list`(Admin API 필요), `cache clear`, `project create`, 모든 `delete`/`update`(CLI가 항상 거부하는 것 포함)는 의도적으로 노출하지 않는다. `messenger_send`/`messenger_dm`은 실제로 메시지가 발송되는 되돌리기 어려운 동작이니 사용에 주의한다. 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.
 
 ## 마크다운 기반 툴
 
