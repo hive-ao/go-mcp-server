@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-07-09
+
+- 이벤트 수집 MCP 서버 3종(`mariadb-poll-mcp`, `gitlab-webhook-mcp`, `dooray-webhook-mcp`) 설계·구현 — 범용 MCP client 대상, Streamable HTTP 상시 daemon
+- 공유 배관 `pkg/eventmcp`(bbolt 저장소, scheduler, webhookhttp, 공통 tool 3종) 신규 작성
+- `go-integrations-sdk`에 Dooray 웹훅 등록·파싱 추가, `pkg/dooray/v0.2.0` 태그 컷
+
 ## 2026-07-08
 
 - Go MCP 서버 모노레포 초기 골격 구성 (`pkg/`, `services/`, `go.work`, `Makefile`, `Procfile`)

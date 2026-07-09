@@ -1,0 +1,15 @@
+# 리슨 주소 (웹훅 수신 + Streamable HTTP MCP 엔드포인트를 같은 포트에서 서빙)
+listen: ":8082"
+
+# 이벤트 로그를 저장할 bbolt 파일 경로
+db_path: "gitlab-webhook-mcp.db"
+
+# 웹훅을 받을 경로. GitLab 프로젝트 설정 > Webhooks 의 URL에
+# http://<host>:8082<webhook_path> 를 그대로 등록한다.
+webhook_path: "/webhook/gitlab"
+
+# GitLab 웹훅 등록 시 Secret Token과 동일하게 설정 — X-Gitlab-Token 헤더 검증에 쓰인다.
+secret: "changeme"
+
+# 이벤트에 채워질 source 값
+source: "gitlab"
