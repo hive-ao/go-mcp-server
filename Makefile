@@ -1,5 +1,5 @@
-PKGS    := pkg/climcp
-SVCS    := services/gitlab-mcp services/dooray-mcp
+PKGS    := pkg/climcp pkg/eventmcp
+SVCS    := services/gitlab-mcp services/dooray-mcp services/mariadb-poll-mcp services/gitlab-webhook-mcp services/dooray-webhook-mcp
 MODULES := $(PKGS) $(SVCS)
 
 build:

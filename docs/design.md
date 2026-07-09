@@ -23,6 +23,7 @@
 ## 서비스
 
 - `gitlab-mcp`, `dooray-mcp`: 기존 `gitlab-cli`/`dooray-cli` 바이너리를 서브프로세스로 감싸는 MCP 서버. 둘 다 구현 완료 (`pkg/climcp` 공유 어댑터 사용). 상세 설계는 [`docs/mcp-design.md`](./mcp-design.md) 참고.
+- `mariadb-poll-mcp`, `gitlab-webhook-mcp`, `dooray-webhook-mcp`: 외부 시스템 이벤트를 폴링/웹훅으로 수집해 범용 MCP client에 `list_events`/`get_status`/`wait_for_event` 툴로 노출하는 상시 daemon형 서비스(`pkg/eventmcp` 공유, bbolt 영속화). 위 두 서비스와 달리 세션당 stdio spawn이 아니라 Streamable HTTP로 상시 구동된다. 구현 완료 (`make build`/`make test` 통과). 상세 설계는 [`docs/event-mcp-design.md`](./event-mcp-design.md) 참고.
 
 ## 현재 구현 한계
 
@@ -30,6 +31,7 @@
 - `Procfile`은 각 MCP 서버를 개별적으로 `go run`하는 참고용이다. stdio 기반 서버라 `goreman`으로 여러 개를 한 번에 띄워도 상호작용(표준입력)은 별도로 붙여야 한다.
 - CI/CD(GitLab CI) 파이프라인은 아직 구성하지 않았다. 필요해지면 `~/.claude/guidelines/go.md`의 CI/CD 섹션을 따라 구성한다.
 - MCP 서버 바이너리 자체의 자동 설치(`go install` 기반)는 미구현 — `docs/mcp-design.md`의 "현재 구현 한계" 참고.
+- `mariadb-poll-mcp`/`gitlab-webhook-mcp`/`dooray-webhook-mcp`는 구현 완료했으나 상주 배포(systemd/CI/Docker)는 아직 없다 — 로컬 `go run ./cmd`/`goreman`까지가 범위. 웹훅 등록 자체도 수동이다. 상세는 `docs/event-mcp-design.md`의 "현재 구현 한계" 참고.
 
 ## 참고한 기존 프로젝트
 

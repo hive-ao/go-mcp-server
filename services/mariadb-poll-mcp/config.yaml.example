@@ -1,0 +1,22 @@
+# 리슨 주소 (Streamable HTTP MCP 엔드포인트)
+listen: ":8081"
+
+# 이벤트 로그/커서를 저장할 bbolt 파일 경로
+db_path: "mariadb-poll-mcp.db"
+
+# MariaDB DSN (go-sql-driver/mysql 형식). parseTime=true를 권장한다 —
+# 없으면 타임스탬프 컬럼이 문자열로 스캔되며, 이 서비스는 흔한 MySQL
+# datetime 포맷을 직접 파싱해 대비하지만 parseTime=true가 더 안전하다.
+dsn: "user:password@tcp(127.0.0.1:3306)/mydb?parseTime=true"
+
+# 폴링 대상 테이블과 컬럼
+table: "orders"
+timestamp_column: "updated_at"
+pk_column: "id" # 숫자형(auto-increment) PK만 지원
+
+# 폴링 주기 (time.ParseDuration 형식)
+poll_interval: "30s"
+
+# 이벤트에 채워질 source/type 값
+source: "mariadb"
+event_type: "row_changed"
