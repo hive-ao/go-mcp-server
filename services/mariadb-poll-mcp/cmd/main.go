@@ -4,9 +4,7 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"flag"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -14,60 +12,14 @@ import (
 	"syscall"
 	"time"
 
-	_ "github.com/go-sql-driver/mysql"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/syakuis/mariadb-poll-mcp/internal/poll"
+	"github.com/syakuis/mariadb-poll-mcp/internal/config"
+	"github.com/syakuis/mariadb-poll-mcp/internal/targets"
 	"github.com/syakuis/pkg/eventmcp/notify"
 	"github.com/syakuis/pkg/eventmcp/scheduler"
 	"github.com/syakuis/pkg/eventmcp/server"
 	"github.com/syakuis/pkg/eventmcp/store"
-	"gopkg.in/yaml.v3"
 )
-
-type config struct {
-	Listen          string `yaml:"listen"`
-	DBPath          string `yaml:"db_path"`
-	DSN             string `yaml:"dsn"`
-	Table           string `yaml:"table"`
-	TimestampColumn string `yaml:"timestamp_column"`
-	PKColumn        string `yaml:"pk_column"`
-	PollInterval    string `yaml:"poll_interval"`
-	Source          string `yaml:"source"`
-	EventType       string `yaml:"event_type"`
-}
-
-func (c config) pollInterval() (time.Duration, error) {
-	if c.PollInterval == "" {
-		return 30 * time.Second, nil
-	}
-	return time.ParseDuration(c.PollInterval)
-}
-
-func loadConfig(path string) (config, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return config{}, fmt.Errorf("설정 파일을 읽을 수 없습니다 (%s): %w", path, err)
-	}
-
-	var cfg config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return config{}, fmt.Errorf("설정 파일을 파싱할 수 없습니다: %w", err)
-	}
-
-	if cfg.Listen == "" {
-		cfg.Listen = ":8081"
-	}
-	if cfg.DBPath == "" {
-		cfg.DBPath = "mariadb-poll-mcp.db"
-	}
-	if cfg.Source == "" {
-		cfg.Source = "mariadb"
-	}
-	if cfg.EventType == "" {
-		cfg.EventType = "row_changed"
-	}
-	return cfg, nil
-}
 
 func main() {
 	if err := run(); err != nil {
@@ -79,20 +31,15 @@ func run() error {
 	configPath := flag.String("config", "config.yaml", "설정 파일 경로")
 	flag.Parse()
 
-	cfg, err := loadConfig(*configPath)
+	logger := log.New(os.Stderr, "[mariadb-poll-mcp] ", log.LstdFlags)
+
+	cfg, err := config.Load(*configPath)
 	if err != nil {
 		return err
 	}
-	interval, err := cfg.pollInterval()
-	if err != nil {
-		return fmt.Errorf("poll_interval을 해석할 수 없습니다: %w", err)
+	if err := cfg.Validate(); err != nil {
+		return err
 	}
-
-	db, err := sql.Open("mysql", cfg.DSN)
-	if err != nil {
-		return fmt.Errorf("MariaDB 연결 실패: %w", err)
-	}
-	defer db.Close()
 
 	st, err := store.Open(cfg.DBPath)
 	if err != nil {
@@ -100,25 +47,30 @@ func run() error {
 	}
 	defer st.Close()
 
-	logger := log.New(os.Stderr, "[mariadb-poll-mcp] ", log.LstdFlags)
-	n := notify.New()
-	pollFunc := poll.New(poll.Config{
-		DB:              db,
-		Table:           cfg.Table,
-		TimestampColumn: cfg.TimestampColumn,
-		PKColumn:        cfg.PKColumn,
-		Source:          cfg.Source,
-		EventType:       cfg.EventType,
-	})
-
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	go func() {
-		if err := scheduler.Run(ctx, interval, cfg.Source, cfg.Table, pollFunc, st, n, logger); err != nil && err != context.Canceled {
-			logger.Printf("scheduler 종료: %v", err)
+	n := notify.New()
+	mgr := scheduler.NewManager(ctx, st, n, logger)
+	defer mgr.StopAll()
+
+	apply := func(c config.Config) error {
+		built, err := targets.Build(c.Targets)
+		if err != nil {
+			return err
 		}
-	}()
+		mgr.Reconcile(built)
+		return nil
+	}
+	if err := apply(cfg); err != nil {
+		return err
+	}
+
+	reloadInterval, err := cfg.ReloadIntervalDuration()
+	if err != nil {
+		return err
+	}
+	go watchConfig(ctx, *configPath, reloadInterval, logger, apply)
 
 	mcpServer := server.New("mariadb-poll-mcp", "0.1.0", st, n)
 	handler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return mcpServer }, nil)
@@ -131,9 +83,57 @@ func run() error {
 		_ = httpServer.Shutdown(shutdownCtx)
 	}()
 
-	logger.Printf("%s 테이블 폴링 시작 (주기 %s), 리슨 주소 %s", cfg.Table, interval, cfg.Listen)
+	logger.Printf("타겟 %d개로 폴링 시작, 리슨 주소 %s", len(cfg.Targets), cfg.Listen)
 	if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		return err
 	}
 	return nil
+}
+
+// watchConfig polls path's mtime every interval and calls apply with the
+// freshly parsed+validated config whenever it changes, so config.yaml
+// edits (adding, removing, or changing a target) take effect without a
+// restart. A bad edit is logged and ignored — apply is only called with a
+// config that already passed Validate, so a mistake never tears down
+// currently running targets.
+func watchConfig(ctx context.Context, path string, interval time.Duration, logger *log.Logger, apply func(config.Config) error) {
+	var lastMod time.Time
+	if fi, err := os.Stat(path); err == nil {
+		lastMod = fi.ModTime()
+	}
+
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			fi, err := os.Stat(path)
+			if err != nil {
+				logger.Printf("설정 파일 확인 실패: %v", err)
+				continue
+			}
+			if !fi.ModTime().After(lastMod) {
+				continue
+			}
+
+			cfg, err := config.Load(path)
+			if err != nil {
+				logger.Printf("설정 재적용 실패 (이전 설정 유지): %v", err)
+				continue
+			}
+			if err := cfg.Validate(); err != nil {
+				logger.Printf("설정 재적용 실패 (이전 설정 유지): %v", err)
+				continue
+			}
+			if err := apply(cfg); err != nil {
+				logger.Printf("설정 재적용 실패 (이전 설정 유지): %v", err)
+				continue
+			}
+
+			lastMod = fi.ModTime()
+			logger.Printf("설정 변경 감지 — 타겟 재적용 완료 (%d개)", len(cfg.Targets))
+		}
+	}
 }

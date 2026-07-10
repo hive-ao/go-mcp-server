@@ -11,6 +11,10 @@ import (
 	"github.com/syakuis/pkg/eventmcp/store"
 )
 
+const testQuery = "SELECT * FROM `orders` " +
+	"WHERE `updated_at` > ? OR (`updated_at` = ? AND `id` > ?) " +
+	"ORDER BY `updated_at`, `id` LIMIT ?"
+
 func TestPollFuncFetchesRowsAndAdvancesCursor(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {
@@ -26,14 +30,17 @@ func TestPollFuncFetchesRowsAndAdvancesCursor(t *testing.T) {
 		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), 500).
 		WillReturnRows(rows)
 
-	pollFn := New(Config{
+	pollFn, err := New(Config{
 		DB:              db,
-		Table:           "orders",
+		Query:           testQuery,
 		TimestampColumn: "updated_at",
 		PKColumn:        "id",
 		Source:          "mariadb",
 		EventType:       "row_changed",
 	})
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
 
 	events, next, err := pollFn(context.Background(), store.Cursor{})
 	if err != nil {
@@ -70,7 +77,10 @@ func TestPollFuncReturnsUnchangedCursorWhenNoRows(t *testing.T) {
 		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), 500).
 		WillReturnRows(rows)
 
-	pollFn := New(Config{DB: db, Table: "orders", TimestampColumn: "updated_at", PKColumn: "id", Source: "mariadb", EventType: "row_changed"})
+	pollFn, err := New(Config{DB: db, Query: testQuery, TimestampColumn: "updated_at", PKColumn: "id", Source: "mariadb", EventType: "row_changed"})
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
 
 	cursor := store.Cursor{Value: "2026-07-09T00:00:00Z|5"}
 	events, next, err := pollFn(context.Background(), cursor)
@@ -82,6 +92,19 @@ func TestPollFuncReturnsUnchangedCursorWhenNoRows(t *testing.T) {
 	}
 	if next != cursor {
 		t.Errorf("next cursor = %+v, want unchanged %+v", next, cursor)
+	}
+}
+
+func TestNewRejectsNonSelectQuery(t *testing.T) {
+	db, _, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("sqlmock.New() error = %v", err)
+	}
+	defer db.Close()
+
+	_, err = New(Config{DB: db, Query: "DELETE FROM `orders` WHERE 1=1"})
+	if err == nil {
+		t.Error("New() error = nil, want error for a non-SELECT query")
 	}
 }
 

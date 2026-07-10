@@ -41,7 +41,8 @@ go-mcp-server/
 │   └── eventmcp/                        공유 이벤트 수집 배관
 │       ├── go.mod
 │       ├── store/                        bbolt 이벤트 로그 + 커서
-│       ├── scheduler/                     PollFunc 기반 주기 트리거
+│       ├── scheduler/                     PollFunc 기반 주기 트리거 +
+│       │                                   Manager(여러 타겟을 동적으로 시작·중지·교체)
 │       ├── webhookhttp/                   웹훅 HTTP 리시버 헬퍼
 │       └── server/                        Streamable HTTP MCP 서버 부트스트랩
 │                                           + 공통 tool(list_events/get_status/wait_for_event)
@@ -49,8 +50,11 @@ go-mcp-server/
 └── services/
     ├── mariadb-poll-mcp/
     │   ├── go.mod
-    │   ├── cmd/main.go
-    │   └── internal/poll/                 MariaDB 조회 PollFunc 구현 (updated_at 커서)
+    │   ├── cmd/main.go                    config.yaml 로딩 + hot reload 감시 루프
+    │   └── internal/
+    │       ├── config/                    config.yaml 파싱 (targets 목록), 검증
+    │       ├── targets/                   config.Target → scheduler.Target 변환 (DB 오픈 + poll.New)
+    │       └── poll/                      MariaDB 조회 PollFunc 구현 (쿼리 템플릿 검증 포함)
     │
     ├── gitlab-webhook-mcp/
     │   ├── go.mod
@@ -173,6 +177,31 @@ type PollFunc func(ctx context.Context, cursor store.Cursor) (events []store.Eve
 // results via st and broadcasting on n whenever events were appended.
 func Run(ctx context.Context, interval time.Duration, source, cursorKey string, poll PollFunc, st store.Store, n *notify.Notifier, logger *log.Logger) error
 
+// Target is one poll job for Manager: an ID (used as event source and
+// cursor key), interval, an opaque Fingerprint the caller computes from
+// whatever it considers this target's "content" (e.g. DSN+query+interval),
+// and an optional Closer (e.g. a *sql.DB) that Manager closes when this
+// target is stopped, superseded, or never started because it was
+// redundant (see Reconcile).
+type Target struct {
+    ID          string
+    Interval    time.Duration
+    Fingerprint string
+    Poll        PollFunc
+    Closer      io.Closer
+}
+
+// Manager runs a dynamic set of Targets concurrently and reconciles that
+// set against a caller-supplied list on demand (e.g. after re-reading a
+// config file) — starting new/changed targets, stopping removed ones, and
+// leaving unchanged targets running untouched. It knows nothing about what
+// a "target" represents.
+type Manager struct{ /* ... */ }
+func NewManager(parentCtx context.Context, st store.Store, n *notify.Notifier, logger *log.Logger) *Manager
+func (m *Manager) Reconcile(targets []Target)
+func (m *Manager) IDs() []string
+func (m *Manager) StopAll()
+
 // webhookhttp
 type VerifyFunc func(r *http.Request) error
 type ParseFunc func(r *http.Request, body []byte) (store.Event, error)
@@ -189,6 +218,8 @@ func New(name, version string, st store.Store, n *notify.Notifier) *mcp.Server
 
 `scheduler.PollFunc`는 MariaDB에 종속되지 않는다 — 조회 쿼리·커서 형식은 `services/mariadb-poll-mcp/internal/poll`에만 있고, `pkg/eventmcp`는 인터페이스만 안다. 향후 다른 폴링 대상이 추가되면 새 서비스가 `pkg/eventmcp`를 그대로 재사용하고 자신의 `PollFunc` 구현체만 작성하면 된다 (공유 패키지 수정 불필요).
 
+`scheduler.Manager`도 마찬가지로 도메인 무관이다 — "타겟 여러 개를 동적으로 시작·중지·교체"하는 로직 자체는 MariaDB 전용 기능이 아니라 어느 폴링 서비스든 필요할 수 있는 범용 기능이라, `mariadb-poll-mcp` 안이 아니라 여기 둔다(아래 "비자명한 설계 결정" 참고).
+
 `wait_for_event`는 별도 SSE·메시지 큐 없이 프로세스 내부 채널(`Notifier`, fan-out broadcaster)로 구현한다 — 웹훅 리시버/스케줄러와 MCP 툴 핸들러가 같은 프로세스 안에 있으므로 그것으로 충분하다.
 
 ## 노출 tool (3서비스 공통)
@@ -203,12 +234,27 @@ func New(name, version string, st store.Store, n *notify.Notifier) *mcp.Server
 
 ## MariaDB 폴링 세부
 
-- 변경 감지 기준: 설정 가능한 타임스탬프 컬럼(`timestamp_column`, 예: `updated_at`).
+- **쿼리는 운영자가 `query` 설정 필드에 SELECT 문 자체를 템플릿으로 작성한다** — 이 서비스가 테이블/컬럼 조합으로 쿼리를 만들어주지 않는다. JOIN·추가 WHERE 조건·컬럼 선택을 자유롭게 쓸 수 있다.
+- **SELECT-only 화이트리스트**(`internal/poll/validate.go`, `New()`가 시작 시점에 검증): 세미콜론으로 이어붙인 다중 문장 금지, `INSERT`/`UPDATE`/`DELETE`/`DROP`/`ALTER`/`CREATE`/`TRUNCATE`/`REPLACE`/`GRANT`/`REVOKE`/`CALL`/`EXEC(UTE)`/`MERGE`/`SET`/`LOAD`/`OUTFILE`/`DUMPFILE` 등 단어 경계 기준 키워드 검출, `?` 플레이스홀더 정확히 4개 요구. 완전한 SQL 파서는 아니고 휴리스틱이다 — `config.yaml`은 운영자가 다루는 신뢰된 입력이므로, 목적은 악의적 입력 차단이 아니라 실수(잘못 붙여넣은 DELETE 등) 방지다.
+- 변경 감지 기준: 설정 가능한 타임스탬프 컬럼(`timestamp_column`, 예: `updated_at`) — `query` 결과에 이 컬럼과 `pk_column`이 그대로 포함되어야 커서를 갱신할 수 있다.
 - 커서는 `(last_updated_at, last_pk)` 복합값으로 둔다 — 동일 타임스탬프에 여러 행이 걸릴 때 PK로 tie-break하지 않으면 일부 행이 누락될 수 있다. **PK 컬럼은 숫자형(auto-increment)만 지원한다** — 커서 비교 시 문자열 바인드 파라미터를 숫자 컬럼과 비교하는 MySQL의 암묵적 형변환에 기대기 때문이다.
-- 실제 조회 쿼리: `` SELECT * FROM `table` WHERE `ts` > ? OR (`ts` = ? AND `pk` > ?) ORDER BY `ts`, `pk` LIMIT ? `` — `?`는 각각 (lastTS, lastTS, lastPK, batchSize).
-- 테이블 스키마를 미리 알 필요가 없도록 `SELECT *`로 조회한 뒤 컬럼명→값 맵으로 스캔해 그대로 JSON 직렬화한다(`internal/poll.scanRows`).
+- `?` 4개는 항상 이 순서로 바인딩된다: (lastTS, lastTS, lastPK, batchSize). 기본 형태 예시: `` SELECT * FROM `table` WHERE `ts` > ? OR (`ts` = ? AND `pk` > ?) ORDER BY `ts`, `pk` LIMIT ? ``.
+- `SELECT *`로 조회하면 컬럼명→값 맵으로 스캔해 그대로 JSON 직렬화한다(`internal/poll.scanRows`) — 테이블 스키마를 미리 알 필요가 없다.
 - 최초 폴링(커서 없음) 시 기준 시각은 Go의 zero time 대신 `time.Unix(1, 0)`(1970-01-01 00:00:01 UTC)을 쓴다 — MySQL `TIMESTAMP` 컬럼의 최솟값과 맞춰, `DATETIME`/`TIMESTAMP` 어느 쪽이든 첫 폴링 WHERE절이 유효하도록 하기 위해서다.
 - 타임스탬프 컬럼 값은 `time.Time`(DSN에 `parseTime=true` 설정 시) 또는 흔한 MySQL datetime 문자열 포맷 몇 가지를 파싱해 받아들인다.
+
+## 동적 타겟 관리 (여러 타겟, 재시작 없는 반영)
+
+`mariadb-poll-mcp`는 `config.yaml`의 `targets` 목록에 여러 항목을 등록해 서로 다른 호스트를 동시에 폴링할 수 있다. 처음엔 이걸 MCP tool(`add_poll_target`/`list_poll_targets`/`remove_poll_target`)로 노출해 LLM이 직접 타겟을 등록·해제하게 하려 했으나, 검토 끝에 **하지 않기로 했다**(사용자 확인, 2026-07-09).
+
+**기각 이유**: 이 tool은 DSN(자격증명 포함)을 인자로 받아야 한다. 그러면 (1) 비밀번호가 MCP 대화 컨텍스트·로그에 그대로 남고, (2) SELECT 화이트리스트는 DROP/DELETE 같은 *변조*는 막아도 *유출*은 막지 못한다 — SELECT 자체가 데이터를 읽어가는 수단이라, 이 서버가 사실상 "MCP client가 시키는 대로 임의 호스트에 임의 SELECT를 실행하는 프록시"가 된다. 접속 가능한 아무 MCP client(또는 prompt injection에 넘어간 LLM)가 이 능력을 갖게 되는 것은 `config.yaml` 파일 접근 권한(운영자만)이라는 기존 신뢰 경계보다 훨씬 넓은 공격 표면이다.
+
+**대신 채택한 방식**: 신뢰 경계는 그대로 "config.yaml 파일에 접근 가능한 운영자"로 유지하고, "동적"이라는 목표는 **hot reload**로 달성한다.
+
+- `internal/config`가 `config.yaml`을 파싱하고, 타겟 목록의 `id` 중복·빈 값, `poll_interval`/`reload_interval` 파싱 가능 여부를 `Validate()`로 미리 검증한다.
+- `internal/targets.Build`가 각 타겟을 `*sql.DB` 오픈 + `poll.New`(쿼리 화이트리스트 검증 포함) 호출로 변환해 `scheduler.Target` 목록을 만든다 — 목록 중 하나라도 실패하면 전체를 실패시켜, 일부만 반영되는 상태를 만들지 않는다.
+- `cmd/main.go`가 `reload_interval`마다 `config.yaml`의 mtime을 확인하고, 바뀌었으면 다시 로딩·검증·빌드해 `scheduler.Manager.Reconcile`을 호출한다. 로딩·검증·빌드 중 하나라도 실패하면 로그만 남기고 **이전에 동작 중이던 타겟은 그대로 둔다**.
+- `scheduler.Manager`는 각 타겟의 `Fingerprint`(DSN+query+컬럼+주기를 이어붙인 문자열)를 비교해, 바뀌지 않은 타겟은 건드리지 않고(재연결 없음), 바뀌었거나 새로 추가된 타겟만 시작하고, 목록에서 빠진 타겟은 정지·연결 종료한다.
 
 ## GitLab/Dooray 웹훅 검증
 
@@ -233,7 +279,8 @@ func New(name, version string, st store.Store, n *notify.Notifier) *mcp.Server
 
 - 상주 배포(systemd, CI/CD, Docker)는 아직 구성하지 않았다 — 로컬 `go run ./cmd`/`goreman`까지가 이번 범위다.
 - 웹훅 *등록* 자동화는 없다 — GitLab/Dooray 프로젝트에 이 서비스들의 URL을 Webhook으로 추가하는 것은 수동(GitLab 프로젝트 설정 화면, 또는 `go-integrations-sdk`의 `ApplyWebhooks`/`CreateProjectHook`)으로 해야 한다.
-- `mariadb-poll-mcp`는 한 인스턴스가 테이블 하나만 폴링한다. 여러 테이블이 필요하면 설정을 달리한 인스턴스를 여러 개 띄운다. PK 컬럼은 숫자형(auto-increment)만 지원한다.
+- `mariadb-poll-mcp`의 `list_events`/`wait_for_event`는 타겟(=`source`)별 필터를 지원하지 않는다 — 여러 타겟을 등록하면 이벤트가 한 스토어에 섞여 나오고, 클라이언트가 `source` 필드로 걸러야 한다. PK 컬럼은 숫자형(auto-increment)만 지원한다.
+- `config.yaml` 변경 감지는 `reload_interval`마다 파일 mtime을 확인하는 폴링 방식이다(표준 라이브러리만으로 충분해 `fsnotify` 등 즉시-감지 의존성을 추가하지 않았다) — 변경이 `reload_interval` 안에서만 반영되고 즉각적이지 않다.
 - `wait_for_event`는 단일 프로세스 내 in-memory notifier라, 서비스를 여러 인스턴스로 스케일아웃하면(로드밸런서 뒤 다중 프로세스) 인스턴스마다 별도 이벤트 로그·notifier를 가지게 되어 클라이언트가 어느 인스턴스에 붙었는지에 따라 결과가 달라진다 — 지금은 단일 인스턴스 실행을 전제로 한다.
 
 ## 비자명한 설계 결정
@@ -244,3 +291,7 @@ func New(name, version string, st store.Store, n *notify.Notifier) *mcp.Server
 - **`scheduler`를 `PollFunc` 인터페이스로 범용화한 이유**: 현재는 MariaDB만 지원하지만 향후 다른 폴링 대상이 추가될 수 있다 — 공유 패키지가 특정 데이터소스를 알면 안 되므로, 조회 로직은 전부 서비스 쪽 구현체로 밀어내고 공유 패키지는 인터페이스만 정의한다.
 - **SQLite 대신 `bbolt`를 선택한 이유**: 실제로 필요한 연산이 append, ID 기준 range 조회(`since`/`limit`), 단일 키 커서 upsert뿐이라 SQL의 조인·복합 WHERE·집계를 전혀 쓰지 않는다. 게다가 서비스 하나가 자신의 소스 이벤트만 저장하므로 `source` 필터링조차 필요 없다. `bbolt`는 key가 정렬된 순서로 순회되어 range 조회가 기본 기능이고, pure Go라 cgo 크로스 컴파일 문제(`build.sh`의 arm64/amd64 동시 빌드)도 없다. 다만 향후 `type`별 필터링처럼 복잡한 질의가 필요해지면 SQLite보다 보조 인덱스를 직접 관리해야 하는 부담이 있다 — 지금 정의된 tool 셋 수준에서는 그 비용보다 이점이 크다고 판단했다(사용자 확인, 2026-07-09).
 - **`gitlab-webhook-mcp`가 `go-integrations-sdk/pkg/gitlab`을 의존하지 않는 이유**: 설계 시점엔 SDK를 경유해서 쓸 걸로 예상했지만, 구현하면서 보니 이 서비스가 필요로 하는 건 웹훅 헤더 읽기(`HookEventType`/`HookEventToken`)와 페이로드 파싱(`ParseHook`)뿐이었고 이건 `xanzy/go-gitlab`이 이미 직접 제공한다. `pkg/gitlab`은 프로젝트/MR/코멘트 등 REST API 클라이언트 기능이 중심이라 이 서비스엔 불필요한 의존이 되므로 뺐다 — CLAUDE.md의 "필요한 것만 만든다" 원칙과 같은 맥락.
+- **MariaDB 폴링 쿼리를 테이블/컬럼 조합 대신 사용자 정의 템플릿+SELECT 화이트리스트로 바꾼 이유**(2026-07-09): 초기 구현은 `table`/`timestamp_column`/`pk_column` 3개 필드로 이 서비스가 직접 `fmt.Sprintf`로 쿼리를 조립했다. 그런데 이 방식은 단일 테이블 전체 조회만 가능해 JOIN이나 추가 필터링(예: `WHERE status != 'archived'`)이 필요한 순간 막힌다. 운영자가 쿼리 자체를 작성하게 바꾸는 게 더 유연하지만, `config.yaml`에 임의 SQL을 그대로 실행하는 리스크가 생기므로 시작 시점에 SELECT 단일 문장인지 검증하는 화이트리스트를 함께 추가했다(사용자 확인, 2026-07-09). `?` 플레이스홀더 개수를 4개로 고정한 건 커서 바인딩(ts, ts, pk, limit) 로직을 그대로 재사용하기 위해서다 — 완전히 자유로운 커서 스킴을 원하면 이 부분은 향후 재검토 대상이다.
+- **여러 MariaDB 타겟을 동적으로 관리하는 로직(`scheduler.Manager`)을 `mariadb-poll-mcp` 내부가 아니라 `pkg/eventmcp`에 둔 이유**(2026-07-09): 사용자가 지적한 대로, 타겟 영속화·goroutine 생명주기 관리·재조정(reconcile) 로직은 MariaDB에 특화된 게 하나도 없다 — 실제 MariaDB 종속 코드는 `internal/poll.New`(쿼리 실행+스캔) 하나뿐이다. 이 재사용 가능한 부분을 공유 패키지로 옮기고, `mariadb-poll-mcp`는 "내 `PollFunc`를 어떻게 만드는지"(`internal/targets.Build`)만 제공하는 얇은 어댑터로 남겼다 — 향후 다른 폴링 대상이 생겨도 이 `Manager`를 그대로 재사용할 수 있다.
+- **`mariadb-poll-mcp`라는 서비스 이름 자체는 유지한 이유**(2026-07-09): `internal/poll`의 핵심 로직(SELECT 화이트리스트, 컬럼 스캔, 커서 인코딩)은 사실 `database/sql`의 범용 인터페이스로만 동작해 특정 DB 엔진에 종속되지 않는다 — 그래서 한때 `sql-poll-mcp` 같은 범용 이름 + `driver` 설정 필드로 여러 DB 엔진을 한 서비스가 지원하게 바꾸는 안을 검토했다. 하지만 사용자 판단으로, 실제로 다른 DB 엔진을 지원하려면 그 엔진 고유의 뉘앙스(따옴표 문법, 타입 변환, 커넥션 옵션 등)를 다루는 작업이 결국 필요해 "새로 만드는" 성격의 작업이 되므로, 지금 이름을 일반화해도 실질적 이득이 크지 않다고 판단했다(사용자 확인, 2026-07-09) — 다른 DB 엔진 지원은 필요해지는 시점에 별도 서비스로 추가한다.
+- **타겟 추가·삭제를 MCP tool로 노출하지 않고 `config.yaml` hot reload로 대체한 이유**: "동적 타겟 관리" 섹션 참고 — DSN을 tool 인자로 받으면 자격증명이 MCP 대화 컨텍스트에 노출되고, SELECT 화이트리스트로는 데이터 유출(SSRF성 위험)을 막을 수 없어 신뢰 경계가 부적절하게 넓어진다고 판단했다(사용자 확인, 2026-07-09).

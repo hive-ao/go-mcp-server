@@ -5,6 +5,8 @@
 - 이벤트 수집 MCP 서버 3종(`mariadb-poll-mcp`, `gitlab-webhook-mcp`, `dooray-webhook-mcp`) 설계·구현 — 범용 MCP client 대상, Streamable HTTP 상시 daemon
 - 공유 배관 `pkg/eventmcp`(bbolt 저장소, scheduler, webhookhttp, 공통 tool 3종) 신규 작성
 - `go-integrations-sdk`에 Dooray 웹훅 등록·파싱 추가, `pkg/dooray/v0.2.0` 태그 컷
+- `mariadb-poll-mcp`를 테이블/컬럼 조합 대신 SELECT 쿼리 템플릿 방식으로 변경, SELECT-only 화이트리스트 추가
+- `pkg/eventmcp/scheduler.Manager` 추가로 `mariadb-poll-mcp`가 여러 타겟(서로 다른 호스트)을 `config.yaml` hot reload로 재시작 없이 관리
 
 ## 2026-07-08
 
