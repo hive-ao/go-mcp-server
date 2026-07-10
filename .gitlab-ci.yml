@@ -1,0 +1,20 @@
+stages:
+  - build
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      variables:
+        TAGS: "frefins"
+        BUILD_IMAGE: "385651921348.dkr.ecr.ap-northeast-2.amazonaws.com/gitlab-runner-base:1.0.0"
+    - when: never
+
+build:
+  stage: build
+  image:
+    name: "${BUILD_IMAGE}"
+  tags:
+    - "$TAGS"
+  script:
+    - go version
+    - for m in pkg/climcp pkg/eventmcp services/gitlab-mcp services/dooray-mcp services/mariadb-poll-mcp services/gitlab-webhook-mcp services/dooray-webhook-mcp; do (cd "$m" && go vet ./... && go test ./... && go build ./...) || exit 1; done

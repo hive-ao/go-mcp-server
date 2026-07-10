@@ -120,7 +120,7 @@ make run   # Procfile 기준 goreman으로 5개 서비스 모두 로컬 실행
 
 ## 현재 상태
 
-`pkg/climcp`(공유 어댑터), `services/gitlab-mcp`, `services/dooray-mcp` 구현 완료. `pkg/eventmcp`(공유 이벤트 수집 배관), `services/mariadb-poll-mcp`, `services/gitlab-webhook-mcp`, `services/dooray-webhook-mcp` 구현 완료. 배포(Docker/CI/systemd)는 아직 구성하지 않았다.
+`pkg/climcp`(공유 어댑터), `services/gitlab-mcp`, `services/dooray-mcp` 구현 완료. `pkg/eventmcp`(공유 이벤트 수집 배관), `services/mariadb-poll-mcp`, `services/gitlab-webhook-mcp`, `services/dooray-webhook-mcp` 구현 완료. GitLab CI 빌드 검증 파이프라인(`.gitlab-ci.yml`) 구성 완료 — publish/deploy(Docker/systemd)는 아직 구성하지 않았다.
 
 ## 개발
 
