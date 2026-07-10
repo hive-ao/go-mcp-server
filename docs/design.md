@@ -29,7 +29,7 @@
 
 - `deployments/docker-compose.yml`은 아직 없다. `gitlab-mcp`/`dooray-mcp`는 mcp.json이 로컬 서브프로세스(stdio)로 구동하는 성격이라 Docker 배포와는 맞지 않는다 — 추후 HTTP 기반 서비스가 추가되면 그때 작성한다.
 - `Procfile`은 각 MCP 서버를 개별적으로 `go run`하는 참고용이다. stdio 기반 서버라 `goreman`으로 여러 개를 한 번에 띄워도 상호작용(표준입력)은 별도로 붙여야 한다.
-- CI/CD(GitLab CI) 파이프라인은 아직 구성하지 않았다. 필요해지면 `~/.claude/guidelines/go.md`의 CI/CD 섹션을 따라 구성한다.
+- CI/CD(GitLab CI)는 push 시 7개 모듈(`pkg/climcp`, `pkg/eventmcp`, `services/*`)을 순회하며 `go vet`/`go test`/`go build`를 검증하는 단일 `build` 스테이지까지만 구성했다(`.gitlab-ci.yml`). publish(S3)/deploy(CodeDeploy·systemd) 단계는 아직 없다 — 이 리포의 서비스들은 아직 상주 배포 인프라(`appspec.yml`, 배포 스크립트, systemd 유닛)가 없어 배포할 대상이 없다. 상주 배포가 실제로 구성되면 그때 `~/.claude/guidelines/go.md`의 CI/CD 섹션을 따라 확장한다.
 - MCP 서버 바이너리 자체의 자동 설치(`go install` 기반)는 미구현 — `docs/mcp-design.md`의 "현재 구현 한계" 참고.
 - `mariadb-poll-mcp`/`gitlab-webhook-mcp`/`dooray-webhook-mcp`는 구현 완료했으나 상주 배포(systemd/CI/Docker)는 아직 없다 — 로컬 `go run ./cmd`/`goreman`까지가 범위. 웹훅 등록 자체도 수동이다. 상세는 `docs/event-mcp-design.md`의 "현재 구현 한계" 참고.
 

@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-07-10
+
+- GitLab CI 빌드 검증 파이프라인 추가 (`.gitlab-ci.yml`) — push 시 7개 모듈 `go vet`/`go test`/`go build`
+
 ## 2026-07-09
 
 - 이벤트 수집 MCP 서버 3종(`mariadb-poll-mcp`, `gitlab-webhook-mcp`, `dooray-webhook-mcp`) 설계·구현 — 범용 MCP client 대상, Streamable HTTP 상시 daemon
