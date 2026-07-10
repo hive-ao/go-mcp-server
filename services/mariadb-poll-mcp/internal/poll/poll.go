@@ -1,10 +1,13 @@
 // @author Seok Kyun. Choi.
 // @since 2026-07-09
 
-// Package poll implements a generic MariaDB table poller as a
-// scheduler.PollFunc. It detects changed rows via a timestamp column (e.g.
-// updated_at), using a composite (timestamp, primary key) cursor so rows
-// sharing the same timestamp are never skipped.
+// Package poll implements a generic MariaDB poller as a scheduler.PollFunc.
+// The query itself is an operator-supplied template (validated to be a
+// single SELECT, see validate.go) rather than something this package
+// builds from a table/column config — that lets an operator join other
+// tables, add extra WHERE filters, or select specific columns, while this
+// package still owns the (timestamp, primary key) cursor so rows sharing
+// the same timestamp are never skipped.
 package poll
 
 import (
@@ -19,10 +22,15 @@ import (
 	"github.com/syakuis/pkg/eventmcp/store"
 )
 
-// Config configures a poller for a single table.
+// Config configures a poller driven by an operator-supplied query template.
 type Config struct {
-	DB              *sql.DB
-	Table           string
+	DB *sql.DB
+	// Query is the full SELECT statement to run each poll tick. It must
+	// contain exactly 4 "?" placeholders bound, in order, to: the cursor's
+	// last-seen timestamp, that same timestamp again (for the tie-break
+	// equality check), the cursor's last-seen PK, and the row LIMIT. See
+	// validateSelectQuery for what's rejected.
+	Query           string
 	TimestampColumn string
 	PKColumn        string
 	Source          string
@@ -31,28 +39,27 @@ type Config struct {
 	BatchSize int
 }
 
-// New returns a scheduler.PollFunc that queries cfg.Table for rows changed
-// since cursor and returns them as normalized events, along with the
-// (timestamp, pk) cursor to resume from on the next tick. Only PK columns
-// whose values compare correctly against a string bind parameter (numeric
-// auto-increment columns) are supported.
-func New(cfg Config) scheduler.PollFunc {
+// New validates cfg.Query and returns a scheduler.PollFunc that runs it for
+// rows changed since cursor, returning them as normalized events along with
+// the (timestamp, pk) cursor to resume from on the next tick. Only PK
+// columns whose values compare correctly against a string bind parameter
+// (numeric auto-increment columns) are supported.
+func New(cfg Config) (scheduler.PollFunc, error) {
+	if err := validateSelectQuery(cfg.Query); err != nil {
+		return nil, fmt.Errorf("폴링 쿼리가 올바르지 않습니다: %w", err)
+	}
+
 	batch := cfg.BatchSize
 	if batch <= 0 {
 		batch = 500
 	}
 
-	query := fmt.Sprintf(
-		"SELECT * FROM `%s` WHERE `%s` > ? OR (`%s` = ? AND `%s` > ?) ORDER BY `%s`, `%s` LIMIT ?",
-		cfg.Table, cfg.TimestampColumn, cfg.TimestampColumn, cfg.PKColumn, cfg.TimestampColumn, cfg.PKColumn,
-	)
-
 	return func(ctx context.Context, cursor store.Cursor) ([]store.Event, store.Cursor, error) {
 		lastTS, lastPK := decodeCursor(cursor.Value)
 
-		rows, err := cfg.DB.QueryContext(ctx, query, lastTS, lastTS, lastPK, batch)
+		rows, err := cfg.DB.QueryContext(ctx, cfg.Query, lastTS, lastTS, lastPK, batch)
 		if err != nil {
-			return nil, cursor, fmt.Errorf("%s 테이블 조회 실패: %w", cfg.Table, err)
+			return nil, cursor, fmt.Errorf("폴링 쿼리 실행 실패: %w", err)
 		}
 		defer rows.Close()
 
@@ -87,7 +94,7 @@ func New(cfg Config) scheduler.PollFunc {
 		}
 
 		return events, store.Cursor{Value: encodeCursor(newTS, newPK)}, nil
-	}
+	}, nil
 }
 
 func scanRows(rows *sql.Rows) ([]map[string]any, error) {

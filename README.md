@@ -22,7 +22,7 @@ go-mcp-server/
 |---|---|---|
 | [`services/gitlab-mcp`](./services/gitlab-mcp) | `gitlab-cli` (서브프로세스) | GitLab MR·코멘트·디스커션 등을 MCP 툴로 노출 |
 | [`services/dooray-mcp`](./services/dooray-mcp) | `dooray-cli` (서브프로세스) | Dooray 프로젝트·업무(post)·위키·메신저·내 정보를 MCP 툴로 노출 |
-| [`services/mariadb-poll-mcp`](./services/mariadb-poll-mcp) | MariaDB 테이블 (폴링) | 변경된 행을 이벤트로 수집해 `list_events`/`wait_for_event`로 노출 |
+| [`services/mariadb-poll-mcp`](./services/mariadb-poll-mcp) | MariaDB (폴링, 여러 타겟 동시 지원) | `config.yaml`의 SELECT 쿼리 템플릿으로 변경된 행을 이벤트로 수집해 `list_events`/`wait_for_event`로 노출 |
 | [`services/gitlab-webhook-mcp`](./services/gitlab-webhook-mcp) | GitLab 웹훅 (수신) | GitLab 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |
 | [`services/dooray-webhook-mcp`](./services/dooray-webhook-mcp) | Dooray 웹훅 (수신) | Dooray 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |
 
