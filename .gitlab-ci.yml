@@ -15,6 +15,9 @@ build:
     name: "${BUILD_IMAGE}"
   tags:
     - "$TAGS"
+  before_script:
+    - go env -w GOPRIVATE=gitlab.frefins.link/*
+    - git config --global url."https://${SDK_DEPLOY_TOKEN_USERNAME}:${SDK_DEPLOY_TOKEN}@gitlab.frefins.link/".insteadOf "https://gitlab.frefins.link/"
   script:
     - go version
     - for m in pkg/climcp pkg/eventmcp services/gitlab-mcp services/dooray-mcp services/mariadb-poll-mcp services/gitlab-webhook-mcp services/dooray-webhook-mcp; do (cd "$m" && go vet ./... && go test ./... && go build ./...) || exit 1; done
