@@ -14,5 +14,7 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerProject(s, bin)
 	registerGroup(s, bin)
 	registerFile(s, bin)
+	registerIssue(s, bin)
+	registerLabel(s, bin)
 	registerDelete(s)
 }

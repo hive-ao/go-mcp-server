@@ -42,6 +42,13 @@ type DiscussionDeleteInput struct {
 	DiscussionID string `json:"discussion_id" jsonschema:"discussion ID"`
 }
 
+// LabelDeleteInput is the input for the label_delete tool (always refused).
+type LabelDeleteInput struct {
+	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project)"`
+	Group   string `json:"group,omitempty" jsonschema:"GitLab group path"`
+	Name    string `json:"name" jsonschema:"label name"`
+}
+
 func registerDelete(s *mcp.Server) {
 	climcp.RegisterRefusedTool[ProjectDeleteInput](s, &mcp.Tool{
 		Name:        "project_delete",
@@ -67,4 +74,9 @@ func registerDelete(s *mcp.Server) {
 		Name:        "discussion_delete",
 		Description: "Delete an inline code-review discussion on a GitLab merge request (always refused — irreversible, requires a human)",
 	}, "discussion delete는 지원하지 않습니다: 코드리뷰 댓글 삭제는 되돌릴 수 없는 작업입니다. 사람이 GitLab 웹 UI에서 직접 삭제해야 합니다")
+
+	climcp.RegisterRefusedTool[LabelDeleteInput](s, &mcp.Tool{
+		Name:        "label_delete",
+		Description: "Delete a GitLab label (always refused — irreversible, requires a human)",
+	}, "label delete는 지원하지 않습니다: 라벨을 삭제하면 그 라벨이 붙어 있던 모든 이슈·MR에서 연결이 되돌릴 수 없이 사라집니다. GitLab 웹 UI에서 사람이 직접 삭제해야 합니다")
 }

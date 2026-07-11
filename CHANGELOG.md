@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-07-12
+
+- gitlab-mcp에 issue/label 툴 14개 추가 (`issue_*` 9개, `label_*` 4개 + `label_delete` 항상-거부) — go-gitlab-cli의 신규 label/issue 명령 반영, 총 35개 툴
+
 ## 2026-07-10
 
 - GitLab CI 빌드 검증 파이프라인 추가 (`.gitlab-ci.yml`) — push 시 7개 모듈 `go vet`/`go test`/`go build`
