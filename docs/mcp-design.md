@@ -11,7 +11,7 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(21개 툴), `services/dooray-mcp`(28개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(35개 툴), `services/dooray-mcp`(28개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
@@ -63,7 +63,9 @@ go-mcp-server/
 │   │       ├── project.go                 project_list/view (읽기 전용)
 │   │       ├── group.go                   group_list (읽기 전용)
 │   │       ├── file.go                    file_get
-│   │       └── delete.go                  project/group/mr/comment/discussion _delete (항상 거부)
+│   │       ├── issue.go                   issue_list/view/create/update/close/reopen, issue_comment_list/create/update
+│   │       ├── label.go                   label_list/view/create/update
+│   │       └── delete.go                  project/group/mr/comment/discussion/label _delete (항상 거부)
 │   │
 │   └── dooray-mcp/
 │       ├── go.mod
@@ -228,13 +230,27 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `project_view` | `project view` | 읽기 |
 | `group_list` | `group list` | 읽기 |
 | `file_get` | `file get` | 읽기 |
+| `issue_list` | `issue list` | 읽기 |
+| `issue_view` | `issue view` | 읽기 |
+| `issue_create` | `issue create` | 쓰기 |
+| `issue_update` | `issue update` | 쓰기 |
+| `issue_close` | `issue close` | 쓰기 (되돌릴 수 있음 — `issue_reopen`) |
+| `issue_reopen` | `issue reopen` | 쓰기 |
+| `issue_comment_list` | `issue comment list` | 읽기 |
+| `issue_comment_create` | `issue comment create` | 쓰기 (`--body` 필수화) |
+| `issue_comment_update` | `issue comment update` | 쓰기 (`--body` 필수화) |
+| `label_list` | `label list` | 읽기 |
+| `label_view` | `label view` | 읽기 |
+| `label_create` | `label create` | 쓰기 |
+| `label_update` | `label update` | 쓰기 |
 | `project_delete` | `project delete` | **항상 거부** (`RegisterRefusedTool`) |
 | `group_delete` | `group delete` | **항상 거부** |
 | `mr_delete` | `mr delete` | **항상 거부** (`mr_close` 사용 권장) |
 | `comment_delete` | `comment delete` | **항상 거부** |
 | `discussion_delete` | `discussion delete` | **항상 거부** |
+| `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부하지만 MCP도 별도 등록) |
 
-제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
+제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. `issue`에는 CLI 자체에 delete 명령이 없어 대응 툴도 없다. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
 
 ### dooray-mcp
 
