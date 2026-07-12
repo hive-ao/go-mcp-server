@@ -30,7 +30,7 @@
 | 대상 클라이언트 | Claude Code·Codex 같은 AI 코딩 호스트 | 범용 MCP client |
 | Transport | stdio, 세션당 spawn | Streamable HTTP, 상시 daemon |
 | 상태 | 무상태 (CLI 서브프로세스 결과 그대로 전달) | 상태 보유 (bbolt 이벤트 로그 + 커서) |
-| 도메인 로직 출처 | PATH에 설치된 CLI 바이너리 (`gitlab-cli`/`dooray-cli`) | `gitlab-webhook-mcp`는 `xanzy/go-gitlab` 직접 의존, `dooray-webhook-mcp`는 `go-integrations-sdk/pkg/dooray` 의존 (아래 "go-integrations-sdk 의존" 참고) |
+| 도메인 로직 출처 | PATH에 설치된 CLI 바이너리 (`gitlab-cli`/`dooray-cli`) | `gitlab-webhook-mcp`는 헤더 읽기에 `xanzy/go-gitlab`, 페이로드 파싱에 `go-integrations-sdk/pkg/gitlab`(`ParseHook`) 의존, `dooray-webhook-mcp`는 `go-integrations-sdk/pkg/dooray` 의존 (아래 "go-integrations-sdk 의존" 참고) |
 | 배포 | 로컬 바이너리 설치 (`build.sh` → `~/.local/bin`) | 로컬 daemon 실행 (MVP), 상주 배포는 이후 별도 검토 |
 
 ## 구조
@@ -59,7 +59,7 @@ go-mcp-server/
     ├── gitlab-webhook-mcp/
     │   ├── go.mod
     │   ├── cmd/main.go
-    │   └── internal/webhook/              xanzy/go-gitlab 직접 사용 (go-integrations-sdk 미의존), 페이로드 정규화
+    │   └── internal/webhook/              헤더 읽기는 xanzy/go-gitlab 직접 사용, 페이로드 파싱은 go-integrations-sdk/pkg/gitlab(ParseHook) 경유
     │
     └── dooray-webhook-mcp/
         ├── go.mod
@@ -84,14 +84,14 @@ go-mcp-server/
 sequenceDiagram
     participant GitLab as "GitLab"
     participant Svc as "gitlab-webhook-mcp"
-    participant Lib as "xanzy/go-gitlab"
+    participant SDK as "go-integrations-sdk<br>pkg/gitlab"
     participant Store as "bbolt store"
     participant Client as "MCP Client"
 
     GitLab->>Svc: "POST /webhook (X-Gitlab-Token)"
-    Svc->>Svc: "토큰 검증"
-    Svc->>Lib: "ParseHook(eventType, payload)"
-    Lib-->>Svc: "typed event (PushEvent 등)"
+    Svc->>Svc: "토큰 검증 (xanzy/go-gitlab HookEventToken)"
+    Svc->>SDK: "ParseHook(eventType, payload)"
+    SDK-->>Svc: "typed event (PushEvent 등, xanzy 타입 그대로)"
     Svc->>Store: "append event (원본 payload 그대로)"
     Store-->>Svc: "notify (내부 채널)"
     Client->>Svc: "wait_for_event / list_events"
@@ -123,7 +123,8 @@ graph TD
     A["services/mariadb-poll-mcp"] --> D["pkg/eventmcp"]
     B["services/gitlab-webhook-mcp"] --> D
     C["services/dooray-webhook-mcp"] --> D
-    B -->|"import"| E["xanzy/go-gitlab"]
+    B -->|"import (헤더 읽기)"| E["xanzy/go-gitlab"]
+    B -->|"import (페이로드 파싱)"| H["go-integrations-sdk<br>pkg/gitlab"]
     C -->|"import"| F["go-integrations-sdk<br>pkg/dooray"]
     A -->|"database/sql"| G["MariaDB"]
 ```
@@ -258,14 +259,15 @@ func New(name, version string, st store.Store, n *notify.Notifier) *mcp.Server
 
 ## GitLab/Dooray 웹훅 검증
 
-- **GitLab**: `X-Gitlab-Token` 헤더를 설정된 시크릿과 `crypto/subtle.ConstantTimeCompare`로 비교한다(`internal/webhook.VerifySecret`). 페이로드 파싱은 `xanzy/go-gitlab`의 `HookEventType(r)`(헤더 읽기)+`ParseHook(eventType, payload)`를 그대로 쓴다 — **`go-integrations-sdk/pkg/gitlab`은 아예 의존하지 않는다.** 설계 당시엔 SDK를 거쳐 쓸 걸로 예상했지만, 구현하면서 보니 이 서비스가 필요한 건 웹훅 파싱뿐이고 그건 `xanzy/go-gitlab`이 이미 직접 제공하므로 SDK를 경유할 이유가 없었다(아래 "비자명한 설계 결정" 참고).
+- **GitLab**: `X-Gitlab-Token` 헤더를 설정된 시크릿과 `crypto/subtle.ConstantTimeCompare`로 비교한다(`internal/webhook.VerifySecret`, `xanzy/go-gitlab`의 `HookEventType(r)`로 헤더를 읽음). 페이로드 파싱은 `go-integrations-sdk/pkg/gitlab`의 `ParseHook(eventType, payload)`를 거친다(2026-07-12부터) — 내부적으로 `xanzy/go-gitlab`의 `ParseHook`을 그대로 위임하는 pass-through라 결과는 동일하지만, 외부 라이브러리로 미검증 웹훅 바이트를 타입으로 해석하는 지점이 이 서비스 코드가 아니라 SDK 한 곳으로 모인다(아래 "비자명한 설계 결정" 참고). 토큰 검증 자체는 여전히 이 서비스가 직접 한다 — SDK는 검증까지 묶지 않는다.
 - **Dooray**: `go-integrations-sdk/pkg/dooray`의 웹훅 등록(`CreateProjectHook`)·파싱(`ParseWebhook(payload) (HookEventType, any, error)`)을 그대로 쓴다. **다만 Dooray의 웹훅 등록 API(`CreateProjectHookInput`)엔 시크릿/서명 필드가 없다** — GitLab의 `X-Gitlab-Token` 같은 검증 수단이 없다는 뜻이다. 따라서 `dooray-webhook-mcp`는 시크릿 헤더 검증 자체를 두지 않는다 — 대신 **추측 불가능한 랜덤 경로 세그먼트를 웹훅 URL에 포함**시키고(`webhook_path`, 예: `/webhook/dooray/{random-token}`), `http.ServeMux`가 그 정확한 경로로만 라우팅하는 것 자체가 인증 게이트 역할을 한다(security by obscurity) — 별도 `VerifyFunc` 없이 `webhookhttp.Handler`에 `verify=nil`을 넘긴다.
 
 ## go-integrations-sdk 의존
 
 `go-mcp-server`와 `go-integrations-sdk`는 별도 저장소이므로, 같은 저장소 안의 `pkg/climcp`처럼 relative `replace`를 커밋할 수 없다. SDK 자신의 문서(`go-integrations-sdk/docs/design.md`)에 이미 정의된 하이브리드 방식을 그대로 따른다.
 
-- **`dooray-webhook-mcp`만 실제로 의존한다** — committed `go.mod`에 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray v0.2.0`을 `require`. (`gitlab-webhook-mcp`는 위에서 설명한 대로 `xanzy/go-gitlab`을 직접 쓰므로 SDK 의존이 없다.)
+- **`dooray-webhook-mcp`**: committed `go.mod`에 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray v0.2.0`을 `require`.
+- **`gitlab-webhook-mcp`**: committed `go.mod`에 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.5.0`을 `require`(2026-07-12부터). 헤더 읽기(`HookEventType`/`HookEventToken`)는 여전히 `xanzy/go-gitlab`을 직접 쓴다 — SDK가 감싸는 건 페이로드 파싱(`ParseHook`)뿐이다.
 - 로컬 개발: 두 저장소가 `devtools/` 아래 형제 디렉터리라는 점을 이용해, 커밋하지 않는 `go.work`로 로컬 경로를 오버레이할 수 있다(이번 구현에서는 원격 태그 `v0.2.0`을 그대로 받아 썼다).
 - `GOPRIVATE=gitlab.frefins.link/*` 필요 — 로컬 env에 이미 설정되어 있어 태그 fetch가 바로 됐다.
 - `pkg/dooray`의 웹훅 지원은 `v0.1.0` 이후 커밋(`f94c97d`)이라 이번 작업 중 `v0.2.0` 태그를 새로 컷했다(2026-07-09).
@@ -290,7 +292,7 @@ func New(name, version string, st store.Store, n *notify.Notifier) *mcp.Server
 - **기존 `gitlab-mcp`/`dooray-mcp`와 통합하지 않고 별도 서비스로 분리한 이유**: stdio 세션당 spawn(무상태 어댑터) vs Streamable HTTP 상시 daemon(상태 보유)은 운영 모델이 근본적으로 달라, 한 서비스가 두 실행 모드를 동시에 가지면 배포·수명주기 관리가 복잡해진다(사용자 확인).
 - **`scheduler`를 `PollFunc` 인터페이스로 범용화한 이유**: 현재는 MariaDB만 지원하지만 향후 다른 폴링 대상이 추가될 수 있다 — 공유 패키지가 특정 데이터소스를 알면 안 되므로, 조회 로직은 전부 서비스 쪽 구현체로 밀어내고 공유 패키지는 인터페이스만 정의한다.
 - **SQLite 대신 `bbolt`를 선택한 이유**: 실제로 필요한 연산이 append, ID 기준 range 조회(`since`/`limit`), 단일 키 커서 upsert뿐이라 SQL의 조인·복합 WHERE·집계를 전혀 쓰지 않는다. 게다가 서비스 하나가 자신의 소스 이벤트만 저장하므로 `source` 필터링조차 필요 없다. `bbolt`는 key가 정렬된 순서로 순회되어 range 조회가 기본 기능이고, pure Go라 cgo 크로스 컴파일 문제(`build.sh`의 arm64/amd64 동시 빌드)도 없다. 다만 향후 `type`별 필터링처럼 복잡한 질의가 필요해지면 SQLite보다 보조 인덱스를 직접 관리해야 하는 부담이 있다 — 지금 정의된 tool 셋 수준에서는 그 비용보다 이점이 크다고 판단했다(사용자 확인, 2026-07-09).
-- **`gitlab-webhook-mcp`가 `go-integrations-sdk/pkg/gitlab`을 의존하지 않는 이유**: 설계 시점엔 SDK를 경유해서 쓸 걸로 예상했지만, 구현하면서 보니 이 서비스가 필요로 하는 건 웹훅 헤더 읽기(`HookEventType`/`HookEventToken`)와 페이로드 파싱(`ParseHook`)뿐이었고 이건 `xanzy/go-gitlab`이 이미 직접 제공한다. `pkg/gitlab`은 프로젝트/MR/코멘트 등 REST API 클라이언트 기능이 중심이라 이 서비스엔 불필요한 의존이 되므로 뺐다 — CLAUDE.md의 "필요한 것만 만든다" 원칙과 같은 맥락.
+- **`gitlab-webhook-mcp`가 결국 `go-integrations-sdk/pkg/gitlab`을 의존하게 된 경위**(2026-07-09 → 2026-07-12): 처음엔 이 서비스가 필요로 하는 게 웹훅 헤더 읽기(`HookEventType`/`HookEventToken`)와 페이로드 파싱(`ParseHook`)뿐인데 둘 다 `xanzy/go-gitlab`이 이미 직접 제공해서, `pkg/gitlab`(프로젝트/MR/코멘트 등 REST API 클라이언트 중심)을 굳이 경유할 이유가 없다고 판단해 뺐었다(CLAUDE.md의 "필요한 것만 만든다" 원칙). 이후 사용자가 "외부 라이브러리 파싱 로직이 여러 서비스에 흩어지지 않고 SDK 한 곳에서만 검증·통제되게 하고 싶다"(보안 경계 목적)는 이유로 재검토를 요청해, `go-integrations-sdk`에 `pkg/gitlab.ParseHook`(xanzy 그대로 위임하는 pass-through)을 신설하고 이 서비스가 그걸 쓰도록 바꿨다. 다만 헤더 읽기까지 SDK로 옮기진 않았다 — 그건 단순 `http.Header` 조회라 파싱과 달리 감쌀 실질적 가치가 없다. 검증(토큰 비교)도 SDK로 옮기지 않았다 — `pkg/github`의 `ValidateAndParseWebhook`과 달리 GitLab 토큰은 단순 문자열 비교라 검증+파싱을 묶는 이득이 없다고 판단했다(상세 근거는 `go-integrations-sdk/docs/design.md`의 동일 날짜 항목 참고).
 - **MariaDB 폴링 쿼리를 테이블/컬럼 조합 대신 사용자 정의 템플릿+SELECT 화이트리스트로 바꾼 이유**(2026-07-09): 초기 구현은 `table`/`timestamp_column`/`pk_column` 3개 필드로 이 서비스가 직접 `fmt.Sprintf`로 쿼리를 조립했다. 그런데 이 방식은 단일 테이블 전체 조회만 가능해 JOIN이나 추가 필터링(예: `WHERE status != 'archived'`)이 필요한 순간 막힌다. 운영자가 쿼리 자체를 작성하게 바꾸는 게 더 유연하지만, `config.yaml`에 임의 SQL을 그대로 실행하는 리스크가 생기므로 시작 시점에 SELECT 단일 문장인지 검증하는 화이트리스트를 함께 추가했다(사용자 확인, 2026-07-09). `?` 플레이스홀더 개수를 4개로 고정한 건 커서 바인딩(ts, ts, pk, limit) 로직을 그대로 재사용하기 위해서다 — 완전히 자유로운 커서 스킴을 원하면 이 부분은 향후 재검토 대상이다.
 - **여러 MariaDB 타겟을 동적으로 관리하는 로직(`scheduler.Manager`)을 `mariadb-poll-mcp` 내부가 아니라 `pkg/eventmcp`에 둔 이유**(2026-07-09): 사용자가 지적한 대로, 타겟 영속화·goroutine 생명주기 관리·재조정(reconcile) 로직은 MariaDB에 특화된 게 하나도 없다 — 실제 MariaDB 종속 코드는 `internal/poll.New`(쿼리 실행+스캔) 하나뿐이다. 이 재사용 가능한 부분을 공유 패키지로 옮기고, `mariadb-poll-mcp`는 "내 `PollFunc`를 어떻게 만드는지"(`internal/targets.Build`)만 제공하는 얇은 어댑터로 남겼다 — 향후 다른 폴링 대상이 생겨도 이 `Manager`를 그대로 재사용할 수 있다.
 - **`mariadb-poll-mcp`라는 서비스 이름 자체는 유지한 이유**(2026-07-09): `internal/poll`의 핵심 로직(SELECT 화이트리스트, 컬럼 스캔, 커서 인코딩)은 사실 `database/sql`의 범용 인터페이스로만 동작해 특정 DB 엔진에 종속되지 않는다 — 그래서 한때 `sql-poll-mcp` 같은 범용 이름 + `driver` 설정 필드로 여러 DB 엔진을 한 서비스가 지원하게 바꾸는 안을 검토했다. 하지만 사용자 판단으로, 실제로 다른 DB 엔진을 지원하려면 그 엔진 고유의 뉘앙스(따옴표 문법, 타입 변환, 커넥션 옵션 등)를 다루는 작업이 결국 필요해 "새로 만드는" 성격의 작업이 되므로, 지금 이름을 일반화해도 실질적 이득이 크지 않다고 판단했다(사용자 확인, 2026-07-09) — 다른 DB 엔진 지원은 필요해지는 시점에 별도 서비스로 추가한다.

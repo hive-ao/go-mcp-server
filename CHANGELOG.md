@@ -3,6 +3,7 @@
 ## 2026-07-12
 
 - gitlab-mcp에 issue/label 툴 14개 추가 (`issue_*` 9개, `label_*` 4개 + `label_delete` 항상-거부) — go-gitlab-cli의 신규 label/issue 명령 반영, 총 35개 툴
+- gitlab-webhook-mcp가 웹훅 페이로드 파싱을 `xanzy/go-gitlab` 직접 호출에서 `go-integrations-sdk/pkg/gitlab.ParseHook`(신규 `v0.5.0`) 경유로 전환 — 보안 경계 목적, 검증은 여전히 이 서비스가 직접 함
 
 ## 2026-07-10
 

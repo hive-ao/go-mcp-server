@@ -6,8 +6,8 @@ GitLab 프로젝트 웹훅을 수신해 정규화된 이벤트로 저장하고, 
 
 ## 동작 방식
 
-- `X-Gitlab-Token` 헤더를 설정된 `secret`과 상수 시간 비교로 검증한다.
-- 페이로드 파싱은 `xanzy/go-gitlab`의 `ParseHook`을 그대로 쓴다 — 이 서비스는 GitLab 이벤트 타입을 직접 정의하지 않는다. 검증을 통과한 원본 JSON 본문을 이벤트 `payload`에 그대로 저장하므로, 소비자가 특정 이벤트를 더 깊이 다루고 싶으면 `xanzy/go-gitlab`의 타입(`PushEvent`, `MergeEvent` 등)으로 직접 디코딩하면 된다.
+- `X-Gitlab-Token` 헤더를 설정된 `secret`과 상수 시간 비교로 검증한다(`xanzy/go-gitlab`로 헤더만 읽음).
+- 페이로드 파싱은 `go-integrations-sdk/pkg/gitlab`의 `ParseHook`을 거친다 — 내부적으로 `xanzy/go-gitlab`의 `ParseHook`을 그대로 위임하는 pass-through라 결과는 동일하지만, 미검증 웹훅 바이트를 타입으로 해석하는 지점을 이 서비스가 아니라 SDK 쪽으로 모은다. 이 서비스는 GitLab 이벤트 타입을 직접 정의하지 않는다. 검증을 통과한 원본 JSON 본문을 이벤트 `payload`에 그대로 저장하므로, 소비자가 특정 이벤트를 더 깊이 다루고 싶으면 `xanzy/go-gitlab`의 타입(`PushEvent`, `MergeEvent` 등)으로 직접 디코딩하면 된다.
 - 웹훅 *등록*(GitLab 프로젝트에 이 서비스의 URL을 Webhook으로 추가하는 것)은 이 서비스가 대신 해주지 않는다 — GitLab 프로젝트 설정 화면이나 `gitlab-cli`/`go-integrations-sdk`의 `ApplyWebhooks`로 수동 등록한다.
 
 ## 설정
