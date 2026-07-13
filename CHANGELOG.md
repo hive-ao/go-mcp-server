@@ -6,6 +6,7 @@
 - `mr_merge`는 사용자와 논의 후 제외 — GitLab에 병합 취소 API가 없어 `--agent` 모드가 확인 없이 실행하는 유일한 되돌리기 어려운 쓰기 명령이라는 이유(`docs/mcp-design.md` 참고)
 - git-mcp 신규 서비스 추가 (13개 툴: 읽기 5개, 안전한 쓰기 4개, 항상-거부 4개) — go-git-cli를 gitlab-mcp/dooray-mcp와 동일 패턴으로 감쌈. 선행 작업으로 go-git-cli에 `--agent --json` 모드 추가
 - github-mcp가 GitLab Package Registry에서 github-cli 바이너리를 다운로드 설치하는 옵션 추가 — go-github-cli 소스 체크아웃 없이 `GITLAB_PACKAGE_TOKEN`만으로 설치 가능
+- go-github-cli에 `repo.secrets`(Actions Secrets 선언적 적용) 추가되며 `github-mcp`의 `repo_create`/`repo_update`도 코드 변경 없이 자동 반영(서브프로세스 위임 구조) — `docs/mcp-design.md`에 근거 기록. `gitlab-mcp`는 `project_create`/`update` 자체를 노출하지 않아 go-gitlab-cli의 대응 기능(`project.variables`)은 아직 MCP 경로가 없음
 
 ## 2026-07-12
 
