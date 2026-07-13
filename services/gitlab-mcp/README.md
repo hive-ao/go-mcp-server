@@ -35,6 +35,8 @@ PATH에 설치했다면 `"command": "gitlab-mcp"`만으로 충분하다. 등록 
 
 ## 노출 툴
 
-`mr_list`, `mr_view`, `mr_diff`, `mr_create`, `mr_update`, `mr_close`, `comment_list`, `comment_create`, `comment_update`, `discussion_list`, `discussion_create`, `discussion_resolve`, `project_list`, `project_view`, `group_list`, `file_get`, `issue_list`, `issue_view`, `issue_create`, `issue_update`, `issue_close`, `issue_reopen`, `issue_comment_list`, `issue_comment_create`, `issue_comment_update`, `label_list`, `label_view`, `label_create`, `label_update`
+`mr_list`, `mr_view`, `mr_diff`, `mr_create`, `mr_update`, `mr_close`, `mr_reopen`, `mr_approve`, `pipeline_list`, `pipeline_view`, `pipeline_jobs`, `pipeline_job`, `comment_list`, `comment_create`, `comment_update`, `discussion_list`, `discussion_create`, `discussion_resolve`, `project_list`, `project_view`, `group_list`, `file_get`, `issue_list`, `issue_view`, `issue_create`, `issue_update`, `issue_close`, `issue_reopen`, `issue_comment_list`, `issue_comment_create`, `issue_comment_update`, `label_list`, `label_view`, `label_create`, `label_update`
+
+`mr merge`(되돌릴 수 없는 병합)는 의도적으로 노출하지 않는다 — GitLab에 병합 취소 API가 없어 AI가 확인 없이 실행하게 되는 유일한 되돌리기 어려운 쓰기 명령이라 사용자와 논의 후 제외했다(`docs/mcp-design.md` 참고).
 
 `project_delete`, `group_delete`, `mr_delete`, `comment_delete`, `discussion_delete`, `label_delete`도 툴 목록엔 있지만 **항상 거부한다** — `CLAUDE.md` 정책상 삭제는 절대 실제로 수행하지 않는다. 호출하면 CLI/API를 전혀 건드리지 않고 "사람이 직접 해야 한다"는 메시지만 돌아온다 (`internal/tools/delete.go`). 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.

@@ -59,10 +59,17 @@ type MRUpdateInput struct {
 	Squash             *bool    `json:"squash,omitempty" jsonschema:"change the squash-on-merge setting"`
 }
 
-// MRCloseInput is the input for the mr_close tool.
-type MRCloseInput struct {
+// MRStateInput is the input for the mr_close and mr_reopen tools.
+type MRStateInput struct {
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID     int    `json:"iid" jsonschema:"merge request IID"`
+}
+
+// MRApproveInput is the input for the mr_approve tool.
+type MRApproveInput struct {
+	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
+	IID     int    `json:"iid" jsonschema:"merge request IID"`
+	SHA     string `json:"sha,omitempty" jsonschema:"pin the approval to this commit SHA (omit to approve regardless of the current head commit)"`
 }
 
 func registerMR(s *mcp.Server, bin string) {
@@ -140,9 +147,26 @@ func registerMR(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "mr_close",
-		Description: "Close a GitLab merge request (reversible; does not delete it)",
-	}, bin, func(in MRCloseInput) []string {
+		Description: "Close a GitLab merge request (reversible via mr_reopen; does not delete it)",
+	}, bin, func(in MRStateInput) []string {
 		args := []string{"mr", "close", strconv.Itoa(in.IID), "--yes"}
 		return appendStr(args, "--project", in.Project)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "mr_reopen",
+		Description: "Reopen a closed GitLab merge request",
+	}, bin, func(in MRStateInput) []string {
+		args := []string{"mr", "reopen", strconv.Itoa(in.IID)}
+		return appendStr(args, "--project", in.Project)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "mr_approve",
+		Description: "Approve a GitLab merge request",
+	}, bin, func(in MRApproveInput) []string {
+		args := []string{"mr", "approve", strconv.Itoa(in.IID)}
+		args = appendStr(args, "--project", in.Project)
+		return appendStr(args, "--sha", in.SHA)
 	})
 }

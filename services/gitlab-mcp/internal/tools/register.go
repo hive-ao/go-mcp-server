@@ -9,6 +9,7 @@ import "github.com/modelcontextprotocol/go-sdk/mcp"
 // whitelist and the rationale for not auto-mirroring the full CLI surface.
 func RegisterAll(s *mcp.Server, bin string) {
 	registerMR(s, bin)
+	registerPipeline(s, bin)
 	registerComment(s, bin)
 	registerDiscussion(s, bin)
 	registerProject(s, bin)
