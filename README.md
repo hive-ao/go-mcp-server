@@ -38,6 +38,7 @@ go-mcp-server/
 
 - `gitlab-cli`, `dooray-cli`, `git-cli`, `github-cli`가 설치되어 있고 각자 설정이 끝나 있어야 한다 (`~/.gitlab-cli/config.yaml`, `~/.config/dooray-cli/config.yaml`, `~/.git-cli/config.yaml`(clone에만 필요), `~/.github-cli/config.yaml` 또는 해당 환경변수). `git-cli`는 `--agent --json` 모드를 지원하는 버전이어야 한다(`go-git-cli`의 `docs/work-20260713-2.md` 이후). 이 MCP 서버들은 자격증명을 다루지 않고 그대로 서브프로세스로 위임한다.
 - 바이너리를 PATH에서 못 찾으면 `GITLAB_MCP_CLI_BIN`/`DOORAY_MCP_CLI_BIN`/`GIT_MCP_CLI_BIN`/`GITHUB_MCP_CLI_BIN` 환경변수로 경로를 직접 지정할 수 있다.
+- `github-cli`는 `go-github-cli` 저장소를 체크아웃하지 않고도 준비할 수 있다 — `GITLAB_PACKAGE_TOKEN` 환경변수(GitLab PAT, scope: `read_api`)를 설정하면 `services/github-mcp/build.sh`가 GitLab Package Registry에서 바이너리를 받아 함께 설치한다. 자세한 내용은 [`services/github-mcp/README.md`](./services/github-mcp/README.md) 참고.
 
 ### 2. gitlab-mcp / dooray-mcp / git-mcp / github-mcp 빌드 및 설치
 

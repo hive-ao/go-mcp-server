@@ -6,7 +6,7 @@
 
 `github-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
 
-- PATH에 설치 (기본으로 탐색하는 방식)
+- PATH에 설치 (기본으로 탐색하는 방식) — `go-github-cli` 소스를 체크아웃해 직접 빌드하거나, 아래 "빌드 및 설치"의 다운로드 방식으로 설치
 - `GITHUB_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
 `github-cli` 자체의 설정(`~/.github-cli/config.yaml` 또는 `GITHUB_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
@@ -18,6 +18,8 @@
 ```
 
 현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin/github-mcp`에 설치한다 (sudo 불필요). arm64/amd64 산출물은 `./dist/`에 남는다.
+
+`github-cli`가 아직 설치되어 있지 않고 `GITLAB_PACKAGE_TOKEN` 환경변수(GitLab Personal Access Token, scope: `read_api`)가 설정되어 있으면, `go-github-cli` 소스 체크아웃 없이 GitLab Package Registry에서 `GITHUB_CLI_VERSION` 파일에 고정된 버전의 바이너리를 받아 `~/.local/bin/github-cli`에 함께 설치한다. 토큰이 없으면 이 단계를 건너뛰고 안내 메시지만 출력한다 — 이 경우 `go-github-cli` 저장소를 직접 체크아웃해 `build.sh`로 빌드해야 한다. `github-cli`가 이미 설치되어 있으면 버전과 무관하게 건너뛴다.
 
 ## mcp.json 연결 (Claude Code, Codex 등)
 
