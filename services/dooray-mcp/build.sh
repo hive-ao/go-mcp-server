@@ -15,11 +15,36 @@ ls -lh "$BUILD_DIR"/
 
 ARCH="$(uname -m)"
 case "$ARCH" in
-  arm64) SRC="$BUILD_DIR/${APP_NAME}-darwin-arm64" ;;
-  *)     SRC="$BUILD_DIR/${APP_NAME}-darwin-amd64" ;;
+  arm64) SUFFIX="darwin-arm64" ;;
+  *)     SUFFIX="darwin-amd64" ;;
 esac
+SRC="$BUILD_DIR/${APP_NAME}-${SUFFIX}"
 
 rm -f "$INSTALL_DIR/${APP_NAME}"
 cp "$SRC" "$INSTALL_DIR/${APP_NAME}"
 echo ""
 echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"
+
+# dooray-cli 바이너리: go-dooray-cli 소스 체크아웃 없이 GitLab Package Registry에서 받는다.
+DOORAY_CLI_BIN="$INSTALL_DIR/dooray-cli"
+GITLAB_PROJECT_PATH="frefins%2Fgo-dooray-cli"
+GITLAB_API_URL="https://gitlab.frefins.link/api/v4"
+
+if [ -x "$DOORAY_CLI_BIN" ]; then
+  echo ""
+  echo "dooray-cli 이미 설치되어 있어 건너뜁니다: $DOORAY_CLI_BIN"
+elif [ -z "$GITLAB_PACKAGE_TOKEN" ]; then
+  echo ""
+  echo "dooray-cli가 설치되어 있지 않습니다."
+  echo "GITLAB_PACKAGE_TOKEN 환경변수(scope: read_api)를 설정하면 go-dooray-cli 소스 없이"
+  echo "GitLab Package Registry에서 바이너리를 받아 함께 설치합니다."
+  echo "직접 빌드하려면 go-dooray-cli 저장소의 build.sh를 실행하세요."
+else
+  DOORAY_CLI_VERSION="$(cat "$(dirname "$0")/DOORAY_CLI_VERSION")"
+  URL="${GITLAB_API_URL}/projects/${GITLAB_PROJECT_PATH}/packages/generic/dooray-cli/${DOORAY_CLI_VERSION}/dooray-cli-${SUFFIX}"
+  echo ""
+  echo "dooray-cli ${DOORAY_CLI_VERSION} 다운로드 중: $URL"
+  curl --fail --header "PRIVATE-TOKEN: ${GITLAB_PACKAGE_TOKEN}" -o "$DOORAY_CLI_BIN" "$URL"
+  chmod +x "$DOORAY_CLI_BIN"
+  echo "Installed: $DOORAY_CLI_BIN (dooray-cli ${DOORAY_CLI_VERSION})"
+fi
