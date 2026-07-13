@@ -406,21 +406,28 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 제외: `pr_delete`/`issue_delete`/`issue_comment_delete`/`pr_comment_delete` — CLI 자체에 명령이 없다(GitHub API에 애초에 이슈/PR 삭제 엔드포인트가 없거나 SDK가 감싸지 않음). `pr review resolve`에 대응하는 것도 없다 — GitHub가 GraphQL로만 지원해 `go-github-cli`가 아직 감싸지 않았다(`go-github-cli/docs/design.md` "현재 구현 한계" 참고).
 
-### github-cli 바이너리 배포 (GitLab Package Registry)
+### CLI 바이너리 배포 (GitLab Package Registry)
 
-`github-mcp`를 쓰려면 `github-cli` 바이너리가 필요한데, 지금까지는 `go-github-cli` 저장소를 직접 체크아웃해 빌드해야 했다. 저장소가 아직 비공개라 Homebrew tap 같은 공개 배포 경로는 못 쓴다(2026-07-13 사용자와 검토, `docs/idea-` 문서 없이 대화로 결정 후 바로 채택 — 아래 대안 비교 참고).
+각 MCP 서비스를 쓰려면 대응하는 CLI 바이너리가 필요한데, 지금까지는 원본 CLI 저장소를 직접 체크아웃해 빌드해야 했다. 저장소가 아직 비공개라 Homebrew tap 같은 공개 배포 경로는 못 쓴다(2026-07-13 `github-cli`로 먼저 검토·적용, `docs/idea-` 문서 없이 대화로 결정 후 바로 채택 — 아래 대안 비교 참고). 같은 날 나머지 세 CLI(`gitlab-cli`/`dooray-cli`/`git-cli`)에도 동일 패턴을 확장했다.
 
 검토한 대안:
 
 | 방식 | 내용 | 채택 여부 |
 |---|---|---|
-| `go:embed`로 `github-mcp` 바이너리에 `github-cli`를 내장 | `go-devopsman`이 React 정적 자산을 embed하는 것과 같은 패턴 | 기각 — 두 프로젝트의 빌드 순서·버전이 다시 얽혀, `mcp-design.md`가 이미 기각한 "CLI 로직 이식"(위 "핵심 결정" 표의 안 B)과 같은 종류의 결합도 문제가 재발함 |
-| `build.sh`가 `go-github-cli` 소스를 직접 clone/build | 로컬에 두 소스 다 있어야 함 | 기각 — "소스코드를 다 갖고 있어야 하는" 문제가 그대로 남음 |
-| **GitLab Package Registry(Generic package)에서 컴파일된 바이너리만 다운로드** | `go-github-cli`가 태그 push 시 바이너리를 올리고, `github-mcp`의 `build.sh`가 그 바이너리만 받음 | **채택** |
+| `go:embed`로 각 MCP 바이너리에 대응 CLI를 내장 | `go-devopsman`이 React 정적 자산을 embed하는 것과 같은 패턴 | 기각 — 두 프로젝트의 빌드 순서·버전이 다시 얽혀, `mcp-design.md`가 이미 기각한 "CLI 로직 이식"(위 "핵심 결정" 표의 안 B)과 같은 종류의 결합도 문제가 재발함 |
+| `build.sh`가 CLI 소스를 직접 clone/build | 로컬에 두 소스 다 있어야 함 | 기각 — "소스코드를 다 갖고 있어야 하는" 문제가 그대로 남음 |
+| **GitLab Package Registry(Generic package)에서 컴파일된 바이너리만 다운로드** | 각 CLI가 태그 push 시 바이너리를 올리고, 대응 MCP 서비스의 `build.sh`가 그 바이너리만 받음 | **채택** |
 
-- `go-github-cli`의 `.gitlab-ci.yml`에 `publish` 스테이지 추가 — `$CI_COMMIT_TAG`가 있을 때만 동작, darwin arm64/amd64를 빌드해 `CI_JOB_TOKEN`으로 프로젝트의 Generic package(`github-cli`)에 업로드. main push마다는 올리지 않는다.
-- `services/github-mcp/build.sh`는 `GITHUB_CLI_VERSION` 파일(예: `v0.1.0`, npm `package.json`의 의존성 버전 고정과 같은 역할)에 명시된 버전을, `GITLAB_PACKAGE_TOKEN` 환경변수(GitLab PAT, scope: `read_api`)로 인증해 `https://gitlab.frefins.link/api/v4/projects/sk.choi%2Fgo-github-cli/packages/generic/github-cli/<VERSION>/github-cli-<darwin-arm64|darwin-amd64>`에서 받아 `~/.local/bin/github-cli`에 설치한다. 토큰이 없으면 다운로드를 건너뛰고 안내만 출력 — 기존 로컬 빌드 방식(`go-github-cli` 저장소를 직접 체크아웃해 `build.sh` 실행)은 그대로 유효하다.
-- `github-cli`가 이미 설치되어 있으면 버전 확인 없이 건너뛴다 — dooray-cli의 "PATH 우선순위 주의"(위 참고)와 마찬가지로, 새 버전을 받으려면 기존 바이너리를 지우거나 `GITHUB_CLI_VERSION`을 올린 뒤 재실행해야 한다.
+- 각 CLI 저장소의 `.gitlab-ci.yml`에 `publish` 스테이지 추가 — `$CI_COMMIT_TAG`가 있을 때만 동작, darwin arm64/amd64를 빌드해 `CI_JOB_TOKEN`으로 프로젝트의 Generic package에 업로드. main push마다는 올리지 않는다.
+- 각 MCP 서비스의 `build.sh`는 버전 고정 파일(npm `package.json`의 의존성 버전 고정과 같은 역할)에 명시된 버전을 `GITLAB_PACKAGE_TOKEN` 환경변수(GitLab PAT, scope: `read_api`)로 인증해 GitLab Package Registry API에서 받아 설치한다. 토큰이 없으면 다운로드를 건너뛰고 안내만 출력 — 기존 로컬 빌드 방식(CLI 저장소를 직접 체크아웃해 `build.sh` 실행)은 그대로 유효하다.
+- CLI가 이미 설치되어 있으면 버전 확인 없이 건너뛴다 — dooray-cli의 "PATH 우선순위 주의"(아래 참고)와 마찬가지로, 새 버전을 받으려면 기존 바이너리를 지우거나 버전 고정 파일을 올린 뒤 재실행해야 한다.
+
+| MCP 서비스 | CLI | GitLab 프로젝트 경로 | 버전 고정 파일 |
+|---|---|---|---|
+| `github-mcp` | `github-cli` | `sk.choi/go-github-cli` | `GITHUB_CLI_VERSION` |
+| `git-mcp` | `git-cli` | `sk.choi/go-git-cli` | `GIT_CLI_VERSION` |
+| `gitlab-mcp` | `gitlab-cli` | `frefins/go-gitlab-cli` | `GITLAB_CLI_VERSION` |
+| `dooray-mcp` | `dooray-cli` | `frefins/go-dooray-cli` | `DOORAY_CLI_VERSION` |
 
 ## 바이너리 경로 해석
 
@@ -451,7 +458,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 ## 현재 구현 한계
 
-- 바이너리 자동 설치(`go install` 기반, brew/npm의 Go 버전)는 `gitlab-cli`/`dooray-cli`/`git-cli`엔 여전히 미구현. 시도하려면 두 가지 전제가 필요하다: (1) `go-gitlab-cli`의 `go.mod` module 경로가 현재 `go-gitlab-cli`로만 되어 있어 실제 호스팅 주소(`gitlab.frefins.link/frefins/go-gitlab-cli`)와 다름 — `go install`이 어디서 받아올지 알 수 없는 상태. `go-dooray-cli`도 module이 `github.com/syaku/go-dooray-cli`로 선언돼 있지만 실제로는 같은 사설 GitLab에 있어 마찬가지로 안 맞음. (2) 사설 GitLab이므로 `GOPRIVATE=gitlab.frefins.link` 설정이 필요. 두 CLI 리포를 수정하는 별도 작업이므로 범위 밖으로 미뤘다 — PATH에 없으면 안내 에러로 종료한다. `github-cli`만 GitLab Package Registry 다운로드로 부분적으로 해결했다(위 "github-cli 바이너리 배포" 참고) — `go install`이 아니라 컴파일된 바이너리를 사설 레지스트리에서 받는 방식이라 module 경로 문제와 무관하다.
+- `go install` 기반 바이너리 자동 설치(brew/npm의 Go 버전)는 여전히 미구현이고 시도할 계획도 없다. `go-gitlab-cli`의 `go.mod` module 경로가 현재 `go-gitlab-cli`로만 되어 있어 실제 호스팅 주소(`gitlab.frefins.link/frefins/go-gitlab-cli`)와 다르고, `go-dooray-cli`도 module이 `github.com/syaku/go-dooray-cli`로 선언돼 있지만 실제로는 같은 사설 GitLab에 있어 `go install`이 어디서 받아올지 알 수 없는 상태다 — 대신 아래 "CLI 바이너리 배포" 절의 GitLab Package Registry 다운로드 방식(4개 CLI 모두 적용, `go install`이 아니라 컴파일된 바이너리를 사설 레지스트리에서 받는 방식이라 module 경로 문제와 무관)으로 대체했다. PATH에도 없고 `GITLAB_PACKAGE_TOKEN`도 없으면 안내 에러로 종료한다.
 - CI/CD, Docker 배포(`deployments/docker-compose.yml`)는 아직 구성하지 않았다. stdio 기반 MCP 서버는 Docker 배포와 성격이 맞지 않아 필요성이 생기면 그때 재검토한다.
 - `mr_close`/`pr_merge`는 항상 `--yes`를 붙여 확인 프롬프트를 건너뛴다 (`--agent` 모드가 이미 프롬프트를 생략하므로 중복 안전장치).
 - `git-mcp`는 `git-cli`가 `--agent --json` 모드를 지원하는 버전(`go-git-cli`의 `docs/work-20260713-2.md` 이후)이어야 동작한다. 오래된 `git-cli`가 PATH에 남아 있으면 `git-cli`가 `--agent`/`--json` 플래그를 알 수 없는 pass-through 인자로 그대로 git에 넘겨 실패한다 — dooray-cli의 "PATH 우선순위 주의"와 같은 종류의 문제이므로, `git-cli`를 최신으로 유지하려면 `go-git-cli`에서 `./build.sh`를 다시 실행해야 한다.

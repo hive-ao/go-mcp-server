@@ -19,6 +19,8 @@
 
 현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin/git-mcp`에 설치한다 (sudo 불필요). arm64/amd64 산출물은 `./dist/`에 남는다.
 
+`git-cli`가 아직 설치되어 있지 않고 `GITLAB_PACKAGE_TOKEN` 환경변수(GitLab PAT, scope: `read_api`)가 설정되어 있으면, `go-git-cli` 소스 체크아웃 없이 GitLab Package Registry에서 `GIT_CLI_VERSION` 파일에 고정된 버전의 바이너리를 받아 `~/.local/bin/git-cli`에 함께 설치한다. 토큰이 없으면 이 단계를 건너뛰고 안내 메시지만 출력한다.
+
 ## mcp.json 연결 (Claude Code, Codex 등)
 
 ```json

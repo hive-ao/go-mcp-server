@@ -15,11 +15,36 @@ ls -lh "$BUILD_DIR"/
 
 ARCH="$(uname -m)"
 case "$ARCH" in
-  arm64) SRC="$BUILD_DIR/${APP_NAME}-darwin-arm64" ;;
-  *)     SRC="$BUILD_DIR/${APP_NAME}-darwin-amd64" ;;
+  arm64) SUFFIX="darwin-arm64" ;;
+  *)     SUFFIX="darwin-amd64" ;;
 esac
+SRC="$BUILD_DIR/${APP_NAME}-${SUFFIX}"
 
 rm -f "$INSTALL_DIR/${APP_NAME}"
 cp "$SRC" "$INSTALL_DIR/${APP_NAME}"
 echo ""
 echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"
+
+# gitlab-cli 바이너리: go-gitlab-cli 소스 체크아웃 없이 GitLab Package Registry에서 받는다.
+GITLAB_CLI_BIN="$INSTALL_DIR/gitlab-cli"
+GITLAB_PROJECT_PATH="frefins%2Fgo-gitlab-cli"
+GITLAB_API_URL="https://gitlab.frefins.link/api/v4"
+
+if [ -x "$GITLAB_CLI_BIN" ]; then
+  echo ""
+  echo "gitlab-cli 이미 설치되어 있어 건너뜁니다: $GITLAB_CLI_BIN"
+elif [ -z "$GITLAB_PACKAGE_TOKEN" ]; then
+  echo ""
+  echo "gitlab-cli가 설치되어 있지 않습니다."
+  echo "GITLAB_PACKAGE_TOKEN 환경변수(scope: read_api)를 설정하면 go-gitlab-cli 소스 없이"
+  echo "GitLab Package Registry에서 바이너리를 받아 함께 설치합니다."
+  echo "직접 빌드하려면 go-gitlab-cli 저장소의 build.sh를 실행하세요."
+else
+  GITLAB_CLI_VERSION="$(cat "$(dirname "$0")/GITLAB_CLI_VERSION")"
+  URL="${GITLAB_API_URL}/projects/${GITLAB_PROJECT_PATH}/packages/generic/gitlab-cli/${GITLAB_CLI_VERSION}/gitlab-cli-${SUFFIX}"
+  echo ""
+  echo "gitlab-cli ${GITLAB_CLI_VERSION} 다운로드 중: $URL"
+  curl --fail --header "PRIVATE-TOKEN: ${GITLAB_PACKAGE_TOKEN}" -o "$GITLAB_CLI_BIN" "$URL"
+  chmod +x "$GITLAB_CLI_BIN"
+  echo "Installed: $GITLAB_CLI_BIN (gitlab-cli ${GITLAB_CLI_VERSION})"
+fi
