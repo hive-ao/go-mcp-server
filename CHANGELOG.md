@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2026-07-13
+
+- gitlab-mcp에 파이프라인/MR 승인·재오픈 툴 6개 추가 (`mr_reopen`, `mr_approve`, `pipeline_list/view/jobs/job`) — go-gitlab-cli의 신규 SDK v0.7.0 반영 명령 미러링, 총 41개 툴
+- `mr_merge`는 사용자와 논의 후 제외 — GitLab에 병합 취소 API가 없어 `--agent` 모드가 확인 없이 실행하는 유일한 되돌리기 어려운 쓰기 명령이라는 이유(`docs/mcp-design.md` 참고)
+
 ## 2026-07-12
 
 - gitlab-mcp에 issue/label 툴 14개 추가 (`issue_*` 9개, `label_*` 4개 + `label_delete` 항상-거부) — go-gitlab-cli의 신규 label/issue 명령 반영, 총 35개 툴

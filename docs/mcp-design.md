@@ -11,7 +11,7 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(35개 툴), `services/dooray-mcp`(28개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(41개 툴), `services/dooray-mcp`(28개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
@@ -57,7 +57,8 @@ go-mcp-server/
 │   │   ├── go.mod
 │   │   ├── cmd/main.go                    mcp.NewServer + StdioTransport
 │   │   └── internal/tools/                툴 1개 = 파일 1개 + register.go/args.go
-│   │       ├── mr.go                      mr_list/view/diff/create/update/close
+│   │       ├── mr.go                      mr_list/view/diff/create/update/close/reopen/approve
+│   │       ├── pipeline.go                pipeline_list/view/jobs/job (읽기 전용)
 │   │       ├── comment.go                 comment_list/create/update
 │   │       ├── discussion.go              discussion_list/create/resolve
 │   │       ├── project.go                 project_list/view (읽기 전용)
@@ -219,7 +220,13 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `mr_diff` | `mr diff` | 읽기 |
 | `mr_create` | `mr create` | 쓰기 |
 | `mr_update` | `mr update` | 쓰기 |
-| `mr_close` | `mr close` | 쓰기 (되돌릴 수 있음) |
+| `mr_close` | `mr close` | 쓰기 (되돌릴 수 있음 — `mr_reopen`) |
+| `mr_reopen` | `mr reopen` | 쓰기 (되돌릴 수 있음) |
+| `mr_approve` | `mr approve` | 쓰기 (파괴적이지 않음) |
+| `pipeline_list` | `pipeline list` | 읽기 |
+| `pipeline_view` | `pipeline view` | 읽기 |
+| `pipeline_jobs` | `pipeline jobs` | 읽기 |
+| `pipeline_job` | `pipeline job` | 읽기 |
 | `comment_list` | `comment list` | 읽기 |
 | `comment_create` | `comment create` | 쓰기 (`--body` 필수화) |
 | `comment_update` | `comment update` | 쓰기 (`--body` 필수화) |
@@ -250,7 +257,7 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `discussion_delete` | `discussion delete` | **항상 거부** |
 | `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부하지만 MCP도 별도 등록) |
 
-제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. `issue`에는 CLI 자체에 delete 명령이 없어 대응 툴도 없다. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
+제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. `issue`에는 CLI 자체에 delete 명령이 없어 대응 툴도 없다. `mr merge`(2026-07-13 CLI에 추가됨)도 이번엔 제외했다 — GitLab에 병합 취소 API가 없어 GitLab MR 상태 자체를 되돌릴 수 없고, `--agent` 모드가 CLI의 확인 프롬프트를 항상 생략하는 구조상 AI가 확인 없이 실행하게 되는 유일한 되돌리기-어려운 쓰기 명령이라 사용자와 별도로 논의했다(사용자 확인, 2026-07-13). 필요해지면 별도 작업으로 재검토한다. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
 
 ### dooray-mcp
 
