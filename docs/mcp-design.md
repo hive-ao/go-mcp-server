@@ -374,12 +374,14 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 - `repo_create`/`repo_update` — webhook·protected_branches drift 재적용 부수효과가 있지만(`project_create`/`update` 제외 판단과 유사한 상황) 포함.
 - `webhook_apply` — 저장소에 실제 webhook을 등록하는 쓰기지만 포함.
 
+**`repo_create`/`repo_update`는 코드 변경 없이 Actions Secrets 지원까지 자동으로 이어받는다(2026-07-13)**: `go-github-cli`가 `repo.secrets` config를 `applyExtras`로 반영하도록 바뀌면(`go-github-cli/docs/work-20260713-3.md`), `github-mcp`는 그 CLI를 서브프로세스로 그대로 호출할 뿐이라 별도 MCP 코드 수정 없이 동일하게 동작한다 — `go-gitlab-cli`의 `project.variables`(같은 날 신설)도 같은 이유로 `gitlab-mcp` 코드 변경이 필요 없지만, `gitlab-mcp`는 애초에 `project_create`/`project_update` 툴 자체를 노출하지 않아(위 "제외" 참고) 이 기능을 MCP로 호출할 경로가 없다 — 필요해지면 `project_create`/`update` 노출 여부부터 별도로 재검토해야 한다.
+
 | 툴 | github-cli 호출 | 비고 |
 |---|---|---|
 | `repo_list` | `repo list` | 읽기 |
 | `repo_view` | `repo view` | 읽기 |
-| `repo_create` | `repo create` | 쓰기 (webhook/브랜치 보호 재적용 부수효과) |
-| `repo_update` | `repo update` | 쓰기 (webhook/브랜치 보호 재적용 부수효과) |
+| `repo_create` | `repo create` | 쓰기 (webhook/브랜치 보호/Actions Secret 재적용 부수효과) |
+| `repo_update` | `repo update` | 쓰기 (webhook/브랜치 보호/Actions Secret 재적용 부수효과) |
 | `issue_list`/`view` | `issue list`/`view` | 읽기 |
 | `issue_create`/`update` | `issue create`/`update` | 쓰기 |
 | `issue_close`/`reopen` | `issue close`/`reopen` | 쓰기 (서로 되돌릴 수 있음) |
