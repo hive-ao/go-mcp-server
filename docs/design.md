@@ -22,7 +22,7 @@
 
 ## 서비스
 
-- `gitlab-mcp`, `dooray-mcp`, `git-mcp`: 기존 `gitlab-cli`/`dooray-cli`/`git-cli` 바이너리를 서브프로세스로 감싸는 MCP 서버. 셋 다 구현 완료 (`pkg/climcp` 공유 어댑터 사용). `git-mcp`는 여러 저장소를 한 번에 다루는 `git-cli`의 특성상 결과가 저장소별 배열로 온다는 점이 다른 둘과 다르다. 상세 설계는 [`docs/mcp-design.md`](./mcp-design.md) 참고.
+- `gitlab-mcp`, `dooray-mcp`, `git-mcp`, `github-mcp`: 기존 `gitlab-cli`/`dooray-cli`/`git-cli`/`github-cli` 바이너리를 서브프로세스로 감싸는 MCP 서버. 넷 다 구현 완료 (`pkg/climcp` 공유 어댑터 사용). `git-mcp`는 여러 저장소를 한 번에 다루는 `git-cli`의 특성상 결과가 저장소별 배열로 온다는 점이 다른 셋과 다르다. 상세 설계는 [`docs/mcp-design.md`](./mcp-design.md) 참고.
 - `mariadb-poll-mcp`, `gitlab-webhook-mcp`, `dooray-webhook-mcp`: 외부 시스템 이벤트를 폴링/웹훅으로 수집해 범용 MCP client에 `list_events`/`get_status`/`wait_for_event` 툴로 노출하는 상시 daemon형 서비스(`pkg/eventmcp` 공유, bbolt 영속화). 위 두 서비스와 달리 세션당 stdio spawn이 아니라 Streamable HTTP로 상시 구동된다. 구현 완료 (`make build`/`make test` 통과). 상세 설계는 [`docs/event-mcp-design.md`](./event-mcp-design.md) 참고.
 
 ## 현재 구현 한계

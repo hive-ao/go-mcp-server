@@ -15,6 +15,8 @@
 
 이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
 
+같은 날 `github-cli`(`/Volumes/Develop/workspace/devtools/go-github-cli`) → `services/github-mcp`(39개 툴)도 동일 패턴으로 추가했다(2026-07-13). `github-cli`는 gitlab-cli/dooray-cli와 동일하게 API 호출 1번 = 결과 1개 구조라 envelope 모양(단일 객체 `data`)도 동일하다 — git-mcp의 저장소별 배열 예외에 해당하지 않는다.
+
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
 두 CLI의 재사용 가능한 로직(`internal/api`, `internal/dooray`, `internal/config` 등)은 전부 `internal/` 아래에 있어 Go 언어 규칙상 다른 모듈에서 import할 수 없다. 검토한 대안:
@@ -91,6 +93,21 @@ go-mcp-server/
 │           ├── repo.go                    repo_status/log/diff/branch_list/remote_list/fetch/pull/checkout
 │           ├── clone.go                   repo_clone
 │           └── delete.go                  repo_reset_hard/clean_force/push_force/push_delete (항상 거부)
+│
+│   └── github-mcp/
+│       ├── go.mod
+│       ├── cmd/main.go
+│       └── internal/tools/
+│           ├── args.go                    appendStr/Int/Bool/StrSlice 공통 헬퍼
+│           ├── repo.go                    repo_list/view/create/update
+│           ├── issue.go                   issue_list/view/create/update/close/reopen, issue_comment_*
+│           ├── pr.go                      pr_list/view/diff/create/update/close/reopen/merge, pr_comment_*, pr_review_*
+│           ├── label.go                   label_list/view/create/update
+│           ├── webhook.go                 webhook_apply
+│           ├── file.go                    file_get
+│           ├── workflow.go                workflow_list
+│           ├── run.go                     run_list/view/jobs/job
+│           └── delete.go                  repo_delete/label_delete (항상 거부)
 ```
 
 모듈 등록·`require`+`replace`·`go.work` 등록 규칙은 `~/.claude/guidelines/go-monorepo.md`를 그대로 따른다 (반복하지 않음).
@@ -101,6 +118,7 @@ go-mcp-server/
 - `github.com/syakuis/gitlab-mcp`
 - `github.com/syakuis/dooray-mcp`
 - `github.com/syakuis/git-mcp`
+- `github.com/syakuis/github-mcp`
 
 ## 데이터 흐름
 
@@ -348,11 +366,49 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 `pkg/climcp.Run()`은 envelope의 `status`가 `"error"`일 때만 실패로 취급하고 `data`를 버린다 — 이 동작은 수정하지 않았다. 대신 `git-cli` 쪽에서 **저장소 일부의 실패를 envelope 전체의 실패로 승격시키지 않도록** 설계했다(`go-git-cli`의 `docs/design.md` "AI 에이전트 모드" 참고). 즉 git-mcp 툴을 호출하는 AI는 `IsError`뿐 아니라 `data[].success`/`data[].blocked` 필드도 함께 확인해야 개별 저장소의 실제 결과를 알 수 있다 — 각 툴의 `Description`에 이 점을 명시했다.
 
+### github-mcp
+
+`github-cli`는 gitlab-cli/dooray-cli와 동일하게 API 호출 1번 = 결과 1개 구조라 화이트리스트도 같은 원칙(읽기 전부 노출, 안전한 쓰기 노출, 삭제류는 항상-거부 툴로 등록)을 그대로 따른다. 아래 3개는 gitlab-mcp가 대응 명령을 제외했던 판단과 달리 **사용자 확인을 거쳐 포함**했다(2026-07-13):
+
+- `pr_merge` — GitHub도 병합 취소 API가 없어 되돌릴 수 없지만(`mr_merge`와 동일한 상황), 포함하기로 결정. `--yes`를 항상 붙여 확인 프롬프트를 건너뛴다(`--agent`가 이미 생략하므로 중복 안전장치, gitlab-mcp의 `mr_close` 패턴과 동일).
+- `repo_create`/`repo_update` — webhook·protected_branches drift 재적용 부수효과가 있지만(`project_create`/`update` 제외 판단과 유사한 상황) 포함.
+- `webhook_apply` — 저장소에 실제 webhook을 등록하는 쓰기지만 포함.
+
+| 툴 | github-cli 호출 | 비고 |
+|---|---|---|
+| `repo_list` | `repo list` | 읽기 |
+| `repo_view` | `repo view` | 읽기 |
+| `repo_create` | `repo create` | 쓰기 (webhook/브랜치 보호 재적용 부수효과) |
+| `repo_update` | `repo update` | 쓰기 (webhook/브랜치 보호 재적용 부수효과) |
+| `issue_list`/`view` | `issue list`/`view` | 읽기 |
+| `issue_create`/`update` | `issue create`/`update` | 쓰기 |
+| `issue_close`/`reopen` | `issue close`/`reopen` | 쓰기 (서로 되돌릴 수 있음) |
+| `issue_comment_list` | `issue comment list` | 읽기 |
+| `issue_comment_create`/`update` | `issue comment create`/`update` | 쓰기 (`--body` 필수화) |
+| `pr_list`/`view`/`diff` | `pr list`/`view`/`diff` | 읽기 |
+| `pr_create`/`update` | `pr create`/`update` | 쓰기 |
+| `pr_close`/`reopen` | `pr close`/`reopen` | 쓰기 (서로 되돌릴 수 있음) |
+| `pr_merge` | `pr merge` | 쓰기 (**되돌릴 수 없음**, `--yes` 항상 부착) |
+| `pr_comment_list` | `pr comment list` | 읽기 |
+| `pr_comment_create`/`update` | `pr comment create`/`update` | 쓰기 (`--body` 필수화) |
+| `pr_review_list` | `pr review list` | 읽기 |
+| `pr_review_create` | `pr review create` | 쓰기 (`--event` 필수, `--comment path:line:body` 반복 지정) |
+| `label_list`/`view` | `label list`/`view` | 읽기 |
+| `label_create`/`update` | `label create`/`update` | 쓰기 |
+| `webhook_apply` | `webhook apply` | 쓰기 (실제 webhook 등록, URL 기준 중복 스킵) |
+| `file_get` | `file get` | 읽기 |
+| `workflow_list` | `workflow list` | 읽기 |
+| `run_list`/`view`/`jobs`/`job` | `run list`/`view`/`jobs`/`job` | 읽기 |
+| `repo_delete` | `repo delete` | **항상 거부** (CLI 자체도 이미 거부) |
+| `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부) |
+
+제외: `pr_delete`/`issue_delete`/`issue_comment_delete`/`pr_comment_delete` — CLI 자체에 명령이 없다(GitHub API에 애초에 이슈/PR 삭제 엔드포인트가 없거나 SDK가 감싸지 않음). `pr review resolve`에 대응하는 것도 없다 — GitHub가 GraphQL로만 지원해 `go-github-cli`가 아직 감싸지 않았다(`go-github-cli/docs/design.md` "현재 구현 한계" 참고).
+
 ## 바이너리 경로 해석
 
 `pkg/climcp.ResolveBinary(name, envVar)`:
 
-1. `envVar`(예: `GITLAB_MCP_CLI_BIN`, `DOORAY_MCP_CLI_BIN`, `GIT_MCP_CLI_BIN`)가 설정되어 있으면 그 경로를 그대로 사용.
+1. `envVar`(예: `GITLAB_MCP_CLI_BIN`, `DOORAY_MCP_CLI_BIN`, `GIT_MCP_CLI_BIN`, `GITHUB_MCP_CLI_BIN`)가 설정되어 있으면 그 경로를 그대로 사용.
 2. 아니면 `exec.LookPath(name)`으로 PATH에서 탐색.
 3. 둘 다 실패하면 서버 시작을 중단하고 "`gitlab-cli`가 설치되어 있지 않습니다. go-gitlab-cli를 먼저 빌드/설치하세요" 형태의 안내 에러로 종료.
 
@@ -367,16 +423,18 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
   "mcpServers": {
     "gitlab": { "command": "gitlab-mcp" },
     "dooray": { "command": "dooray-mcp" },
-    "git": { "command": "git-mcp" }
+    "git": { "command": "git-mcp" },
+    "github": { "command": "github-mcp" }
   }
 }
 ```
 
-`gitlab-mcp`/`dooray-mcp`/`git-mcp` 바이너리를 PATH에 설치하면 `command`에 이름만 쓰면 된다. PATH에 없으면 절대경로를 `command`에 지정한다.
+`gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp` 바이너리를 PATH에 설치하면 `command`에 이름만 쓰면 된다. PATH에 없으면 절대경로를 `command`에 지정한다.
 
 ## 현재 구현 한계
 
 - 바이너리 자동 설치(`go install` 기반, brew/npm의 Go 버전)는 미구현. 시도하려면 두 가지 전제가 필요하다: (1) `go-gitlab-cli`의 `go.mod` module 경로가 현재 `go-gitlab-cli`로만 되어 있어 실제 호스팅 주소(`gitlab.frefins.link/frefins/go-gitlab-cli`)와 다름 — `go install`이 어디서 받아올지 알 수 없는 상태. `go-dooray-cli`도 module이 `github.com/syaku/go-dooray-cli`로 선언돼 있지만 실제로는 같은 사설 GitLab에 있어 마찬가지로 안 맞음. (2) 사설 GitLab이므로 `GOPRIVATE=gitlab.frefins.link` 설정이 필요. 두 CLI 리포를 수정하는 별도 작업이므로 범위 밖으로 미뤘다 — PATH에 없으면 안내 에러로 종료한다.
 - CI/CD, Docker 배포(`deployments/docker-compose.yml`)는 아직 구성하지 않았다. stdio 기반 MCP 서버는 Docker 배포와 성격이 맞지 않아 필요성이 생기면 그때 재검토한다.
-- `mr_close`는 항상 `--yes`를 붙여 확인 프롬프트를 건너뛴다 (`--agent` 모드가 이미 프롬프트를 생략하므로 중복 안전장치).
+- `mr_close`/`pr_merge`는 항상 `--yes`를 붙여 확인 프롬프트를 건너뛴다 (`--agent` 모드가 이미 프롬프트를 생략하므로 중복 안전장치).
 - `git-mcp`는 `git-cli`가 `--agent --json` 모드를 지원하는 버전(`go-git-cli`의 `docs/work-20260713-2.md` 이후)이어야 동작한다. 오래된 `git-cli`가 PATH에 남아 있으면 `git-cli`가 `--agent`/`--json` 플래그를 알 수 없는 pass-through 인자로 그대로 git에 넘겨 실패한다 — dooray-cli의 "PATH 우선순위 주의"와 같은 종류의 문제이므로, `git-cli`를 최신으로 유지하려면 `go-git-cli`에서 `./build.sh`를 다시 실행해야 한다.
+- `github-mcp`의 `pr_review_create`는 `go-github-cli`의 `--comment path:line:body` 반복 플래그를 그대로 흘려보낸다 — `comments[].body`에 `\n`이 있으면 공백으로 치환해 한 줄로 만든다(`path:line:body` 파싱이 콜론 기준이라 개행이 있으면 안전하지 않기 때문). 여러 줄 인라인 댓글이 필요해지면 별도로 재검토한다.
