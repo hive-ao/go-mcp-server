@@ -420,6 +420,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 - 각 CLI 저장소의 `.gitlab-ci.yml`에 `publish` 스테이지 추가 — `$CI_COMMIT_TAG`가 있을 때만 동작, darwin arm64/amd64를 빌드해 `CI_JOB_TOKEN`으로 프로젝트의 Generic package에 업로드. main push마다는 올리지 않는다.
 - 각 MCP 서비스의 `build.sh`는 버전 고정 파일(npm `package.json`의 의존성 버전 고정과 같은 역할)에 명시된 버전을 `GITLAB_PACKAGE_TOKEN` 환경변수(GitLab PAT, scope: `read_api`)로 인증해 GitLab Package Registry API에서 받아 설치한다. 토큰이 없으면 다운로드를 건너뛰고 안내만 출력 — 기존 로컬 빌드 방식(CLI 저장소를 직접 체크아웃해 `build.sh` 실행)은 그대로 유효하다.
+- `GITLAB_PACKAGE_TOKEN`은 매번 shell에 `export`하는 대신 저장소 루트의 `.env`(`.env.example` 참고, 커밋 안 함)로도 줄 수 있다(2026-07-14) — `config.yaml`은 각 CLI(`gitlab-cli` 등) 런타임 설정이라 빌드 스크립트가 참조하기엔 성격이 안 맞다는 사용자 판단으로, 4개 서비스의 `build.sh`가 자신의 위치 기준 `../../.env`를 `GITLAB_PACKAGE_TOKEN`이 비어있을 때만 로드하도록 했다(shell에 이미 export된 값이 우선).
 - CLI가 이미 설치되어 있으면 버전 확인 없이 건너뛴다 — dooray-cli의 "PATH 우선순위 주의"(아래 참고)와 마찬가지로, 새 버전을 받으려면 기존 바이너리를 지우거나 버전 고정 파일을 올린 뒤 재실행해야 한다.
 
 | MCP 서비스 | CLI | GitLab 프로젝트 경로 | 버전 고정 파일 |

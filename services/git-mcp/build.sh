@@ -1,6 +1,15 @@
 #!/bin/bash
 set -e
 
+# 저장소 루트의 .env가 있으면 로드한다 (이미 shell에 export된 값이 우선).
+ENV_FILE="$(dirname "$0")/../../.env"
+if [ -z "${GITLAB_PACKAGE_TOKEN:-}" ] && [ -f "$ENV_FILE" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
+fi
+
 APP_NAME="git-mcp"
 BUILD_DIR="./dist"
 INSTALL_DIR="$HOME/.local/bin"

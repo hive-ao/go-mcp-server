@@ -1,6 +1,7 @@
 dist/
 /.mcp.json
 /CLAUDE.local.md
+/.env
 
 # Etc
 *~
