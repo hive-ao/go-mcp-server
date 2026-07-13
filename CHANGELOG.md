@@ -4,6 +4,7 @@
 
 - gitlab-mcp에 파이프라인/MR 승인·재오픈 툴 6개 추가 (`mr_reopen`, `mr_approve`, `pipeline_list/view/jobs/job`) — go-gitlab-cli의 신규 SDK v0.7.0 반영 명령 미러링, 총 41개 툴
 - `mr_merge`는 사용자와 논의 후 제외 — GitLab에 병합 취소 API가 없어 `--agent` 모드가 확인 없이 실행하는 유일한 되돌리기 어려운 쓰기 명령이라는 이유(`docs/mcp-design.md` 참고)
+- git-mcp 신규 서비스 추가 (13개 툴: 읽기 5개, 안전한 쓰기 4개, 항상-거부 4개) — go-git-cli를 gitlab-mcp/dooray-mcp와 동일 패턴으로 감쌈. 선행 작업으로 go-git-cli에 `--agent --json` 모드 추가
 
 ## 2026-07-12
 
