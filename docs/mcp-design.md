@@ -13,6 +13,8 @@
 
 **구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(41개 툴), `services/dooray-mcp`(28개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
+이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
+
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
 두 CLI의 재사용 가능한 로직(`internal/api`, `internal/dooray`, `internal/config` 등)은 전부 `internal/` 아래에 있어 Go 언어 규칙상 다른 모듈에서 import할 수 없다. 검토한 대안:
@@ -80,6 +82,15 @@ go-mcp-server/
 │           ├── project.go                 project_list/get
 │           ├── member.go                  member_me
 │           └── delete.go                  post/post_comment/wiki/wiki_comment/tag _delete (항상 거부)
+│
+│   └── git-mcp/
+│       ├── go.mod
+│       ├── cmd/main.go
+│       └── internal/tools/
+│           ├── args.go                    baseDirArgs 등 공통 헬퍼
+│           ├── repo.go                    repo_status/log/diff/branch_list/remote_list/fetch/pull/checkout
+│           ├── clone.go                   repo_clone
+│           └── delete.go                  repo_reset_hard/clean_force/push_force/push_delete (항상 거부)
 ```
 
 모듈 등록·`require`+`replace`·`go.work` 등록 규칙은 `~/.claude/guidelines/go-monorepo.md`를 그대로 따른다 (반복하지 않음).
@@ -89,6 +100,7 @@ go-mcp-server/
 - `github.com/syakuis/pkg/climcp`
 - `github.com/syakuis/gitlab-mcp`
 - `github.com/syakuis/dooray-mcp`
+- `github.com/syakuis/git-mcp`
 
 ## 데이터 흐름
 
@@ -296,11 +308,51 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 
 제외: `tag list`/`get`/`create`/`group update`(별도 논의 없었던 `tag` 조회·쓰기 자체는 이번 범위 밖), `member list`/`member get`·`organization list`(Admin API 필요), `cache clear`, `project create`, `project update`/`tag update`(CLI가 항상 거부, 삭제류가 아니므로 굳이 노출하지 않음) — 관리자 권한 또는 이번 범위 밖. `messenger`·`project_list`/`get`·`*_comment_get`·`member_me`는 애초 화이트리스트 확정 시 범위 밖이었다가 이후 사용자 지적으로 추가했다. 삭제류(`post_delete` 등)는 제외가 아니라 항상-거부 툴로 등록한다.
 
+### git-mcp
+
+`git-cli`는 pass-through 특성상 임의 git 명령을 그대로 받는 "범용 pass-through 툴"은 만들지 않는다 — 안전이 확인된 명령만 각각 별도 툴로 노출한다.
+
+| 툴 | git-cli 호출 | 비고 |
+|---|---|---|
+| `repo_status` | `--baseDir <dir> status` | 읽기 |
+| `repo_log` | `--baseDir <dir> log --oneline -n <limit>` | 읽기 |
+| `repo_diff` | `--baseDir <dir> diff [--staged]` | 읽기 |
+| `repo_branch_list` | `--baseDir <dir> branch [-a]` | 읽기 |
+| `repo_remote_list` | `--baseDir <dir> remote -v` | 읽기 |
+| `repo_fetch` | `--baseDir <dir> fetch` | 쓰기 (로컬 상태 변경 없음) |
+| `repo_pull` | `--baseDir <dir> pull` | 쓰기 (되돌릴 수 있음) |
+| `repo_checkout` | `--baseDir <dir> checkout <branch>` | 쓰기 (기존 브랜치 전환만, `-b` 신규 생성은 범위 밖) |
+| `repo_clone` | `clone [--config <path>] [--group <name>]` | 쓰기 (설정 파일 기반 일괄 clone) |
+| `repo_reset_hard` | `reset --hard` | **항상 거부** |
+| `repo_clean_force` | `clean -f` | **항상 거부** |
+| `repo_push_force` | `push --force`/`--force-with-lease` | **항상 거부** |
+| `repo_push_delete` | `push --delete`/`push :<branch>` | **항상 거부** |
+
+제외: 임의 git 명령을 받는 범용 pass-through 툴, `checkout -b`(브랜치 생성), 일반 `push`(여러 저장소에 한 번에 실제 push가 나가는 파급력을 고려해 이번 범위는 "읽기 + 안전한 쓰기"까지로 한정 — 사용자 결정, 2026-07-13). `git-cli` 자체는 `reset --hard`/`clean -f`/`push --force`·`--delete`를 보호 브랜치(`main`/`master`/`develop`)에서만 차단하지만, MCP 쪽은 브랜치와 무관하게 4개 전부 `RegisterRefusedTool`로 항상 거부한다 — 여러 저장소를 한 번에 다루는 도구에서 AI가 판단을 잘못했을 때의 파급력이 사람이 저장소 하나에서 직접 실행하는 경우보다 크기 때문이다.
+
+### git-mcp: 저장소별 결과 배열
+
+gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단일 객체다. git-mcp는 `git-cli` 한 번의 호출이 여러 저장소를 순회하므로 `data`가 **저장소별 결과 배열**이다:
+
+```json
+{
+  "status": "success",
+  "data": [
+    { "repo": "project-a", "success": true, "stdout": "..." },
+    { "repo": "project-b", "success": false, "stderr": "..." },
+    { "repo": "project-c", "success": false, "blocked": true, "blocked_branch": "main", "stderr": "..." }
+  ],
+  "meta": { "total": 3 }
+}
+```
+
+`pkg/climcp.Run()`은 envelope의 `status`가 `"error"`일 때만 실패로 취급하고 `data`를 버린다 — 이 동작은 수정하지 않았다. 대신 `git-cli` 쪽에서 **저장소 일부의 실패를 envelope 전체의 실패로 승격시키지 않도록** 설계했다(`go-git-cli`의 `docs/design.md` "AI 에이전트 모드" 참고). 즉 git-mcp 툴을 호출하는 AI는 `IsError`뿐 아니라 `data[].success`/`data[].blocked` 필드도 함께 확인해야 개별 저장소의 실제 결과를 알 수 있다 — 각 툴의 `Description`에 이 점을 명시했다.
+
 ## 바이너리 경로 해석
 
 `pkg/climcp.ResolveBinary(name, envVar)`:
 
-1. `envVar`(예: `GITLAB_MCP_CLI_BIN`, `DOORAY_MCP_CLI_BIN`)가 설정되어 있으면 그 경로를 그대로 사용.
+1. `envVar`(예: `GITLAB_MCP_CLI_BIN`, `DOORAY_MCP_CLI_BIN`, `GIT_MCP_CLI_BIN`)가 설정되어 있으면 그 경로를 그대로 사용.
 2. 아니면 `exec.LookPath(name)`으로 PATH에서 탐색.
 3. 둘 다 실패하면 서버 시작을 중단하고 "`gitlab-cli`가 설치되어 있지 않습니다. go-gitlab-cli를 먼저 빌드/설치하세요" 형태의 안내 에러로 종료.
 
@@ -314,15 +366,17 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 {
   "mcpServers": {
     "gitlab": { "command": "gitlab-mcp" },
-    "dooray": { "command": "dooray-mcp" }
+    "dooray": { "command": "dooray-mcp" },
+    "git": { "command": "git-mcp" }
   }
 }
 ```
 
-`gitlab-mcp`/`dooray-mcp` 바이너리를 PATH에 설치하면 `command`에 이름만 쓰면 된다. PATH에 없으면 절대경로를 `command`에 지정한다.
+`gitlab-mcp`/`dooray-mcp`/`git-mcp` 바이너리를 PATH에 설치하면 `command`에 이름만 쓰면 된다. PATH에 없으면 절대경로를 `command`에 지정한다.
 
 ## 현재 구현 한계
 
 - 바이너리 자동 설치(`go install` 기반, brew/npm의 Go 버전)는 미구현. 시도하려면 두 가지 전제가 필요하다: (1) `go-gitlab-cli`의 `go.mod` module 경로가 현재 `go-gitlab-cli`로만 되어 있어 실제 호스팅 주소(`gitlab.frefins.link/frefins/go-gitlab-cli`)와 다름 — `go install`이 어디서 받아올지 알 수 없는 상태. `go-dooray-cli`도 module이 `github.com/syaku/go-dooray-cli`로 선언돼 있지만 실제로는 같은 사설 GitLab에 있어 마찬가지로 안 맞음. (2) 사설 GitLab이므로 `GOPRIVATE=gitlab.frefins.link` 설정이 필요. 두 CLI 리포를 수정하는 별도 작업이므로 범위 밖으로 미뤘다 — PATH에 없으면 안내 에러로 종료한다.
 - CI/CD, Docker 배포(`deployments/docker-compose.yml`)는 아직 구성하지 않았다. stdio 기반 MCP 서버는 Docker 배포와 성격이 맞지 않아 필요성이 생기면 그때 재검토한다.
 - `mr_close`는 항상 `--yes`를 붙여 확인 프롬프트를 건너뛴다 (`--agent` 모드가 이미 프롬프트를 생략하므로 중복 안전장치).
+- `git-mcp`는 `git-cli`가 `--agent --json` 모드를 지원하는 버전(`go-git-cli`의 `docs/work-20260713-2.md` 이후)이어야 동작한다. 오래된 `git-cli`가 PATH에 남아 있으면 `git-cli`가 `--agent`/`--json` 플래그를 알 수 없는 pass-through 인자로 그대로 git에 넘겨 실패한다 — dooray-cli의 "PATH 우선순위 주의"와 같은 종류의 문제이므로, `git-cli`를 최신으로 유지하려면 `go-git-cli`에서 `./build.sh`를 다시 실행해야 한다.

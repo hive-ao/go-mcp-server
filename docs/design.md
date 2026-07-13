@@ -22,14 +22,14 @@
 
 ## 서비스
 
-- `gitlab-mcp`, `dooray-mcp`: 기존 `gitlab-cli`/`dooray-cli` 바이너리를 서브프로세스로 감싸는 MCP 서버. 둘 다 구현 완료 (`pkg/climcp` 공유 어댑터 사용). 상세 설계는 [`docs/mcp-design.md`](./mcp-design.md) 참고.
+- `gitlab-mcp`, `dooray-mcp`, `git-mcp`: 기존 `gitlab-cli`/`dooray-cli`/`git-cli` 바이너리를 서브프로세스로 감싸는 MCP 서버. 셋 다 구현 완료 (`pkg/climcp` 공유 어댑터 사용). `git-mcp`는 여러 저장소를 한 번에 다루는 `git-cli`의 특성상 결과가 저장소별 배열로 온다는 점이 다른 둘과 다르다. 상세 설계는 [`docs/mcp-design.md`](./mcp-design.md) 참고.
 - `mariadb-poll-mcp`, `gitlab-webhook-mcp`, `dooray-webhook-mcp`: 외부 시스템 이벤트를 폴링/웹훅으로 수집해 범용 MCP client에 `list_events`/`get_status`/`wait_for_event` 툴로 노출하는 상시 daemon형 서비스(`pkg/eventmcp` 공유, bbolt 영속화). 위 두 서비스와 달리 세션당 stdio spawn이 아니라 Streamable HTTP로 상시 구동된다. 구현 완료 (`make build`/`make test` 통과). 상세 설계는 [`docs/event-mcp-design.md`](./event-mcp-design.md) 참고.
 
 ## 현재 구현 한계
 
 - `deployments/docker-compose.yml`은 아직 없다. `gitlab-mcp`/`dooray-mcp`는 mcp.json이 로컬 서브프로세스(stdio)로 구동하는 성격이라 Docker 배포와는 맞지 않는다 — 추후 HTTP 기반 서비스가 추가되면 그때 작성한다.
 - `Procfile`은 각 MCP 서버를 개별적으로 `go run`하는 참고용이다. stdio 기반 서버라 `goreman`으로 여러 개를 한 번에 띄워도 상호작용(표준입력)은 별도로 붙여야 한다.
-- CI/CD(GitLab CI)는 push 시 7개 모듈(`pkg/climcp`, `pkg/eventmcp`, `services/*`)을 순회하며 `go vet`/`go test`/`go build`를 검증하는 단일 `build` 스테이지까지만 구성했다(`.gitlab-ci.yml`). publish(S3)/deploy(CodeDeploy·systemd) 단계는 아직 없다 — 이 리포의 서비스들은 아직 상주 배포 인프라(`appspec.yml`, 배포 스크립트, systemd 유닛)가 없어 배포할 대상이 없다. 상주 배포가 실제로 구성되면 그때 `~/.claude/guidelines/go.md`의 CI/CD 섹션을 따라 확장한다.
+- CI/CD(GitLab CI)는 push 시 8개 모듈(`pkg/climcp`, `pkg/eventmcp`, `services/*`)을 순회하며 `go vet`/`go test`/`go build`를 검증하는 단일 `build` 스테이지까지만 구성했다(`.gitlab-ci.yml`). publish(S3)/deploy(CodeDeploy·systemd) 단계는 아직 없다 — 이 리포의 서비스들은 아직 상주 배포 인프라(`appspec.yml`, 배포 스크립트, systemd 유닛)가 없어 배포할 대상이 없다. 상주 배포가 실제로 구성되면 그때 `~/.claude/guidelines/go.md`의 CI/CD 섹션을 따라 확장한다.
 - `dooray-webhook-mcp`는 `go-integrations-sdk/pkg/dooray`, `gitlab-webhook-mcp`는 `go-integrations-sdk/pkg/gitlab`(둘 다 private GitLab 모듈, 후자는 2026-07-12 추가)에 의존한다. CI 러너에는 `gitlab.frefins.link` 인증 정보가 없어 기본 상태로는 이 의존성 fetch가 실패한다 — `build` job `before_script`에서 `GOPRIVATE=gitlab.frefins.link/*` + `git config url.insteadOf`로 `SDK_DEPLOY_TOKEN_USERNAME`/`SDK_DEPLOY_TOKEN` CI 변수를 주입해 인증한다(`go-dooray-cli`/`go-gitlab-cli`와 동일 패턴). 이 `before_script`는 모듈별이 아니라 `build` job 전체에 한 번 적용되므로 별도 CI 변경 없이 두 서비스 모두 커버된다. 이 두 변수는 프로젝트별로 GitLab Settings → CI/CD → Variables에 설정돼 있어야 한다.
 - MCP 서버 바이너리 자체의 자동 설치(`go install` 기반)는 미구현 — `docs/mcp-design.md`의 "현재 구현 한계" 참고.
 - `mariadb-poll-mcp`/`gitlab-webhook-mcp`/`dooray-webhook-mcp`는 구현 완료했으나 상주 배포(systemd/CI/Docker)는 아직 없다 — 로컬 `go run ./cmd`/`goreman`까지가 범위. 웹훅 등록 자체도 수동이다. 상세는 `docs/event-mcp-design.md`의 "현재 구현 한계" 참고.
