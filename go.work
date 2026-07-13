@@ -6,6 +6,7 @@ use (
 	./services/dooray-mcp
 	./services/dooray-webhook-mcp
 	./services/git-mcp
+	./services/github-mcp
 	./services/gitlab-mcp
 	./services/gitlab-webhook-mcp
 	./services/mariadb-poll-mcp

@@ -1,0 +1,44 @@
+# github-mcp
+
+`github-cli`(`/Volumes/Develop/workspace/devtools/go-github-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `github-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+
+## 사전 준비
+
+`github-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
+
+- PATH에 설치 (기본으로 탐색하는 방식)
+- `GITHUB_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
+
+`github-cli` 자체의 설정(`~/.github-cli/config.yaml` 또는 `GITHUB_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
+
+## 빌드 및 설치
+
+```bash
+./build.sh
+```
+
+현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin/github-mcp`에 설치한다 (sudo 불필요). arm64/amd64 산출물은 `./dist/`에 남는다.
+
+## mcp.json 연결 (Claude Code, Codex 등)
+
+```json
+{
+  "mcpServers": {
+    "github": {
+      "command": "/absolute/path/to/github-mcp"
+    }
+  }
+}
+```
+
+PATH에 설치했다면 `"command": "github-mcp"`만으로 충분하다. 등록 절차·전역 등록·세션 재시작·동작 확인까지 전체 가이드는 [루트 `README.md`의 "mcp.json 등록 및 사용"](../../README.md#mcpjson-등록-및-사용)을 참고한다.
+
+## 노출 툴
+
+`repo_list`, `repo_view`, `repo_create`, `repo_update`, `issue_list`, `issue_view`, `issue_create`, `issue_update`, `issue_close`, `issue_reopen`, `issue_comment_list`, `issue_comment_create`, `issue_comment_update`, `pr_list`, `pr_view`, `pr_diff`, `pr_create`, `pr_update`, `pr_close`, `pr_reopen`, `pr_merge`, `pr_comment_list`, `pr_comment_create`, `pr_comment_update`, `pr_review_list`, `pr_review_create`, `label_list`, `label_view`, `label_create`, `label_update`, `webhook_apply`, `file_get`, `workflow_list`, `run_list`, `run_view`, `run_jobs`, `run_job`
+
+`pr_merge`(되돌릴 수 없는 병합), `repo_create`/`repo_update`(webhook·브랜치 보호 재적용 부수효과), `webhook_apply`(실제 webhook 등록)는 gitlab-mcp의 `mr_merge`/`project_create`/`update` 제외 판단과 달리 사용자 확인을 거쳐 포함했다(2026-07-13, `docs/mcp-design.md` 참고). `pr_merge`는 확인 프롬프트를 항상 `--yes`로 건너뛴다.
+
+`repo_delete`, `label_delete`도 툴 목록엔 있지만 **항상 거부한다** — `CLAUDE.md` 정책상 삭제는 절대 실제로 수행하지 않는다. 호출하면 CLI/API를 전혀 건드리지 않고 "사람이 직접 해야 한다"는 메시지만 돌아온다 (`internal/tools/delete.go`). `pr_delete`/`issue_delete`/`*_comment_delete`는 GitHub API 자체에 삭제 엔드포인트가 없어 대응 툴이 없다.
+
+전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고한다. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.
