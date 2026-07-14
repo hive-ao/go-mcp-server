@@ -35,9 +35,11 @@ echo ""
 echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"
 
 # dooray-cli 바이너리: go-dooray-cli 소스 체크아웃 없이 GitLab Package Registry에서 받는다.
+# DOORAY_CLI_GITLAB_PROJECT/GITLAB_API_URL 환경변수로 오버라이드 가능 (기본값은 이 프로젝트 기준).
 DOORAY_CLI_BIN="$INSTALL_DIR/dooray-cli"
-GITLAB_PROJECT_PATH="frefins%2Fgo-dooray-cli"
-GITLAB_API_URL="https://gitlab.frefins.link/api/v4"
+DOORAY_CLI_GITLAB_PROJECT="${DOORAY_CLI_GITLAB_PROJECT:-frefins/go-dooray-cli}"
+GITLAB_PROJECT_PATH="${DOORAY_CLI_GITLAB_PROJECT//\//%2F}"
+GITLAB_API_URL="${GITLAB_API_URL:-https://gitlab.frefins.link/api/v4}"
 
 if [ -x "$DOORAY_CLI_BIN" ]; then
   echo ""
