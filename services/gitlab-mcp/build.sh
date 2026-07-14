@@ -35,9 +35,11 @@ echo ""
 echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"
 
 # gitlab-cli 바이너리: go-gitlab-cli 소스 체크아웃 없이 GitLab Package Registry에서 받는다.
+# GITLAB_CLI_GITLAB_PROJECT/GITLAB_API_URL 환경변수로 오버라이드 가능 (기본값은 이 프로젝트 기준).
 GITLAB_CLI_BIN="$INSTALL_DIR/gitlab-cli"
-GITLAB_PROJECT_PATH="frefins%2Fgo-gitlab-cli"
-GITLAB_API_URL="https://gitlab.frefins.link/api/v4"
+GITLAB_CLI_GITLAB_PROJECT="${GITLAB_CLI_GITLAB_PROJECT:-frefins/go-gitlab-cli}"
+GITLAB_PROJECT_PATH="${GITLAB_CLI_GITLAB_PROJECT//\//%2F}"
+GITLAB_API_URL="${GITLAB_API_URL:-https://gitlab.frefins.link/api/v4}"
 
 if [ -x "$GITLAB_CLI_BIN" ]; then
   echo ""

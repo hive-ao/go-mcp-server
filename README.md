@@ -42,6 +42,7 @@ go-mcp-server/
   - 발급: GitLab 웹 → 우측 상단 프로필 → User Settings → Access Tokens → scope `read_api`로 생성.
   - CI가 사설 SDK(`go-integrations-sdk`)를 fetch할 때 쓰는 `SDK_DEPLOY_TOKEN`/`SDK_DEPLOY_TOKEN_USERNAME`(Deploy Token)과는 다른 토큰이다 — 이건 로컬에서 Package Registry API를 호출하는 용도다.
   - 매번 `export`하지 않으려면 저장소 루트에 `.env`(`.env.example` 복사)를 두면 각 서비스의 `build.sh`가 자동으로 읽는다. `.env`는 커밋하지 않는다(`.gitignore`). shell에 이미 `export`된 값이 있으면 `.env`보다 우선한다.
+  - GitLab 호스트(`GITLAB_API_URL`)와 프로젝트 경로(`GITHUB_CLI_GITLAB_PROJECT` 등, 서비스별)도 환경변수/`.env`로 오버라이드할 수 있다 — 기본값이 이 프로젝트 기준으로 내장돼 있어 평소엔 비워둬도 된다. 자세한 옵션은 `.env.example` 참고.
 
 ### 2. gitlab-mcp / dooray-mcp / git-mcp / github-mcp 빌드 및 설치
 
