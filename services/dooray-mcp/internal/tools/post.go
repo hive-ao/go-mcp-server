@@ -50,7 +50,7 @@ type PostWorkflowInput struct {
 func registerPost(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "post_list",
-		Description: "List Dooray tasks (posts) in a project",
+		Description: "List Dooray tasks (posts) in a project — results show the workflow name only, use workflow_list to resolve workflow IDs for filtering or post_workflow",
 	}, bin, func(in PostListInput) []string {
 		args := []string{"post", "list", "--project", in.Project}
 		args = appendInt(args, "--page", in.Page)
@@ -65,7 +65,7 @@ func registerPost(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "post_get",
-		Description: "Show a Dooray task's details",
+		Description: "Show a Dooray task's details — the workflow field is a name only, use workflow_list to resolve its ID for post_workflow",
 	}, bin, func(in PostGetInput) []string {
 		return []string{"post", "get", in.ID, "--project", in.Project}
 	})
@@ -97,7 +97,7 @@ func registerPost(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "post_workflow",
-		Description: "Change a Dooray task's workflow (status)",
+		Description: "Change a Dooray task's workflow (status) — use workflow_list first to find the target workflow_id",
 	}, bin, func(in PostWorkflowInput) []string {
 		return []string{"post", "workflow", in.ID, "--workflow-id", in.WorkflowID, "--project", in.Project}
 	})
