@@ -27,3 +27,14 @@ func appendStrSlice(args []string, flag string, values []string) []string {
 	}
 	return args
 }
+
+// appendOptBool appends flag with an explicit true/false value only when set
+// is non-nil, for tri-state CLI flags where "not provided" differs from
+// "explicitly false". pflag bool flags only accept an explicit value via the
+// single-token "--flag=value" form, not a separate "--flag" "value" pair.
+func appendOptBool(args []string, flag string, set *bool) []string {
+	if set == nil {
+		return args
+	}
+	return append(args, flag+"="+strconv.FormatBool(*set))
+}

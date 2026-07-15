@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2026-07-16
+
+- dooray-mcp에 태그 조회/생성/관리 툴 5개 추가 (`tag_list`/`tag_get`/`tag_create`/`tag_group_update`, `post_tag_set`) — 최초 화이트리스트에서 빠져 있던 공백을 사용자 지적으로 메움, 총 33개 툴
+- Dooray 워크플로(상태) ID 조회 기능 작업 계획 수립 — SDK/CLI/MCP 3개 저장소를 거쳐야 하는 작업이라 계획만 세우고 구현은 다음 세션으로
+
 ## 2026-07-13
 
 - gitlab-mcp에 파이프라인/MR 승인·재오픈 툴 6개 추가 (`mr_reopen`, `mr_approve`, `pipeline_list/view/jobs/job`) — go-gitlab-cli의 신규 SDK v0.7.0 반영 명령 미러링, 총 41개 툴
