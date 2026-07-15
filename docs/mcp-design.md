@@ -11,7 +11,7 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(41개 툴), `services/dooray-mcp`(33개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(41개 툴), `services/dooray-mcp`(34개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
 
@@ -84,6 +84,7 @@ go-mcp-server/
 │           ├── project.go                 project_list/get
 │           ├── member.go                  member_me
 │           ├── tag.go                     tag_list/get/create/group_update, post_tag_set
+│           ├── workflow.go                workflow_list
 │           └── delete.go                  post/post_comment/wiki/wiki_comment/tag _delete (항상 거부)
 │
 │   └── git-mcp/
@@ -322,6 +323,7 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `tag_create` | `tag create` | 쓰기 |
 | `tag_group_update` | `tag group update` | 쓰기 (태그 그룹의 mandatory/selectOne만 변경 가능 — 이름/색상은 API 자체에 수정 기능 없음) |
 | `post_tag_set` | `post tag set` | 쓰기 (지정한 태그 목록으로 전체 교체 — API가 부분 추가/제거를 지원하지 않음) |
+| `workflow_list` | `workflow list` | 읽기 (워크플로 ID 조회 경로 — `post_workflow`가 필요로 함) |
 | `post_delete` | `post delete` | **항상 거부** (`post_done` 사용 권장) |
 | `post_comment_delete` | `post comment delete` | **항상 거부** |
 | `wiki_delete` | `wiki delete` | **항상 거부** |
@@ -333,6 +335,8 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 **`tag list`/`get`/`create`/`group update`, `post tag set`를 뒤늦게 추가함(2026-07-16)**: 최초 화이트리스트 확정 때 "별도 논의 없었다"는 이유만으로 범위 밖에 뒀는데, 실사용 중 `post_list`/`post_get`이 `tags` 필터·워크플로 이름은 보여주면서 정작 그 값을 조회할 방법이 없다는 게 드러나 뒤늦게 채워 넣었다(`member_me`가 잘못된 사유로 빠졌던 것과 같은 종류의 공백 — 사용자 확인). SDK(`go-integrations-sdk/pkg/dooray/tag.go`)와 `go-dooray-cli`(`internal/cli/tag/`, `internal/cli/post/tag.go`)엔 이미 구현돼 있어 `dooray-mcp`에 툴 등록만 추가하면 됐다. `tag update`(이름/색상 변경)는 CLI 자체가 API 미지원으로 항상 거부하는 스텁이라 `project update`와 동일하게 노출하지 않았다 — "삭제가 아닌 항상-거부 CLI 스텁"은 `RegisterRefusedTool`로 노출하지 않는 기존 판단(project update/tag update 제외 근거)을 그대로 유지한다.
 
 제외: `member list`/`member get`·`organization list`(Admin API 필요), `cache clear`, `project create`, `project update`/`tag update`(CLI가 항상 거부, 삭제류가 아니므로 굳이 노출하지 않음) — 관리자 권한 또는 API 미지원 스텁. `messenger`·`project_list`/`get`·`*_comment_get`·`member_me`는 애초 화이트리스트 확정 시 범위 밖이었다가 이후 사용자 지적으로 추가했다. 삭제류(`post_delete` 등)는 제외가 아니라 항상-거부 툴로 등록한다.
+
+**`workflow_list`를 추가함(2026-07-16)**: `post_workflow`는 처음부터 있었지만 그 `workflow_id`를 조회할 방법이 SDK/CLI/MCP 어디에도 없었다 — 태그 공백과 증상은 같지만(`post_get`/`post_list`가 이름만 보여주고 ID를 조회할 방법이 없었음) 원인은 다르다. 태그는 SDK/CLI에 이미 구현이 있었던 반면, 워크플로는 SDK 자체에 조회 함수가 없어 `go-integrations-sdk`(`pkg/dooray/workflow.go`, `ListWorkflows`, `v0.3.0`) → `go-dooray-cli`(`workflow list`, `v0.2.0`) → 이 저장소 순서로 3개 저장소를 모두 고쳐야 했다. `post_workflow`/`post_get`/`post_list`의 `Description`에도 `workflow_list`를 먼저 호출하라는 안내를 추가했다.
 
 ### git-mcp
 

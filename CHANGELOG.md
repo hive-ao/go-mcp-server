@@ -2,8 +2,9 @@
 
 ## 2026-07-16
 
-- dooray-mcp에 태그 조회/생성/관리 툴 5개 추가 (`tag_list`/`tag_get`/`tag_create`/`tag_group_update`, `post_tag_set`) — 최초 화이트리스트에서 빠져 있던 공백을 사용자 지적으로 메움, 총 33개 툴
-- Dooray 워크플로(상태) ID 조회 기능 작업 계획 수립 — SDK/CLI/MCP 3개 저장소를 거쳐야 하는 작업이라 계획만 세우고 구현은 다음 세션으로
+- dooray-mcp에 태그 조회/생성/관리 툴 5개 추가 (`tag_list`/`tag_get`/`tag_create`/`tag_group_update`, `post_tag_set`) — 최초 화이트리스트에서 빠져 있던 공백을 사용자 지적으로 메움
+- dooray-mcp에 `workflow_list` 툴 추가 — SDK(`pkg/dooray v0.3.0`)/CLI(`go-dooray-cli v0.2.0`)/MCP 3개 저장소를 순서대로 구현·발행까지 완료, 총 34개 툴. `post_workflow`가 필요로 하는 workflow_id 조회 경로가 없던 공백을 메움
+- 발견: `dooray-mcp`가 PATH 우선순위상 여전히 구버전 `/usr/local/bin/dooray-cli`를 찾을 수 있음 — 삭제엔 `sudo` 필요해 사용자 확인 대기 중
 
 ## 2026-07-13
 

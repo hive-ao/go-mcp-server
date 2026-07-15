@@ -39,11 +39,11 @@ PATH에 설치했다면 `"command": "dooray-mcp"`만으로 충분하다. 등록 
 
 ## 노출 툴
 
-`project_list`, `project_get`, `post_list`, `post_get`, `post_create`, `post_update`, `post_done`, `post_workflow`, `post_comment_list`, `post_comment_get`, `post_comment_create`, `wiki_list`, `wiki_get`, `wiki_create`, `wiki_update`, `wiki_comment_list`, `wiki_comment_get`, `wiki_comment_create`, `messenger_send`, `messenger_dm`, `messenger_channel_list`, `messenger_channel_members`, `member_me`, `tag_list`, `tag_get`, `tag_create`, `tag_group_update`, `post_tag_set`
+`project_list`, `project_get`, `post_list`, `post_get`, `post_create`, `post_update`, `post_done`, `post_workflow`, `post_comment_list`, `post_comment_get`, `post_comment_create`, `wiki_list`, `wiki_get`, `wiki_create`, `wiki_update`, `wiki_comment_list`, `wiki_comment_get`, `wiki_comment_create`, `messenger_send`, `messenger_dm`, `messenger_channel_list`, `messenger_channel_members`, `member_me`, `tag_list`, `tag_get`, `tag_create`, `tag_group_update`, `post_tag_set`, `workflow_list`
 
 `post_delete`, `post_comment_delete`, `wiki_delete`, `wiki_comment_delete`, `tag_delete`도 툴 목록엔 있지만 **항상 거부한다** — `CLAUDE.md` 정책상 삭제는 절대 실제로 수행하지 않는다. 호출하면 CLI/API를 전혀 건드리지 않고 "사람이 직접 해야 한다"는 메시지만 돌아온다 (`internal/tools/delete.go`).
 
-`tag_list`로 태그/그룹 ID를 먼저 조회한 뒤 `tag_get`/`post_tag_set`/`tag_group_update`에 넘긴다. `tag_group_update`는 태그 그룹의 mandatory/selectOne만 바꿀 수 있다 — Dooray API 자체에 태그 이름·색상 수정 기능이 없어 `tag update`는 노출하지 않는다(CLI도 항상 거부하는 스텁). `member list`/`member get`/`organization list`(Admin API 필요), `cache clear`, `project create`, `project update`는 이번 범위 밖이라 노출하지 않는다. `messenger_send`/`messenger_dm`은 실제로 메시지가 발송되는 되돌리기 어려운 동작이니 사용에 주의한다. 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.
+`tag_list`로 태그/그룹 ID를 먼저 조회한 뒤 `tag_get`/`post_tag_set`/`tag_group_update`에 넘긴다. `tag_group_update`는 태그 그룹의 mandatory/selectOne만 바꿀 수 있다 — Dooray API 자체에 태그 이름·색상 수정 기능이 없어 `tag update`는 노출하지 않는다(CLI도 항상 거부하는 스텁). `workflow_list`로 워크플로 ID를 먼저 조회한 뒤 `post_workflow`에 넘긴다 — `post_list`/`post_get`은 워크플로 이름만 보여준다. `member list`/`member get`/`organization list`(Admin API 필요), `cache clear`, `project create`, `project update`는 이번 범위 밖이라 노출하지 않는다. `messenger_send`/`messenger_dm`은 실제로 메시지가 발송되는 되돌리기 어려운 동작이니 사용에 주의한다. 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.
 
 ## 마크다운 기반 툴
 

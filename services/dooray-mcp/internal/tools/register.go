@@ -16,5 +16,6 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerMessenger(s, bin)
 	registerMember(s, bin)
 	registerTag(s, bin)
+	registerWorkflow(s, bin)
 	registerDelete(s)
 }
