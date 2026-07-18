@@ -93,5 +93,5 @@ targets:
 - [x] `config.yaml.example`, `services/github-poll-mcp/README.md` 작성
 - [x] 루트 `Makefile`/`Procfile`/`README.md`/`.gitlab-ci.yml` 반영 (task #11에서 3개 서비스 한 번에)
 - [x] `docs/design.md`/`docs/event-mcp-design.md` 서비스 목록/다이어그램 갱신 (task #11)
-- [x] `go build`/`go vet`/`go test` 클린 (테스트 파일은 아직 없음 — 사용자 허락 필요, `~/.claude/guidelines/testing.md`)
+- [x] `go build`/`go vet`/`go test` 클린 — `internal/config`/`internal/poll`(issues/pull_requests/workflow_runs, httptest 기반) 단위 테스트 작성 완료(사용자 확인, 2026-07-19)
 - [ ] 실제 GitHub 저장소 대상으로 로컬 폴링 동작 검증 (`go run ./cmd` + `list_events`/`wait_for_event` 호출)
