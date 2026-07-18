@@ -73,7 +73,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 28
+		const wantCount = 34
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
