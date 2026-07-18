@@ -2,11 +2,13 @@
 
 ## 목적
 
-웹훅 수신(GitLab, Dooray)과 폴링(MariaDB)으로 외부 시스템의 상태 변화를 수집해, 범용 MCP client가 `list_events`/`get_status`/`wait_for_event` 같은 tool로 소비할 수 있게 한다.
+웹훅 수신(GitLab, Dooray)과 폴링(MariaDB, GitHub, GitLab, Dooray)으로 외부 시스템의 상태 변화를 수집해, 범용 MCP client가 `list_events`/`get_status`/`wait_for_event` 같은 tool로 소비할 수 있게 한다.
 
 기존 `gitlab-mcp`/`dooray-mcp`(`docs/mcp-design.md`)와는 대상 클라이언트와 운영 모델이 다르다 — 그쪽은 Claude Code·Codex 같은 AI 코딩 호스트를 위해 stdio로 세션마다 spawn되는 무상태 CLI 어댑터이고, 이번 대상은 범용 MCP client이며 웹훅 수신·폴링이 클라이언트 접속 여부와 무관하게 계속 동작해야 하는 상시 daemon이다.
 
-**구현 완료.** `pkg/eventmcp`, `services/mariadb-poll-mcp`, `services/gitlab-webhook-mcp`, `services/dooray-webhook-mcp` 모두 이 설계대로 구현했다 (`make build`/`make test` 통과). 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/eventmcp`, `services/mariadb-poll-mcp`, `services/gitlab-webhook-mcp`, `services/dooray-webhook-mcp` 모두 이 설계대로 구현했다 (`make build`/`make test` 통과). 2026-07-19 `services/github-poll-mcp`/`services/gitlab-poll-mcp`/`services/dooray-poll-mcp` 3개를 추가했다 — MCP 호스트가 서버가 아니라 웹훅을 받을 수 없는 환경을 위한 폴링 대안이다(GitLab/Dooray는 웹훅 수신형이 이미 있지만, 웹훅 자체를 받을 수 없는 네트워크에서는 폴링만 가능). 이 3개 서비스의 세부 설계·결정 근거는 별도 설계 문서 대신 각 서비스의 작업 계획([`work-github-poll-mcp-20260719.md`](./work-github-poll-mcp-20260719.md), [`work-gitlab-poll-mcp-20260719.md`](./work-gitlab-poll-mcp-20260719.md), [`work-dooray-poll-mcp-20260719.md`](./work-dooray-poll-mcp-20260719.md))와 서비스별 README에 남겼다(사용자 확인, 2026-07-19) — 아래 내용은 그중 이 문서의 기존 구조(서비스 목록·데이터 흐름·의존 관계)에 반영할 필요가 있는 것만 반영한다.
+
+아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 ## 운영 환경·제약
 
@@ -21,16 +23,18 @@
 |---|---|---|
 | A. MCP 서버 하나가 스케줄러+폴링+웹훅 전부 처리 | 모든 수집 로직을 단일 서비스에 몰아넣기 | 기각 — 서로 무관한 외부 시스템(MariaDB/GitLab/Dooray)을 하나의 tool 표면에 묶으면 클라이언트가 관심 없는 이벤트까지 다뤄야 함 |
 | B. 수집 메커니즘(폴링/웹훅) 단위로 서비스 분리 | poll 전용 서비스 하나 + webhook 전용 서비스 하나로 통합 | 기각 — 같은 외부 시스템이 웹훅과 폴링(백필)을 동시에 쓰는 경우 상태가 두 서비스로 쪼개짐 |
-| **C. 외부 시스템 단위로 서비스 분리, 공통 배관만 공유** | `mariadb-poll-mcp` / `gitlab-webhook-mcp` / `dooray-webhook-mcp` 3개 서비스, `pkg/eventmcp` 공유 | **채택** |
+| **C. 외부 시스템 단위로 서비스 분리, 공통 배관만 공유** | `mariadb-poll-mcp` / `gitlab-webhook-mcp` / `dooray-webhook-mcp` / `github-poll-mcp` / `gitlab-poll-mcp` / `dooray-poll-mcp` 6개 서비스, `pkg/eventmcp` 공유 | **채택** |
+
+같은 외부 시스템(GitLab, Dooray)에 웹훅형과 폴링형이 공존하는 것도 이 표의 예상 범위 안이다 — "B안 기각" 사유가 바로 이 시나리오였다.
 
 ## 기존 서비스와의 차이
 
-| | `gitlab-mcp` / `dooray-mcp` | 신규 3서비스 |
+| | `gitlab-mcp` / `dooray-mcp` | 신규 6서비스 (daemon형) |
 |---|---|---|
 | 대상 클라이언트 | Claude Code·Codex 같은 AI 코딩 호스트 | 범용 MCP client |
 | Transport | stdio, 세션당 spawn | Streamable HTTP, 상시 daemon |
 | 상태 | 무상태 (CLI 서브프로세스 결과 그대로 전달) | 상태 보유 (bbolt 이벤트 로그 + 커서) |
-| 도메인 로직 출처 | PATH에 설치된 CLI 바이너리 (`gitlab-cli`/`dooray-cli`) | `gitlab-webhook-mcp`는 헤더 읽기에 `xanzy/go-gitlab`, 페이로드 파싱에 `go-integrations-sdk/pkg/gitlab`(`ParseHook`) 의존, `dooray-webhook-mcp`는 `go-integrations-sdk/pkg/dooray` 의존 (아래 "go-integrations-sdk 의존" 참고) |
+| 도메인 로직 출처 | PATH에 설치된 CLI 바이너리 (`gitlab-cli`/`dooray-cli`) | `gitlab-webhook-mcp`는 헤더 읽기에 `xanzy/go-gitlab`, 페이로드 파싱에 `go-integrations-sdk/pkg/gitlab`(`ParseHook`) 의존, `dooray-webhook-mcp`는 `go-integrations-sdk/pkg/dooray` 의존, `github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp`는 각각 `go-integrations-sdk`의 동명 패키지 의존 (아래 "go-integrations-sdk 의존" 참고) |
 | 배포 | 로컬 바이너리 설치 (`build.sh` → `~/.local/bin`) | 로컬 daemon 실행 (MVP), 상주 배포는 이후 별도 검토 |
 
 ## 구조
@@ -61,10 +65,34 @@ go-mcp-server/
     │   ├── cmd/main.go
     │   └── internal/webhook/              헤더 읽기는 xanzy/go-gitlab 직접 사용, 페이로드 파싱은 go-integrations-sdk/pkg/gitlab(ParseHook) 경유
     │
-    └── dooray-webhook-mcp/
+    ├── dooray-webhook-mcp/
+    │   ├── go.mod
+    │   ├── cmd/main.go
+    │   └── internal/webhook/              go-integrations-sdk/pkg/dooray 사용, 페이로드 정규화
+    │
+    ├── github-poll-mcp/
+    │   ├── go.mod
+    │   ├── cmd/main.go                    config.yaml 로딩 + hot reload 감시 루프 (mariadb-poll-mcp와 동일 패턴)
+    │   └── internal/
+    │       ├── config/                    config.yaml 파싱 (targets[].resource: issues/pull_requests/workflow_runs), 검증
+    │       ├── targets/                   config.Target → scheduler.Target 변환 (go-integrations-sdk/pkg/github.NewClient + 리소스별 poll.New*)
+    │       └── poll/                      리소스 타입별 PollFunc (issues.go/pull_requests.go/workflow_runs.go) — go-integrations-sdk/pkg/github 경유
+    │
+    ├── gitlab-poll-mcp/
+    │   ├── go.mod
+    │   ├── cmd/main.go
+    │   └── internal/
+    │       ├── config/                    targets[].resource: issues/merge_requests
+    │       ├── targets/                   go-integrations-sdk/pkg/gitlab.NewClient + 리소스별 poll.New*
+    │       └── poll/                      issues.go/merge_requests.go — go-integrations-sdk/pkg/gitlab 경유
+    │
+    └── dooray-poll-mcp/
         ├── go.mod
         ├── cmd/main.go
-        └── internal/webhook/              go-integrations-sdk/pkg/dooray 사용, 페이로드 정규화
+        └── internal/
+            ├── config/                    targets[]는 프로젝트 하나 = 타겟 하나 (리소스 구분 없음)
+            ├── targets/                   go-integrations-sdk/pkg/dooray.New + poll.NewTasksPoll
+            └── poll/                      tasks.go — go-integrations-sdk/pkg/dooray(Client.FetchTasks) 경유
 ```
 
 모듈 등록·`require`+`replace`·`go.work` 등록 규칙은 `~/.claude/guidelines/go-monorepo.md`를 그대로 따른다.
@@ -75,6 +103,9 @@ go-mcp-server/
 - `github.com/syakuis/mariadb-poll-mcp`
 - `github.com/syakuis/gitlab-webhook-mcp`
 - `github.com/syakuis/dooray-webhook-mcp`
+- `github.com/syakuis/github-poll-mcp`
+- `github.com/syakuis/gitlab-poll-mcp`
+- `github.com/syakuis/dooray-poll-mcp`
 
 ## 데이터 흐름
 
@@ -118,15 +149,49 @@ sequenceDiagram
     Client->>Poll: "wait_for_event / list_events"
 ```
 
+### 폴링 (GitHub/GitLab/Dooray API — 2026-07-19 추가)
+
+MariaDB 폴링과 같은 골격(스케줄러 tick → PollFunc → store append → notify)이고, `DB.QueryContext` 자리가 `go-integrations-sdk` API 호출로 바뀔 뿐이다.
+
+```mermaid
+sequenceDiagram
+    participant Scheduler as "scheduler"
+    participant Poll as "github/gitlab/dooray-poll-mcp<br>PollFunc"
+    participant SDK as "go-integrations-sdk<br>pkg/github or pkg/gitlab or pkg/dooray"
+    participant API as "GitHub / GitLab / Dooray API"
+    participant Store as "bbolt store"
+    participant Client as "MCP Client"
+
+    loop "interval"
+        Scheduler->>Poll: "tick"
+        Poll->>SDK: "List*(..., 커서 이후 필터)"
+        SDK->>API: "HTTP 요청"
+        API-->>SDK: "변경된 항목"
+        SDK-->>Poll: "typed 결과 (Issue/MergeRequest/Task 등)"
+        Poll->>Store: "append event + set cursor"
+        Store-->>Client: "notify (내부 채널)"
+    end
+    Client->>Poll: "wait_for_event / list_events"
+```
+
 ```mermaid
 graph TD
     A["services/mariadb-poll-mcp"] --> D["pkg/eventmcp"]
     B["services/gitlab-webhook-mcp"] --> D
     C["services/dooray-webhook-mcp"] --> D
+    I["services/github-poll-mcp"] --> D
+    J["services/gitlab-poll-mcp"] --> D
+    K["services/dooray-poll-mcp"] --> D
     B -->|"import (헤더 읽기)"| E["xanzy/go-gitlab"]
     B -->|"import (페이로드 파싱)"| H["go-integrations-sdk<br>pkg/gitlab"]
     C -->|"import"| F["go-integrations-sdk<br>pkg/dooray"]
     A -->|"database/sql"| G["MariaDB"]
+    I -->|"import"| L["go-integrations-sdk<br>pkg/github"]
+    J -->|"import"| H
+    K -->|"import"| F
+    L -->|"HTTPS"| M["GitHub API"]
+    H -->|"HTTPS"| N["GitLab API"]
+    F -->|"HTTPS"| O["Dooray API"]
 ```
 
 ## pkg/eventmcp 구현
@@ -223,7 +288,7 @@ func New(name, version string, st store.Store, n *notify.Notifier) *mcp.Server
 
 `wait_for_event`는 별도 SSE·메시지 큐 없이 프로세스 내부 채널(`Notifier`, fan-out broadcaster)로 구현한다 — 웹훅 리시버/스케줄러와 MCP 툴 핸들러가 같은 프로세스 안에 있으므로 그것으로 충분하다.
 
-## 노출 tool (3서비스 공통)
+## 노출 tool (6서비스 공통)
 
 | tool | 형태 | 설명 |
 |---|---|---|
@@ -244,9 +309,13 @@ func New(name, version string, st store.Store, n *notify.Notifier) *mcp.Server
 - 최초 폴링(커서 없음) 시 기준 시각은 Go의 zero time 대신 `time.Unix(1, 0)`(1970-01-01 00:00:01 UTC)을 쓴다 — MySQL `TIMESTAMP` 컬럼의 최솟값과 맞춰, `DATETIME`/`TIMESTAMP` 어느 쪽이든 첫 폴링 WHERE절이 유효하도록 하기 위해서다.
 - 타임스탬프 컬럼 값은 `time.Time`(DSN에 `parseTime=true` 설정 시) 또는 흔한 MySQL datetime 문자열 포맷 몇 가지를 파싱해 받아들인다.
 
+## GitHub/GitLab/Dooray 폴링 세부
+
+MariaDB와 달리 쿼리 템플릿이 없다 — 대상이 고정 스키마의 외부 API라 리소스 타입(이슈/MR/워크플로우 실행/업무)마다 전용 `PollFunc`를 코드로 작성한다. 세 서비스 모두 `go-integrations-sdk`의 목록 조회 함수를 그대로 쓰고, 직접 HTTP를 호출하지 않는다(`CLAUDE.local.md` 참고). 커서 전략(서버 사이드 시간 필터 vs 클라이언트 사이드 스캔)이 리소스마다 다른데, 이는 각 서비스가 아니라 대상 API 자체의 필터 지원 여부에 따라 갈린 것이다 — 상세 비교표와 근거는 각 서비스 README("동작 방식" 절)와 작업 계획([`work-github-poll-mcp-20260719.md`](./work-github-poll-mcp-20260719.md) 등)에 있다.
+
 ## 동적 타겟 관리 (여러 타겟, 재시작 없는 반영)
 
-`mariadb-poll-mcp`는 `config.yaml`의 `targets` 목록에 여러 항목을 등록해 서로 다른 호스트를 동시에 폴링할 수 있다. 처음엔 이걸 MCP tool(`add_poll_target`/`list_poll_targets`/`remove_poll_target`)로 노출해 LLM이 직접 타겟을 등록·해제하게 하려 했으나, 검토 끝에 **하지 않기로 했다**(사용자 확인, 2026-07-09).
+`mariadb-poll-mcp`는 `config.yaml`의 `targets` 목록에 여러 항목을 등록해 서로 다른 호스트를 동시에 폴링할 수 있다. `github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp`도 동일한 hot reload 패턴을 그대로 따른다 — 아래 내용과 "기각 이유"(API 토큰이 MCP 대화 컨텍스트에 노출되는 문제)가 DSN 대신 토큰으로 바뀔 뿐 그대로 적용된다. 처음엔 이걸 MCP tool(`add_poll_target`/`list_poll_targets`/`remove_poll_target`)로 노출해 LLM이 직접 타겟을 등록·해제하게 하려 했으나, 검토 끝에 **하지 않기로 했다**(사용자 확인, 2026-07-09).
 
 **기각 이유**: 이 tool은 DSN(자격증명 포함)을 인자로 받아야 한다. 그러면 (1) 비밀번호가 MCP 대화 컨텍스트·로그에 그대로 남고, (2) SELECT 화이트리스트는 DROP/DELETE 같은 *변조*는 막아도 *유출*은 막지 못한다 — SELECT 자체가 데이터를 읽어가는 수단이라, 이 서버가 사실상 "MCP client가 시키는 대로 임의 호스트에 임의 SELECT를 실행하는 프록시"가 된다. 접속 가능한 아무 MCP client(또는 prompt injection에 넘어간 LLM)가 이 능력을 갖게 되는 것은 `config.yaml` 파일 접근 권한(운영자만)이라는 기존 신뢰 경계보다 훨씬 넓은 공격 표면이다.
 
@@ -271,19 +340,24 @@ func New(name, version string, st store.Store, n *notify.Notifier) *mcp.Server
 - 로컬 개발: 두 저장소가 `devtools/` 아래 형제 디렉터리라는 점을 이용해, 커밋하지 않는 `go.work`로 로컬 경로를 오버레이할 수 있다(이번 구현에서는 원격 태그 `v0.2.0`을 그대로 받아 썼다).
 - `GOPRIVATE=gitlab.frefins.link/*` 필요 — 로컬 env에 이미 설정되어 있어 태그 fetch가 바로 됐다.
 - `pkg/dooray`의 웹훅 지원은 `v0.1.0` 이후 커밋(`f94c97d`)이라 이번 작업 중 `v0.2.0` 태그를 새로 컷했다(2026-07-09).
+- **`github-poll-mcp`**: committed `go.mod`에 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github v0.6.0`을 `require`(2026-07-19).
+- **`gitlab-poll-mcp`**: committed `go.mod`에 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.9.0`을 `require`(2026-07-19).
+- **`dooray-poll-mcp`**: committed `go.mod`에 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray v0.3.0`을 `require`(2026-07-19).
+- `pkg/gitlab`의 `ListIssuesInput`/`ListMergeRequestsInput.UpdatedAfter`, `pkg/github`의 `ListIssuesInput.Since`/`ListWorkflowRunsInput.Created`는 이 세 폴링 서비스의 요구로 2026-07-19에 SDK에 추가한 필터다 — 상세는 `go-integrations-sdk`의 `docs/work-poll-since-filters-20260719.md` 참고.
 
 ## 배포
 
-- 로컬 MVP: `Procfile`에 3개 서비스를 추가해 `go run ./cmd`로 실행한다 (`make run` → `goreman start`). 포트는 `mariadb-poll-mcp` `:8081`, `gitlab-webhook-mcp` `:8082`(웹훅+MCP 겸용), `dooray-webhook-mcp` `:8083`(웹훅+MCP 겸용)로 겹치지 않게 배정했다.
-- 상주 배포(systemd, CI/CD)는 이번 범위 밖이다 — 기존 두 서비스와 달리 이 3개는 실제로 상시 켜져 있어야 하므로, 배포가 필요해지는 시점에 `~/.claude/guidelines/go.md`의 CI/CD 섹션(GitLab CI → S3 → CodeDeploy → EC2)을 적용하는 걸 검토한다.
+- 로컬 MVP: `Procfile`에 6개 서비스를 추가해 `go run ./cmd`로 실행한다 (`make run` → `goreman start`). 포트는 `mariadb-poll-mcp` `:8081`, `gitlab-webhook-mcp` `:8082`(웹훅+MCP 겸용), `dooray-webhook-mcp` `:8083`(웹훅+MCP 겸용), `github-poll-mcp` `:8084`, `gitlab-poll-mcp` `:8085`, `dooray-poll-mcp` `:8086`로 겹치지 않게 배정했다.
+- 상주 배포(systemd, CI/CD)는 이번 범위 밖이다 — 이 6개 서비스는 실제로 상시 켜져 있어야 하므로, 배포가 필요해지는 시점에 `~/.claude/guidelines/go.md`의 CI/CD 섹션(GitLab CI → S3 → CodeDeploy → EC2)을 적용하는 걸 검토한다.
 
 ## 현재 구현 한계
 
 - 상주 배포(systemd, CI/CD, Docker)는 아직 구성하지 않았다 — 로컬 `go run ./cmd`/`goreman`까지가 이번 범위다.
 - 웹훅 *등록* 자동화는 없다 — GitLab/Dooray 프로젝트에 이 서비스들의 URL을 Webhook으로 추가하는 것은 수동(GitLab 프로젝트 설정 화면, 또는 `go-integrations-sdk`의 `ApplyWebhooks`/`CreateProjectHook`)으로 해야 한다.
-- `mariadb-poll-mcp`의 `list_events`/`wait_for_event`는 타겟(=`source`)별 필터를 지원하지 않는다 — 여러 타겟을 등록하면 이벤트가 한 스토어에 섞여 나오고, 클라이언트가 `source` 필드로 걸러야 한다. PK 컬럼은 숫자형(auto-increment)만 지원한다.
+- `mariadb-poll-mcp`/`github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp`의 `list_events`/`wait_for_event`는 타겟(=`source`)별 필터를 지원하지 않는다 — 여러 타겟을 등록하면 이벤트가 한 스토어에 섞여 나오고, 클라이언트가 `source` 필드로 걸러야 한다. `mariadb-poll-mcp`는 PK 컬럼이 숫자형(auto-increment)만 지원한다.
 - `config.yaml` 변경 감지는 `reload_interval`마다 파일 mtime을 확인하는 폴링 방식이다(표준 라이브러리만으로 충분해 `fsnotify` 등 즉시-감지 의존성을 추가하지 않았다) — 변경이 `reload_interval` 안에서만 반영되고 즉각적이지 않다.
 - `wait_for_event`는 단일 프로세스 내 in-memory notifier라, 서비스를 여러 인스턴스로 스케일아웃하면(로드밸런서 뒤 다중 프로세스) 인스턴스마다 별도 이벤트 로그·notifier를 가지게 되어 클라이언트가 어느 인스턴스에 붙었는지에 따라 결과가 달라진다 — 지금은 단일 인스턴스 실행을 전제로 한다.
+- `github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp` 모두 API rate limit 대응(재시도·백오프)이 없다. `github-poll-mcp`의 `pull_requests` 폴링은 GitHub API에 시간 필터가 없어 첫 폴링 시 저장소의 PR 히스토리 전체를 스캔하고, `workflow_runs`는 실행의 갱신 시각이 아니라 생성 시각만 필터할 수 있다 — 상세는 서비스별 README 참고.
 
 ## 비자명한 설계 결정
 
@@ -297,3 +371,4 @@ func New(name, version string, st store.Store, n *notify.Notifier) *mcp.Server
 - **여러 MariaDB 타겟을 동적으로 관리하는 로직(`scheduler.Manager`)을 `mariadb-poll-mcp` 내부가 아니라 `pkg/eventmcp`에 둔 이유**(2026-07-09): 사용자가 지적한 대로, 타겟 영속화·goroutine 생명주기 관리·재조정(reconcile) 로직은 MariaDB에 특화된 게 하나도 없다 — 실제 MariaDB 종속 코드는 `internal/poll.New`(쿼리 실행+스캔) 하나뿐이다. 이 재사용 가능한 부분을 공유 패키지로 옮기고, `mariadb-poll-mcp`는 "내 `PollFunc`를 어떻게 만드는지"(`internal/targets.Build`)만 제공하는 얇은 어댑터로 남겼다 — 향후 다른 폴링 대상이 생겨도 이 `Manager`를 그대로 재사용할 수 있다.
 - **`mariadb-poll-mcp`라는 서비스 이름 자체는 유지한 이유**(2026-07-09): `internal/poll`의 핵심 로직(SELECT 화이트리스트, 컬럼 스캔, 커서 인코딩)은 사실 `database/sql`의 범용 인터페이스로만 동작해 특정 DB 엔진에 종속되지 않는다 — 그래서 한때 `sql-poll-mcp` 같은 범용 이름 + `driver` 설정 필드로 여러 DB 엔진을 한 서비스가 지원하게 바꾸는 안을 검토했다. 하지만 사용자 판단으로, 실제로 다른 DB 엔진을 지원하려면 그 엔진 고유의 뉘앙스(따옴표 문법, 타입 변환, 커넥션 옵션 등)를 다루는 작업이 결국 필요해 "새로 만드는" 성격의 작업이 되므로, 지금 이름을 일반화해도 실질적 이득이 크지 않다고 판단했다(사용자 확인, 2026-07-09) — 다른 DB 엔진 지원은 필요해지는 시점에 별도 서비스로 추가한다.
 - **타겟 추가·삭제를 MCP tool로 노출하지 않고 `config.yaml` hot reload로 대체한 이유**: "동적 타겟 관리" 섹션 참고 — DSN을 tool 인자로 받으면 자격증명이 MCP 대화 컨텍스트에 노출되고, SELECT 화이트리스트로는 데이터 유출(SSRF성 위험)을 막을 수 없어 신뢰 경계가 부적절하게 넓어진다고 판단했다(사용자 확인, 2026-07-09).
+- **GitHub/GitLab/Dooray 폴링을 GitHub/GitLab API 직접 호출이 아니라 `go-integrations-sdk`부터 확장해서 시작한 이유**(2026-07-19): 착수 시점에 `go-integrations-sdk`의 `ListIssuesInput`/`ListMergeRequestsInput`/`ListWorkflowRunsInput`이 시간 필터를 노출하지 않는다는 게 드러났다. 클라이언트 사이드로 정렬된 목록을 매 tick 스캔하는 방식도 가능했지만(실제로 GitHub PR 목록엔 이 방식을 쓴다 — API 자체에 시간 필터가 없어서), 이슈·MR·워크플로우 실행처럼 기반 라이브러리가 이미 서버 사이드 필터를 지원하는 경우까지 클라이언트 사이드로 우회하면 API 호출량이 불필요하게 늘고, 새로 작성한 로컬 지침(`CLAUDE.local.md`: "MCP 서버가 외부 시스템을 다룰 땐 내부 SDK/CLI를 우선 참고·재사용한다")과도 맞지 않는다고 판단해 SDK부터 채웠다(사용자 확인, 2026-07-19). 상세는 `go-integrations-sdk`의 `docs/work-poll-since-filters-20260719.md`, 이 저장소의 `docs/work-github-poll-mcp-20260719.md`의 "커서 전략" 절 참고.

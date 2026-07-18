@@ -1,0 +1,36 @@
+# 리슨 주소 (Streamable HTTP MCP 엔드포인트)
+listen: ":8085"
+
+# 이벤트 로그/커서를 저장할 bbolt 파일 경로
+db_path: "gitlab-poll-mcp.db"
+
+# 이 주기마다 이 파일의 변경 여부(mtime)를 확인해, 바뀌었으면 targets를
+# 다시 읽어 재적용한다 — 재시작 없이 타겟을 추가·삭제·변경할 수 있다.
+# 문법 오류나 잘못된 값이 있으면 이전 설정을 그대로 유지하고 로그만 남긴다.
+reload_interval: "10s"
+
+# 폴링 대상 목록 — 리소스 타입(issues/merge_requests)마다 별도
+# target(=별도 커서)으로 등록한다. 같은 프로젝트를 두 리소스 모두
+# 폴링하려면 project_path가 같은 target을 2개 추가한다.
+targets:
+  - id: "group/project:issues" # 타겟 식별자 (고유해야 함). 이벤트의 source 값으로도 쓰인다.
+    host: "https://gitlab.frefins.link"
+    project_path: "group/project"
+    resource: "issues" # issues | merge_requests
+
+    # GitLab Personal Access Token을 담은 환경변수 이름 (config.yaml에
+    # 토큰 값 자체를 평문으로 두지 않는다). 최소 scope: read_api.
+    token_env: "GITLAB_POLL_TOKEN"
+
+    poll_interval: "60s" # 폴링 주기 (time.ParseDuration 형식, 기본 60s)
+    event_type: "issue_changed" # 이벤트에 채워질 type 값 (기본 "<resource>_changed")
+
+  - id: "group/project:merge_requests"
+    host: "https://gitlab.frefins.link"
+    project_path: "group/project"
+    resource: "merge_requests"
+    token_env: "GITLAB_POLL_TOKEN"
+    poll_interval: "60s"
+    event_type: "mr_changed"
+
+  # 타겟을 더 추가하려면 위 항목을 그대로 복사해 id/project_path/resource만 바꾼다.
