@@ -4,10 +4,13 @@ use (
 	./pkg/climcp
 	./pkg/eventmcp
 	./services/dooray-mcp
+	./services/dooray-poll-mcp
 	./services/dooray-webhook-mcp
 	./services/git-mcp
 	./services/github-mcp
+	./services/github-poll-mcp
 	./services/gitlab-mcp
+	./services/gitlab-poll-mcp
 	./services/gitlab-webhook-mcp
 	./services/mariadb-poll-mcp
 )

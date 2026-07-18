@@ -27,10 +27,13 @@ go-mcp-server/
 | [`services/mariadb-poll-mcp`](./services/mariadb-poll-mcp) | MariaDB (폴링, 여러 타겟 동시 지원) | `config.yaml`의 SELECT 쿼리 템플릿으로 변경된 행을 이벤트로 수집해 `list_events`/`wait_for_event`로 노출 |
 | [`services/gitlab-webhook-mcp`](./services/gitlab-webhook-mcp) | GitLab 웹훅 (수신) | GitLab 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |
 | [`services/dooray-webhook-mcp`](./services/dooray-webhook-mcp) | Dooray 웹훅 (수신) | Dooray 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |
+| [`services/github-poll-mcp`](./services/github-poll-mcp) | GitHub (폴링) | 이슈·PR·워크플로우 실행 변경을 폴링으로 수집해 `list_events`/`wait_for_event`로 노출 — 웹훅을 받을 수 없는 환경의 대안 |
+| [`services/gitlab-poll-mcp`](./services/gitlab-poll-mcp) | GitLab (폴링) | 이슈·MR 변경을 폴링으로 수집해 `list_events`/`wait_for_event`로 노출 — `gitlab-webhook-mcp`와 같은 목적, 웹훅 대신 폴링 |
+| [`services/dooray-poll-mcp`](./services/dooray-poll-mcp) | Dooray (폴링) | 업무(post) 변경을 폴링으로 수집해 `list_events`/`wait_for_event`로 노출 — `dooray-webhook-mcp`와 같은 목적, 웹훅 대신 폴링 |
 
 앞의 네 서비스(`gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`)는 CLI 소스를 재사용하지 않고 설치된 바이너리를 `--agent --json`으로 서브프로세스 실행하는 stdio 기반 무상태 어댑터다 — Claude Code·Codex 같은 AI 코딩 호스트가 세션마다 spawn한다. `git-mcp`는 여러 저장소를 한 번에 다루는 `git-cli`의 특성상 결과가 저장소별 배열로 온다는 점이 다른 셋과 다르다. 설계 배경은 [`docs/mcp-design.md`](./docs/mcp-design.md) 참고.
 
-뒤의 세 서비스(`mariadb-poll-mcp`/`gitlab-webhook-mcp`/`dooray-webhook-mcp`)는 성격이 다르다 — 범용 MCP client를 대상으로 하며, 웹훅 수신·폴링이 클라이언트 접속 여부와 무관하게 계속 동작해야 하므로 Streamable HTTP로 상시 구동되는 daemon이다. 이벤트는 `pkg/eventmcp`(bbolt)에 영속화된다. 설계 배경은 [`docs/event-mcp-design.md`](./docs/event-mcp-design.md) 참고, 사용법은 아래 "이벤트 수집 서비스 실행" 참고.
+뒤의 여섯 서비스(`mariadb-poll-mcp`/`gitlab-webhook-mcp`/`dooray-webhook-mcp`/`github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp`)는 성격이 다르다 — 범용 MCP client를 대상으로 하며, 웹훅 수신·폴링이 클라이언트 접속 여부와 무관하게 계속 동작해야 하므로 Streamable HTTP로 상시 구동되는 daemon이다. 이벤트는 `pkg/eventmcp`(bbolt)에 영속화된다. `github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp`는 MCP 호스트가 서버가 아니라 웹훅을 받을 수 없는 환경을 위한 폴링 대안이다 — GitLab/Dooray는 이미 웹훅 수신형 서비스가 있지만, 웹훅을 받을 수 없는 네트워크 환경(방화벽 등)에서는 폴링만이 유일한 선택지다. 설계 배경은 [`docs/event-mcp-design.md`](./docs/event-mcp-design.md) 참고, 사용법은 아래 "이벤트 수집 서비스 실행" 참고.
 
 ## mcp.json 등록 및 사용
 
@@ -111,7 +114,7 @@ MCP 서버는 세션 시작 시점에 로드된다. `.mcp.json`을 새로 만들
 
 Claude Code에서는 `/mcp` 명령으로 등록된 서버와 상태를 확인할 수 있다. 정상 연결되면 "GitLab 그룹 목록 보여줘", "PROJ 프로젝트 업무 목록 조회해줘", "~/workspace/frontend 하위 저장소 상태 보여줘", "my-org/my-service 저장소 PR 목록 보여줘" 같은 자연어 요청으로 바로 호출을 테스트할 수 있다. 노출된 전체 툴 목록은 [`services/gitlab-mcp/README.md`](./services/gitlab-mcp/README.md), [`services/dooray-mcp/README.md`](./services/dooray-mcp/README.md), [`services/git-mcp/README.md`](./services/git-mcp/README.md), [`services/github-mcp/README.md`](./services/github-mcp/README.md)를 참고한다.
 
-## 이벤트 수집 서비스 실행 (mariadb-poll-mcp / gitlab-webhook-mcp / dooray-webhook-mcp)
+## 이벤트 수집 서비스 실행 (mariadb-poll-mcp / gitlab-webhook-mcp / dooray-webhook-mcp / github-poll-mcp / gitlab-poll-mcp / dooray-poll-mcp)
 
 ### 1. 설정
 
@@ -121,25 +124,32 @@ Claude Code에서는 `/mcp` 명령으로 등록된 서버와 상태를 확인할
 cp services/mariadb-poll-mcp/config.yaml.example services/mariadb-poll-mcp/config.yaml
 cp services/gitlab-webhook-mcp/config.yaml.example services/gitlab-webhook-mcp/config.yaml
 cp services/dooray-webhook-mcp/config.yaml.example services/dooray-webhook-mcp/config.yaml
+cp services/github-poll-mcp/config.yaml.example services/github-poll-mcp/config.yaml
+cp services/gitlab-poll-mcp/config.yaml.example services/gitlab-poll-mcp/config.yaml
+cp services/dooray-poll-mcp/config.yaml.example services/dooray-poll-mcp/config.yaml
 ```
+
+`github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp`는 `config.yaml`의 `targets[].token_env`가 가리키는 환경변수(예: `GITHUB_POLL_TOKEN`)에 각 시스템의 API 토큰을 담아야 한다 — 토큰 값 자체는 `config.yaml`에 평문으로 두지 않는다.
 
 ### 2. 실행
 
 ```bash
-make run   # Procfile 기준 goreman으로 5개 서비스 모두 로컬 실행
+make run   # Procfile 기준 goreman으로 8개 서비스 모두 로컬 실행
 ```
 
 개별 실행도 가능하다: `cd services/mariadb-poll-mcp && go run ./cmd`.
 
 ### 3. MCP client 연결
 
-이 3개 서비스는 `gitlab-mcp`/`dooray-mcp`처럼 `command`로 spawn하는 stdio 서버가 아니라, `http://<host>:<port>/mcp`에서 Streamable HTTP로 서빙되는 상시 daemon이다. Streamable HTTP transport를 지원하는 MCP client라면 (Claude Code 포함) URL 기반으로 등록해 연결할 수 있다 — 정확한 등록 문법은 사용 중인 MCP 호스트 버전의 최신 문서로 확인한다.
+이 6개 서비스는 `gitlab-mcp`/`dooray-mcp`처럼 `command`로 spawn하는 stdio 서버가 아니라, `http://<host>:<port>/mcp`에서 Streamable HTTP로 서빙되는 상시 daemon이다. Streamable HTTP transport를 지원하는 MCP client라면 (Claude Code 포함) URL 기반으로 등록해 연결할 수 있다 — 정확한 등록 문법은 사용 중인 MCP 호스트 버전의 최신 문서로 확인한다.
 
 웹훅 두 서비스는 같은 포트에서 웹훅 수신 경로(`webhook_path`)와 `/mcp`를 함께 서빙한다 — GitLab/Dooray 쪽에는 웹훅 경로를, MCP client 쪽에는 `/mcp`를 등록한다.
 
+포트는 겹치지 않게 배정했다: `mariadb-poll-mcp` `:8081`, `gitlab-webhook-mcp` `:8082`, `dooray-webhook-mcp` `:8083`, `github-poll-mcp` `:8084`, `gitlab-poll-mcp` `:8085`, `dooray-poll-mcp` `:8086`.
+
 ## 현재 상태
 
-`pkg/climcp`(공유 어댑터), `services/gitlab-mcp`, `services/dooray-mcp`, `services/git-mcp`, `services/github-mcp` 구현 완료. `pkg/eventmcp`(공유 이벤트 수집 배관), `services/mariadb-poll-mcp`, `services/gitlab-webhook-mcp`, `services/dooray-webhook-mcp` 구현 완료. GitLab CI 빌드 검증 파이프라인(`.gitlab-ci.yml`) 구성 완료 — publish/deploy(Docker/systemd)는 아직 구성하지 않았다.
+`pkg/climcp`(공유 어댑터), `services/gitlab-mcp`, `services/dooray-mcp`, `services/git-mcp`, `services/github-mcp` 구현 완료. `pkg/eventmcp`(공유 이벤트 수집 배관), `services/mariadb-poll-mcp`, `services/gitlab-webhook-mcp`, `services/dooray-webhook-mcp`, `services/github-poll-mcp`, `services/gitlab-poll-mcp`, `services/dooray-poll-mcp` 구현 완료(`go build`/`go vet`/`go test` 통과 — 실제 저장소·프로젝트 대상 폴링 동작 검증은 아직 진행 중). GitLab CI 빌드 검증 파이프라인(`.gitlab-ci.yml`)에 새 3개 서비스 반영 완료 — publish/deploy(Docker/systemd)는 아직 구성하지 않았다.
 
 ## 개발
 
