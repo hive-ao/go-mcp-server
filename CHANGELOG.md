@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-07-19
+
+- dooray-mcp의 tool 개수 테스트(`wantCount=28`)가 실제 등록 개수(34)와 어긋나 있던 것을 수정 — `make test` 실패 원인
+
 ## 2026-07-16
 
 - dooray-mcp에 태그 조회/생성/관리 툴 5개 추가 (`tag_list`/`tag_get`/`tag_create`/`tag_group_update`, `post_tag_set`) — 최초 화이트리스트에서 빠져 있던 공백을 사용자 지적으로 메움
