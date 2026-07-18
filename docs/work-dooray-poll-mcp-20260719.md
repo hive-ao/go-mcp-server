@@ -78,5 +78,5 @@ targets:
 - [x] `config.yaml.example`, `services/dooray-poll-mcp/README.md` 작성
 - [x] 루트 `Makefile`/`Procfile`/`README.md`/`.gitlab-ci.yml` 반영 (task #11)
 - [x] `docs/design.md`/`docs/event-mcp-design.md` 서비스 목록/다이어그램 갱신 (task #11)
-- [x] `go build`/`go vet`/`go test` 클린 (테스트 파일은 아직 없음 — 사용자 허락 필요, `~/.claude/guidelines/testing.md`)
+- [x] `go build`/`go vet`/`go test` 클린 — `internal/config`/`internal/poll`(tasks, httptest 기반) 단위 테스트 작성 완료(사용자 확인, 2026-07-19)
 - [ ] 실제 Dooray 프로젝트 대상으로 로컬 폴링 동작 검증

@@ -16,7 +16,9 @@ import (
 	"github.com/syakuis/pkg/eventmcp/store"
 )
 
-const pageSize = 100
+// pageSize is a var (not const) so tests can shrink it to exercise
+// pagination without generating hundreds of fake rows.
+var pageSize = 100
 
 // NewTasksPoll returns a scheduler.PollFunc that polls projectID's tasks
 // (posts) for changes since cursor, using Dooray's `updatedAt` closed-range
