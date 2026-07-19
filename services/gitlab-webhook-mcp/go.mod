@@ -6,7 +6,7 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.6.1
 	github.com/syakuis/pkg/eventmcp v0.0.0
 	github.com/xanzy/go-gitlab v0.108.0
-	gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.5.0
+	gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.9.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -20,7 +20,7 @@ require (
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	go.etcd.io/bbolt v1.3.11 // indirect
 	golang.org/x/oauth2 v0.35.0 // indirect
-	golang.org/x/sys v0.41.0 // indirect
+	golang.org/x/sys v0.47.0 // indirect
 	golang.org/x/time v0.3.0 // indirect
 )
 

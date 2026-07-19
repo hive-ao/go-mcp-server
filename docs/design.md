@@ -22,7 +22,7 @@
 
 ## 서비스
 
-- `gitlab-mcp`, `dooray-mcp`, `git-mcp`, `github-mcp`: 기존 `gitlab-cli`/`dooray-cli`/`git-cli`/`github-cli` 바이너리를 서브프로세스로 감싸는 MCP 서버. 넷 다 구현 완료 (`pkg/climcp` 공유 어댑터 사용). `git-mcp`는 여러 저장소를 한 번에 다루는 `git-cli`의 특성상 결과가 저장소별 배열로 온다는 점이 다른 셋과 다르다. 상세 설계는 [`docs/mcp-design.md`](./mcp-design.md) 참고.
+- `gitlab-mcp`, `dooray-mcp`, `git-mcp`, `github-mcp`, `grafana-mcp`: 기존 `gitlab-cli`/`dooray-cli`/`git-cli`/`github-cli`/`grafana-cli` 바이너리를 서브프로세스로 감싸는 MCP 서버. 다섯 다 구현 완료 (`pkg/climcp` 공유 어댑터 사용). `git-mcp`는 여러 저장소를 한 번에 다루는 `git-cli`의 특성상 결과가 저장소별 배열로 온다는 점이 다른 넷과 다르다. `grafana-mcp`는 `grafana-cli`의 내부 SDK가 조회 전용이라 노출 툴이 전부 읽기 전용이고 항상-거부 삭제 스텁이 없다는 점이 다르다(2026-07-19 추가). 상세 설계는 [`docs/mcp-design.md`](./mcp-design.md) 참고.
 - `mariadb-poll-mcp`, `gitlab-webhook-mcp`, `dooray-webhook-mcp`, `github-poll-mcp`, `gitlab-poll-mcp`, `dooray-poll-mcp`: 외부 시스템 이벤트를 폴링/웹훅으로 수집해 범용 MCP client에 `list_events`/`get_status`/`wait_for_event` 툴로 노출하는 상시 daemon형 서비스(`pkg/eventmcp` 공유, bbolt 영속화). 위 네 서비스와 달리 세션당 stdio spawn이 아니라 Streamable HTTP로 상시 구동된다. 뒤의 세 폴링 서비스(`github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp`)는 MCP 호스트가 서버가 아니라 웹훅을 받을 수 없는 환경을 위한 대안이다(2026-07-19 추가) — GitLab/Dooray는 이미 웹훅 수신형이 있지만 웹훅을 받을 수 없는 네트워크에서는 폴링만 가능하다. 구현 완료 (`make build`/`make test` 통과). 상세 설계는 [`docs/event-mcp-design.md`](./event-mcp-design.md) 참고.
 
 ## 현재 구현 한계

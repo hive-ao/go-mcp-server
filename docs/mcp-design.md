@@ -17,6 +17,8 @@
 
 같은 날 `github-cli`(`/Volumes/Develop/workspace/devtools/go-github-cli`) → `services/github-mcp`(39개 툴)도 동일 패턴으로 추가했다(2026-07-13). `github-cli`는 gitlab-cli/dooray-cli와 동일하게 API 호출 1번 = 결과 1개 구조라 envelope 모양(단일 객체 `data`)도 동일하다 — git-mcp의 저장소별 배열 예외에 해당하지 않는다.
 
+`grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`) → `services/grafana-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-07-19). envelope 모양은 다른 넷과 동일(단일 객체 `data`)하지만, `grafana-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라 노출 툴이 전부 읽기 전용이고 `internal/tools/delete.go`(항상-거부 삭제 스텁)가 없다는 점이 다른 넷과 다르다 — 자세한 내용은 아래 "grafana-mcp" 절 참고.
+
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
 두 CLI의 재사용 가능한 로직(`internal/api`, `internal/dooray`, `internal/config` 등)은 전부 `internal/` 아래에 있어 Go 언어 규칙상 다른 모듈에서 import할 수 없다. 검토한 대안:
@@ -110,6 +112,17 @@ go-mcp-server/
 │           ├── workflow.go                workflow_list
 │           ├── run.go                     run_list/view/jobs/job
 │           └── delete.go                  repo_delete/label_delete (항상 거부)
+│
+│   └── grafana-mcp/
+│       ├── go.mod
+│       ├── cmd/main.go
+│       └── internal/tools/
+│           ├── args.go                    appendStr/Int 공통 헬퍼
+│           ├── dashboard.go               dashboard_list/view
+│           ├── folder.go                  folder_list/view
+│           ├── datasource.go              datasource_list/view
+│           └── loki.go                    loki_query_range/query/labels/label_values
+│           (delete.go 없음 — grafana-cli에 삭제 명령 자체가 없음, 조회 전용 SDK)
 ```
 
 모듈 등록·`require`+`replace`·`go.work` 등록 규칙은 `~/.claude/guidelines/go-monorepo.md`를 그대로 따른다 (반복하지 않음).
@@ -121,6 +134,7 @@ go-mcp-server/
 - `github.com/syakuis/dooray-mcp`
 - `github.com/syakuis/git-mcp`
 - `github.com/syakuis/github-mcp`
+- `github.com/syakuis/grafana-mcp`
 
 ## 데이터 흐름
 
@@ -418,6 +432,25 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 제외: `pr_delete`/`issue_delete`/`issue_comment_delete`/`pr_comment_delete` — CLI 자체에 명령이 없다(GitHub API에 애초에 이슈/PR 삭제 엔드포인트가 없거나 SDK가 감싸지 않음). `pr review resolve`에 대응하는 것도 없다 — GitHub가 GraphQL로만 지원해 `go-github-cli`가 아직 감싸지 않았다(`go-github-cli/docs/design.md` "현재 구현 한계" 참고).
 
+### grafana-mcp
+
+`grafana-cli`는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라, CLI 자체에 생성·수정·삭제 명령이 원천적으로 없다 — `gitlab-mcp`의 `mr_delete`처럼 "CLI 명령은 있지만 항상 거부"하는 스텁조차 만들 근거가 없다(호출할 SDK 함수 자체가 없음, `go-grafana-cli/docs/design.md` "비자명한 설계 결정" 참고). 그래서 화이트리스트도 다른 넷과 달리 삭제류 절이 없다 — 노출 툴 전부가 읽기다.
+
+| 툴 | grafana-cli 호출 | 비고 |
+|---|---|---|
+| `dashboard_list` | `dashboard list` | 읽기 |
+| `dashboard_view` | `dashboard view` | 읽기 (agent 모드는 항상 전체 JSON 모델 반환) |
+| `folder_list` | `folder list` | 읽기 |
+| `folder_view` | `folder view` | 읽기 |
+| `datasource_list` | `datasource list` | 읽기 |
+| `datasource_view` | `datasource view` | 읽기 (자격증명 미포함 — Grafana API가 `secureJsonData`를 응답에서 제외) |
+| `loki_query_range` | `loki query-range` | 읽기 |
+| `loki_query` | `loki query` | 읽기 |
+| `loki_labels` | `loki labels` | 읽기 |
+| `loki_label_values` | `loki label-values` | 읽기 |
+
+제외: `config init` — Grafana 호스트/토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 넷의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙).
+
 ### CLI 바이너리 배포 (GitLab Package Registry)
 
 각 MCP 서비스를 쓰려면 대응하는 CLI 바이너리가 필요한데, 지금까지는 원본 CLI 저장소를 직접 체크아웃해 빌드해야 했다. 저장소가 아직 비공개라 Homebrew tap 같은 공개 배포 경로는 못 쓴다(2026-07-13 `github-cli`로 먼저 검토·적용, `docs/idea-` 문서 없이 대화로 결정 후 바로 채택 — 아래 대안 비교 참고). 같은 날 나머지 세 CLI(`gitlab-cli`/`dooray-cli`/`git-cli`)에도 동일 패턴을 확장했다.
@@ -443,11 +476,13 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `gitlab-mcp` | `gitlab-cli` | `frefins/go-gitlab-cli` | `GITLAB_CLI_VERSION` |
 | `dooray-mcp` | `dooray-cli` | `frefins/go-dooray-cli` | `DOORAY_CLI_VERSION` |
 
+`grafana-mcp`는 이 표에 없다 — `go-grafana-cli`에 publish CI(`.gitlab-ci.yml`)는 이미 있지만 아직 발행된 git tag가 없어 받아올 버전이 없다(2026-07-19). `grafana-mcp/build.sh`는 PATH 탐색 + `GRAFANA_MCP_CLI_BIN` 오버라이드만 지원한다. 태그가 생기면 이 표에 추가하고 `build.sh`에 동일한 다운로드 옵션을 넣는 후속 작업으로 넘긴다.
+
 ## 바이너리 경로 해석
 
 `pkg/climcp.ResolveBinary(name, envVar)`:
 
-1. `envVar`(예: `GITLAB_MCP_CLI_BIN`, `DOORAY_MCP_CLI_BIN`, `GIT_MCP_CLI_BIN`, `GITHUB_MCP_CLI_BIN`)가 설정되어 있으면 그 경로를 그대로 사용.
+1. `envVar`(예: `GITLAB_MCP_CLI_BIN`, `DOORAY_MCP_CLI_BIN`, `GIT_MCP_CLI_BIN`, `GITHUB_MCP_CLI_BIN`, `GRAFANA_MCP_CLI_BIN`)가 설정되어 있으면 그 경로를 그대로 사용.
 2. 아니면 `exec.LookPath(name)`으로 PATH에서 탐색.
 3. 둘 다 실패하면 서버 시작을 중단하고 "`gitlab-cli`가 설치되어 있지 않습니다. go-gitlab-cli를 먼저 빌드/설치하세요" 형태의 안내 에러로 종료.
 
@@ -463,12 +498,13 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
     "gitlab": { "command": "gitlab-mcp" },
     "dooray": { "command": "dooray-mcp" },
     "git": { "command": "git-mcp" },
-    "github": { "command": "github-mcp" }
+    "github": { "command": "github-mcp" },
+    "grafana": { "command": "grafana-mcp" }
   }
 }
 ```
 
-`gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp` 바이너리를 PATH에 설치하면 `command`에 이름만 쓰면 된다. PATH에 없으면 절대경로를 `command`에 지정한다.
+`gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`/`grafana-mcp` 바이너리를 PATH에 설치하면 `command`에 이름만 쓰면 된다. PATH에 없으면 절대경로를 `command`에 지정한다.
 
 ## 현재 구현 한계
 

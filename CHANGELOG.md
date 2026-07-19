@@ -4,6 +4,7 @@
 
 - dooray-mcp의 tool 개수 테스트(`wantCount=28`)가 실제 등록 개수(34)와 어긋나 있던 것을 수정 — `make test` 실패 원인
 - `github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp` 신설 — 웹훅을 받을 수 없는 환경을 위한 폴링 대안, `pkg/eventmcp` 재사용. 선행 작업으로 `go-integrations-sdk`에 폴링용 since 필터(`pkg/gitlab v0.9.0`, `pkg/github v0.6.0`) 추가
+- `grafana-mcp` 신설 — `grafana-cli`를 다른 4개 서비스와 동일 패턴(`pkg/climcp` 서브프로세스 어댑터)으로 감쌈. 내부 SDK가 조회 전용이라 노출 툴 10개가 전부 읽기이고 삭제 스텁이 없음
 - 위 3개 서비스에 단위 테스트 추가 — `internal/config`/`internal/poll`을 `httptest.Server` 기반으로 검증(조회·페이지네이션·커서 tie-break)
 
 ## 2026-07-16

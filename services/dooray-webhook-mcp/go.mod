@@ -5,7 +5,7 @@ go 1.25.0
 require (
 	github.com/modelcontextprotocol/go-sdk v1.6.1
 	github.com/syakuis/pkg/eventmcp v0.0.0
-	gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray v0.2.0
+	gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray v0.3.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -16,7 +16,7 @@ require (
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	go.etcd.io/bbolt v1.3.11 // indirect
 	golang.org/x/oauth2 v0.35.0 // indirect
-	golang.org/x/sys v0.41.0 // indirect
+	golang.org/x/sys v0.47.0 // indirect
 )
 
 replace github.com/syakuis/pkg/eventmcp => ../../pkg/eventmcp
