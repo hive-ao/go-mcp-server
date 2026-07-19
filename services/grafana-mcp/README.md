@@ -1,0 +1,46 @@
+# grafana-mcp
+
+`grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `grafana-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+
+`grafana-cli`의 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라, 이 서버가 노출하는 툴도 전부 읽기 전용이다 — 다른 4개 서비스(`gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`)와 달리 항상-거부 삭제 스텁(`internal/tools/delete.go`)이 없다.
+
+## 사전 준비
+
+`grafana-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
+
+- PATH에 설치 (기본으로 탐색하는 방식) — `go-grafana-cli` 소스를 체크아웃해 `./build.sh`로 직접 빌드
+- `GRAFANA_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
+
+`grafana-cli` 자체의 설정(`~/.grafana-cli/config.yaml` 또는 `GRAFANA_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
+
+`go-grafana-cli`에는 아직 발행된 git tag가 없어, `gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`의 `build.sh`처럼 GitLab Package Registry에서 CLI 바이너리를 자동 다운로드하는 옵션은 이 서비스에 없다 — 태그가 생기면 후속 작업으로 추가한다.
+
+## 빌드 및 설치
+
+```bash
+./build.sh
+```
+
+현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin/grafana-mcp`에 설치한다 (sudo 불필요). arm64/amd64 산출물은 `./dist/`에 남는다.
+
+## mcp.json 연결 (Claude Code, Codex 등)
+
+```json
+{
+  "mcpServers": {
+    "grafana": {
+      "command": "/absolute/path/to/grafana-mcp"
+    }
+  }
+}
+```
+
+PATH에 설치했다면 `"command": "grafana-mcp"`만으로 충분하다. 등록 절차·전역 등록·세션 재시작·동작 확인까지 전체 가이드는 [루트 `README.md`의 "mcp.json 등록 및 사용"](../../README.md#mcpjson-등록-및-사용)을 참고한다.
+
+## 노출 툴
+
+`dashboard_list`, `dashboard_view`, `folder_list`, `folder_view`, `datasource_list`, `datasource_view`, `loki_query_range`, `loki_query`, `loki_labels`, `loki_label_values`
+
+전부 읽기 전용이다. `config init`은 자격증명을 다루는 사람의 작업이라 노출하지 않는다.
+
+전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고한다. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.

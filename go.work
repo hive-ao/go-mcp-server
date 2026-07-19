@@ -12,5 +12,6 @@ use (
 	./services/gitlab-mcp
 	./services/gitlab-poll-mcp
 	./services/gitlab-webhook-mcp
+	./services/grafana-mcp
 	./services/mariadb-poll-mcp
 )
