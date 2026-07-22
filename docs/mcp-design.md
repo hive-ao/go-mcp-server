@@ -11,11 +11,11 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(41개 툴), `services/dooray-mcp`(34개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(46개 툴), `services/dooray-mcp`(34개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
 
-같은 날 `github-cli`(`/Volumes/Develop/workspace/devtools/go-github-cli`) → `services/github-mcp`(39개 툴)도 동일 패턴으로 추가했다(2026-07-13). `github-cli`는 gitlab-cli/dooray-cli와 동일하게 API 호출 1번 = 결과 1개 구조라 envelope 모양(단일 객체 `data`)도 동일하다 — git-mcp의 저장소별 배열 예외에 해당하지 않는다.
+같은 날 `github-cli`(`/Volumes/Develop/workspace/devtools/go-github-cli`) → `services/github-mcp`(43개 툴)도 동일 패턴으로 추가했다(2026-07-13). `github-cli`는 gitlab-cli/dooray-cli와 동일하게 API 호출 1번 = 결과 1개 구조라 envelope 모양(단일 객체 `data`)도 동일하다 — git-mcp의 저장소별 배열 예외에 해당하지 않는다.
 
 `grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`) → `services/grafana-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-07-19). envelope 모양은 다른 넷과 동일(단일 객체 `data`)하지만, `grafana-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라 노출 툴이 전부 읽기 전용이고 `internal/tools/delete.go`(항상-거부 삭제 스텁)가 없다는 점이 다른 넷과 다르다 — 자세한 내용은 아래 "grafana-mcp" 절 참고.
 
@@ -271,8 +271,13 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `mr_approve` | `mr approve` | 쓰기 (파괴적이지 않음) |
 | `pipeline_list` | `pipeline list` | 읽기 |
 | `pipeline_view` | `pipeline view` | 읽기 |
-| `pipeline_jobs` | `pipeline jobs` | 읽기 |
-| `pipeline_job` | `pipeline job` | 읽기 |
+| `pipeline_jobs` | `pipeline job list` | 읽기 (2026-07-22, CLI가 `pipeline jobs`에서 이동) |
+| `pipeline_job` | `pipeline job view` | 읽기 (2026-07-22, CLI가 `pipeline job <id>`에서 이동) |
+| `pipeline_retry` | `pipeline retry` | 쓰기 (되돌릴 수 있음 — `pipeline_cancel`, 2026-07-22 신설) |
+| `pipeline_cancel` | `pipeline cancel` | 쓰기 (되돌릴 수 있음 — `pipeline_retry`, 2026-07-22 신설) |
+| `pipeline_job_retry` | `pipeline job retry` | 쓰기 (되돌릴 수 있음 — `pipeline_job_cancel`, 2026-07-22 신설) |
+| `pipeline_job_cancel` | `pipeline job cancel` | 쓰기 (되돌릴 수 있음 — `pipeline_job_retry`, 2026-07-22 신설) |
+| `pipeline_job_trace` | `pipeline job trace` | 읽기 (job 실패 로그, 2026-07-22 신설) |
 | `comment_list` | `comment list` | 읽기 |
 | `comment_create` | `comment create` | 쓰기 (`--body` 필수화) |
 | `comment_update` | `comment update` | 쓰기 (`--body` 필수화) |
@@ -304,6 +309,8 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부하지만 MCP도 별도 등록) |
 
 제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. `issue`에는 CLI 자체에 delete 명령이 없어 대응 툴도 없다. `mr merge`(2026-07-13 CLI에 추가됨)도 이번엔 제외했다 — GitLab에 병합 취소 API가 없어 GitLab MR 상태 자체를 되돌릴 수 없고, `--agent` 모드가 CLI의 확인 프롬프트를 항상 생략하는 구조상 AI가 확인 없이 실행하게 되는 유일한 되돌리기-어려운 쓰기 명령이라 사용자와 별도로 논의했다(사용자 확인, 2026-07-13). 필요해지면 별도 작업으로 재검토한다. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
+
+**`pipeline_retry`/`pipeline_cancel`/`pipeline_job_retry`/`pipeline_job_cancel`을 `mr_merge` 수준의 별도 논의 없이 포함한 이유(2026-07-22)**: `mr_merge`가 제외된 근거는 "GitLab에 병합을 되돌리는 API가 없다"는 점이었다. 재시도/취소는 정반대다 — `RetryJob`으로 취소를, `CancelJob`으로 실행 중인 재시도를 서로 되돌릴 수 있어(`go-integrations-sdk/docs/design.md`의 "비자명한 설계 결정" 참고, 취소가 위험하지 않다는 판단이 SDK 세션에서 사용자 확인을 거쳐 확정됨) `mr_close`/`issue_close`(되돌릴 수 있는 쓰기, 바로 포함)와 같은 등급이다. 파이프라인 장애 대응 중 이 기능들이 없어 GitLab REST API를 curl로 직접 우회하고 있었다는 실사용 필요성도 확인됐다.
 
 ### dooray-mcp
 
@@ -426,11 +433,19 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `webhook_apply` | `webhook apply` | 쓰기 (실제 webhook 등록, URL 기준 중복 스킵) |
 | `file_get` | `file get` | 읽기 |
 | `workflow_list` | `workflow list` | 읽기 |
-| `run_list`/`view`/`jobs`/`job` | `run list`/`view`/`jobs`/`job` | 읽기 |
+| `run_list`/`view` | `run list`/`view` | 읽기 |
+| `run_jobs` | `run job list` | 읽기 (2026-07-22, CLI가 `run jobs`에서 이동) |
+| `run_job` | `run job view` | 읽기 (2026-07-22, CLI가 `run job <id>`에서 이동) |
+| `run_rerun` | `run rerun` | 쓰기 (되돌릴 수 있음 — `run_cancel`, 2026-07-22 신설) |
+| `run_cancel` | `run cancel` | 쓰기 (되돌릴 수 있음 — `run_rerun`, 2026-07-22 신설) |
+| `run_job_rerun` | `run job rerun` | 쓰기 (되돌릴 수 있음, 2026-07-22 신설) |
+| `run_job_log` | `run job log` | 읽기 (job 실패 로그, 2026-07-22 신설. CLI가 URL을 직접 GET해 내용을 반환) |
 | `repo_delete` | `repo delete` | **항상 거부** (CLI 자체도 이미 거부) |
 | `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부) |
 
 제외: `pr_delete`/`issue_delete`/`issue_comment_delete`/`pr_comment_delete` — CLI 자체에 명령이 없다(GitHub API에 애초에 이슈/PR 삭제 엔드포인트가 없거나 SDK가 감싸지 않음). `pr review resolve`에 대응하는 것도 없다 — GitHub가 GraphQL로만 지원해 `go-github-cli`가 아직 감싸지 않았다(`go-github-cli/docs/design.md` "현재 구현 한계" 참고).
+
+**`run_rerun`/`run_cancel`/`run_job_rerun`을 별도 논의 없이 포함한 이유(2026-07-22)**: `gitlab-mcp`의 `pipeline_retry`/`pipeline_cancel`(위 참고)과 동일한 근거 — 재시도로 취소를, 취소로 실행 중이던 재시도를 서로 되돌릴 수 있어 `pr_merge`(되돌릴 수 없어 별도 논의)와 다른 등급이다. `run_job_log`는 SDK(`pkg/github`)가 presigned URL만 반환하는 것과 달리 CLI가 그 URL을 직접 GET해 로그 내용을 반환하므로, `pipeline_job_trace`와 동일하게 순수 읽기 툴로 분류한다.
 
 ### grafana-mcp
 

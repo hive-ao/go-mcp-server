@@ -37,7 +37,7 @@ PATH에 설치했다면 `"command": "github-mcp"`만으로 충분하다. 등록 
 
 ## 노출 툴
 
-`repo_list`, `repo_view`, `repo_create`, `repo_update`, `issue_list`, `issue_view`, `issue_create`, `issue_update`, `issue_close`, `issue_reopen`, `issue_comment_list`, `issue_comment_create`, `issue_comment_update`, `pr_list`, `pr_view`, `pr_diff`, `pr_create`, `pr_update`, `pr_close`, `pr_reopen`, `pr_merge`, `pr_comment_list`, `pr_comment_create`, `pr_comment_update`, `pr_review_list`, `pr_review_create`, `label_list`, `label_view`, `label_create`, `label_update`, `webhook_apply`, `file_get`, `workflow_list`, `run_list`, `run_view`, `run_jobs`, `run_job`
+`repo_list`, `repo_view`, `repo_create`, `repo_update`, `issue_list`, `issue_view`, `issue_create`, `issue_update`, `issue_close`, `issue_reopen`, `issue_comment_list`, `issue_comment_create`, `issue_comment_update`, `pr_list`, `pr_view`, `pr_diff`, `pr_create`, `pr_update`, `pr_close`, `pr_reopen`, `pr_merge`, `pr_comment_list`, `pr_comment_create`, `pr_comment_update`, `pr_review_list`, `pr_review_create`, `label_list`, `label_view`, `label_create`, `label_update`, `webhook_apply`, `file_get`, `workflow_list`, `run_list`, `run_view`, `run_jobs`, `run_job`, `run_rerun`, `run_cancel`, `run_job_rerun`, `run_job_log`
 
 `pr_merge`(되돌릴 수 없는 병합), `repo_create`/`repo_update`(webhook·브랜치 보호 재적용 부수효과), `webhook_apply`(실제 webhook 등록)는 gitlab-mcp의 `mr_merge`/`project_create`/`update` 제외 판단과 달리 사용자 확인을 거쳐 포함했다(2026-07-13, `docs/mcp-design.md` 참고). `pr_merge`는 확인 프롬프트를 항상 `--yes`로 건너뛴다.
 

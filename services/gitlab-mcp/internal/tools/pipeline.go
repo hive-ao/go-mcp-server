@@ -67,7 +67,7 @@ func registerPipeline(s *mcp.Server, bin string) {
 		Name:        "pipeline_jobs",
 		Description: "List the jobs of a GitLab pipeline",
 	}, bin, func(in PipelineViewInput) []string {
-		args := []string{"pipeline", "jobs", strconv.Itoa(in.ID)}
+		args := []string{"pipeline", "job", "list", strconv.Itoa(in.ID)}
 		args = appendStr(args, "--project", in.Project)
 		args = appendInt(args, "--page", in.Page)
 		args = appendInt(args, "--per-page", in.PerPage)
@@ -78,7 +78,47 @@ func registerPipeline(s *mcp.Server, bin string) {
 		Name:        "pipeline_job",
 		Description: "Show a GitLab CI job's details",
 	}, bin, func(in PipelineJobInput) []string {
-		args := []string{"pipeline", "job", strconv.Itoa(in.JobID)}
+		args := []string{"pipeline", "job", "view", strconv.Itoa(in.JobID)}
+		return appendStr(args, "--project", in.Project)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "pipeline_retry",
+		Description: "Retry every failed or canceled job of a GitLab pipeline",
+	}, bin, func(in PipelineViewInput) []string {
+		args := []string{"pipeline", "retry", strconv.Itoa(in.ID)}
+		return appendStr(args, "--project", in.Project)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "pipeline_cancel",
+		Description: "Cancel every running job of a GitLab pipeline",
+	}, bin, func(in PipelineViewInput) []string {
+		args := []string{"pipeline", "cancel", strconv.Itoa(in.ID)}
+		return appendStr(args, "--project", in.Project)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "pipeline_job_retry",
+		Description: "Retry a single GitLab CI job",
+	}, bin, func(in PipelineJobInput) []string {
+		args := []string{"pipeline", "job", "retry", strconv.Itoa(in.JobID)}
+		return appendStr(args, "--project", in.Project)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "pipeline_job_cancel",
+		Description: "Cancel a single running GitLab CI job",
+	}, bin, func(in PipelineJobInput) []string {
+		args := []string{"pipeline", "job", "cancel", strconv.Itoa(in.JobID)}
+		return appendStr(args, "--project", in.Project)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "pipeline_job_trace",
+		Description: "Fetch the log (trace) of a GitLab CI job — use to diagnose why it failed",
+	}, bin, func(in PipelineJobInput) []string {
+		args := []string{"pipeline", "job", "trace", strconv.Itoa(in.JobID)}
 		return appendStr(args, "--project", in.Project)
 	})
 }

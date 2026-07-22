@@ -19,38 +19,39 @@
 
 ### services/gitlab-mcp/internal/tools/pipeline.go
 
-- [ ] `pipeline_jobs` 핸들러: `["pipeline", "jobs", id]` → `["pipeline", "job", "list", id]`
-- [ ] `pipeline_job` 핸들러: `["pipeline", "job", jobID]` → `["pipeline", "job", "view", jobID]`
-- [ ] `pipeline_retry`(신규) — `PipelineViewInput` 재사용(ID만 필요), `["pipeline", "retry", id]`
-- [ ] `pipeline_cancel`(신규) — `["pipeline", "cancel", id]`
-- [ ] `pipeline_job_retry`(신규) — `PipelineJobInput` 재사용, `["pipeline", "job", "retry", jobID]`
-- [ ] `pipeline_job_cancel`(신규) — `["pipeline", "job", "cancel", jobID]`
-- [ ] `pipeline_job_trace`(신규) — `["pipeline", "job", "trace", jobID]`
+- [x] `pipeline_jobs` 핸들러: `["pipeline", "jobs", id]` → `["pipeline", "job", "list", id]`
+- [x] `pipeline_job` 핸들러: `["pipeline", "job", jobID]` → `["pipeline", "job", "view", jobID]`
+- [x] `pipeline_retry`(신규) — `PipelineViewInput` 재사용(ID만 필요), `["pipeline", "retry", id]`
+- [x] `pipeline_cancel`(신규) — `["pipeline", "cancel", id]`
+- [x] `pipeline_job_retry`(신규) — `PipelineJobInput` 재사용, `["pipeline", "job", "retry", jobID]`
+- [x] `pipeline_job_cancel`(신규) — `["pipeline", "job", "cancel", jobID]`
+- [x] `pipeline_job_trace`(신규) — `["pipeline", "job", "trace", jobID]`
 
 ### services/github-mcp/internal/tools/run.go
 
-- [ ] `run_jobs` 핸들러: `["run", "jobs", id]` → `["run", "job", "list", id]`
-- [ ] `run_job` 핸들러: `["run", "job", jobID]` → `["run", "job", "view", jobID]`
-- [ ] `run_rerun`(신규) — `RunViewInput` 재사용, `["run", "rerun", id]`
-- [ ] `run_cancel`(신규) — `["run", "cancel", id]`
-- [ ] `run_job_rerun`(신규) — `RunJobInput` 재사용, `["run", "job", "rerun", jobID]`
-- [ ] `run_job_log`(신규) — `["run", "job", "log", jobID]`
+- [x] `run_jobs` 핸들러: `["run", "jobs", id]` → `["run", "job", "list", id]`
+- [x] `run_job` 핸들러: `["run", "job", jobID]` → `["run", "job", "view", jobID]`
+- [x] `run_rerun`(신규) — `RunViewInput` 재사용, `["run", "rerun", id]`
+- [x] `run_cancel`(신규) — `["run", "cancel", id]`
+- [x] `run_job_rerun`(신규) — `RunJobInput` 재사용, `["run", "job", "rerun", jobID]`
+- [x] `run_job_log`(신규) — `["run", "job", "log", jobID]`
 
 ### 테스트
 
-- [ ] `services/gitlab-mcp/internal/tools/register_test.go`의 `wantCount`(41 → 46)
-- [ ] `services/github-mcp/internal/tools/register_test.go`의 `wantCount`(39 → 43)
+- [x] `services/gitlab-mcp/internal/tools/register_test.go`의 `wantCount`(41 → 46)
+- [x] `services/github-mcp/internal/tools/register_test.go`의 `wantCount`(39 → 43)
 
 ### 문서
 
-- [ ] `docs/mcp-design.md` — gitlab-mcp/github-mcp 화이트리스트 표 갱신(`pipeline_jobs`/`pipeline_job`/`run_jobs`/`run_job`의 "CLI 명령" 열을 새 서브커맨드로 수정, 신규 9개 툴 행 추가), 위험도 판단 근거 기술
+- [x] `docs/mcp-design.md` — gitlab-mcp/github-mcp 화이트리스트 표 갱신(`pipeline_jobs`/`pipeline_job`/`run_jobs`/`run_job`의 "CLI 명령" 열을 새 서브커맨드로 수정, 신규 9개 툴 행 추가), 위험도 판단 근거 기술
 
 ### 로컬 바이너리 반영
 
-- [ ] `./services/gitlab-mcp/build.sh` 재실행
-- [ ] `./services/github-mcp/build.sh` 재실행
+- [x] `./services/gitlab-mcp/build.sh` 재실행
+- [x] `./services/github-mcp/build.sh` 재실행
 
 ## 완료 기준
 
-- `go build ./...`/`go vet ./...`/`go test ./...`(두 서비스 모듈)
-- MCP 클라이언트(Claude Code)로 새 세션 시작 후 `pipeline_job_trace`/`run_job_log` 등 실제 호출 확인(세션 재시작 필요 — README "4. 세션 재시작 필요" 참고)
+- [x] `go build ./...`/`go vet ./...`/`go test ./...`(두 서비스 모듈) — 클린
+- [x] `~/.local/bin/gitlab-cli`/`~/.local/bin/github-cli`/`~/.local/bin/gitlab-mcp`/`~/.local/bin/github-mcp` 재설치 완료, `gitlab-cli pipeline job trace --agent --json`로 설치된 바이너리 직접 호출 확인
+- [ ] MCP 클라이언트(Claude Code)로 새 세션 시작 후 `pipeline_job_trace`/`run_job_log` 등 실제 호출 확인 — 현재 세션은 이미 로드된 이전 MCP 프로세스를 쓰고 있어(README "4. 세션 재시작 필요" 참고), 다음 세션 시작 시 사용자가 확인
