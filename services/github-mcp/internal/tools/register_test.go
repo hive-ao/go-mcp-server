@@ -56,7 +56,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 39 // repo(5) + issue(9) + pr(13) + label(5) + webhook(1) + file(1) + workflow(1) + run(4)
+		const wantCount = 43 // repo(5) + issue(9) + pr(13) + label(5) + webhook(1) + file(1) + workflow(1) + run(8)
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}

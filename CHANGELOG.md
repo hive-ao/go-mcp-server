@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2026-07-22
+
+- gitlab-mcp/github-mcp에 파이프라인/워크플로우 job 재시도·취소·로그 툴 신설(`pipeline_retry`/`pipeline_cancel`/`pipeline_job_retry`/`pipeline_job_cancel`/`pipeline_job_trace`, `run_rerun`/`run_cancel`/`run_job_rerun`/`run_job_log`) — SDK(`pkg/gitlab v0.10.0`, `pkg/github v0.7.0`) → CLI(`gitlab-cli v0.2.0`, `github-cli v0.2.0`) 순서로 채워진 기능을 마지막 단계로 노출
+- CLI의 파괴적 재구성(`pipeline job`/`run job` 서브그룹화)으로 깨졌던 기존 `pipeline_jobs`/`pipeline_job`/`run_jobs`/`run_job` 4개 툴의 CLI 호출 인자를 새 서브커맨드로 수정 (리그레션 수정)
+
 ## 2026-07-19
 
 - dooray-mcp의 tool 개수 테스트(`wantCount=28`)가 실제 등록 개수(34)와 어긋나 있던 것을 수정 — `make test` 실패 원인
