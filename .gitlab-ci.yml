@@ -20,4 +20,4 @@ build:
     - git config --global url."https://${SDK_DEPLOY_TOKEN_USERNAME}:${SDK_DEPLOY_TOKEN}@gitlab.frefins.link/".insteadOf "https://gitlab.frefins.link/"
   script:
     - go version
-    - for m in pkg/climcp pkg/eventmcp services/gitlab-mcp services/dooray-mcp services/git-mcp services/github-mcp services/grafana-mcp services/mariadb-poll-mcp services/gitlab-webhook-mcp services/dooray-webhook-mcp services/github-poll-mcp services/gitlab-poll-mcp services/dooray-poll-mcp; do (cd "$m" && go vet ./... && go test ./... && go build ./...) || exit 1; done
+    - for m in pkg/climcp pkg/eventmcp services/gitlab-mcp services/dooray-mcp services/git-mcp services/github-mcp services/grafana-mcp services/gitlab-webhook-mcp services/dooray-webhook-mcp services/github-poll-mcp services/gitlab-poll-mcp services/dooray-poll-mcp; do (cd "$m" && go vet ./... && go test ./... && go build ./...) || exit 1; done

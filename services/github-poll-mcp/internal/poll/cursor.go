@@ -18,7 +18,7 @@ const cursorSep = "|"
 // encodeCursor packs a (last-seen time, last-seen numeric ID) pair into the
 // opaque string store.Cursor.Value carries between poll ticks. The numeric
 // ID (issue/PR number or workflow run ID) tie-breaks items sharing the same
-// timestamp, mirroring mariadb-poll-mcp's (timestamp, pk) composite cursor.
+// timestamp.
 func encodeCursor(ts time.Time, id int64) string {
 	return ts.UTC().Format(time.RFC3339Nano) + cursorSep + strconv.FormatInt(id, 10)
 }

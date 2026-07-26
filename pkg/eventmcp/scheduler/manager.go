@@ -46,8 +46,7 @@ type runningTarget struct {
 // demand — e.g. after re-reading a config file. This is what lets a
 // service support multiple poll targets (potentially against different
 // hosts) that can be added, removed, or changed without a process restart,
-// without Manager knowing anything about what a "target" represents
-// (MariaDB, or anything else a future PollFunc might poll).
+// without Manager knowing anything about what a "target" represents.
 type Manager struct {
 	parentCtx context.Context
 	st        store.Store

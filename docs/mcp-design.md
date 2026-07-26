@@ -11,7 +11,7 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(46개 툴), `services/dooray-mcp`(34개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(46개 툴), `services/dooray-mcp`(40개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
 
@@ -78,15 +78,16 @@ go-mcp-server/
 │       ├── go.mod
 │       ├── cmd/main.go
 │       └── internal/tools/
-│           ├── post.go                    post_list/get/create/update/done/workflow
+│           ├── post.go                    post_list/get/children/create/update/done/workflow
 │           ├── post_comment.go            post_comment_list/create
 │           ├── wiki.go                    wiki_list/get/create/update
 │           ├── wiki_comment.go            wiki_comment_list/create
 │           ├── messenger.go               messenger_send/dm/channel_list/channel_members
 │           ├── project.go                 project_list/get
-│           ├── member.go                  member_me
+│           ├── member.go                  member_me/project_list
 │           ├── tag.go                     tag_list/get/create/group_update, post_tag_set
 │           ├── workflow.go                workflow_list
+│           ├── milestone.go               milestone_list/get/create/update
 │           └── delete.go                  post/post_comment/wiki/wiki_comment/tag _delete (항상 거부)
 │
 │   └── git-mcp/
@@ -320,6 +321,7 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `project_get` | `project get` | 읽기 |
 | `post_list` | `post list` | 읽기 |
 | `post_get` | `post get` | 읽기 |
+| `post_children` | `post children` | 읽기 (직접 하위 업무만 조회) |
 | `post_create` | `post create` | 쓰기 (임시 마크다운 파일 사용) |
 | `post_update` | `post update` | 쓰기 (임시 마크다운 파일 사용) |
 | `post_done` | `post done` | 쓰기 |
@@ -339,12 +341,17 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `messenger_channel_list` | `messenger channel list` | 읽기 |
 | `messenger_channel_members` | `messenger channel members` | 읽기 |
 | `member_me` | `member me` | 읽기 (일반 토큰, Admin API 불필요) |
+| `member_project_list` | `member project-list` | 읽기 (담당자·참조자 ID 탐색) |
 | `tag_list` | `tag list` | 읽기 (태그/그룹 ID 조회 경로 — `post_tag_set`/`tag_get`/`tag_group_update`가 필요로 함) |
 | `tag_get` | `tag get` | 읽기 |
 | `tag_create` | `tag create` | 쓰기 |
 | `tag_group_update` | `tag group update` | 쓰기 (태그 그룹의 mandatory/selectOne만 변경 가능 — 이름/색상은 API 자체에 수정 기능 없음) |
 | `post_tag_set` | `post tag set` | 쓰기 (지정한 태그 목록으로 전체 교체 — API가 부분 추가/제거를 지원하지 않음) |
 | `workflow_list` | `workflow list` | 읽기 (워크플로 ID 조회 경로 — `post_workflow`가 필요로 함) |
+| `milestone_list` | `milestone list` | 읽기 (단계 ID 탐색) |
+| `milestone_get` | `milestone get` | 읽기 |
+| `milestone_create` | `milestone create` | 쓰기 |
+| `milestone_update` | `milestone update` | 쓰기 |
 | `post_delete` | `post delete` | **항상 거부** (`post_done` 사용 권장) |
 | `post_comment_delete` | `post comment delete` | **항상 거부** |
 | `wiki_delete` | `wiki delete` | **항상 거부** |
@@ -358,6 +365,12 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 제외: `member list`/`member get`·`organization list`(Admin API 필요), `cache clear`, `project create`, `project update`/`tag update`(CLI가 항상 거부, 삭제류가 아니므로 굳이 노출하지 않음) — 관리자 권한 또는 API 미지원 스텁. `messenger`·`project_list`/`get`·`*_comment_get`·`member_me`는 애초 화이트리스트 확정 시 범위 밖이었다가 이후 사용자 지적으로 추가했다. 삭제류(`post_delete` 등)는 제외가 아니라 항상-거부 툴로 등록한다.
 
 **`workflow_list`를 추가함(2026-07-16)**: `post_workflow`는 처음부터 있었지만 그 `workflow_id`를 조회할 방법이 SDK/CLI/MCP 어디에도 없었다 — 태그 공백과 증상은 같지만(`post_get`/`post_list`가 이름만 보여주고 ID를 조회할 방법이 없었음) 원인은 다르다. 태그는 SDK/CLI에 이미 구현이 있었던 반면, 워크플로는 SDK 자체에 조회 함수가 없어 `go-integrations-sdk`(`pkg/dooray/workflow.go`, `ListWorkflows`, `v0.3.0`) → `go-dooray-cli`(`workflow list`, `v0.2.0`) → 이 저장소 순서로 3개 저장소를 모두 고쳐야 했다. `post_workflow`/`post_get`/`post_list`의 `Description`에도 `workflow_list`를 먼저 호출하라는 안내를 추가했다.
+
+**업무 기능을 확장함(2026-07-26)**: 담당자·참조자 지정, 일정
+메타데이터, 공식 목록 필터 전체, 단계 관리와 상·하위 조회를 SDK → CLI
+→ MCP 순서로 추가했다. `member_project_list`와 `milestone_list`가 쓰기
+tool에 필요한 ID 탐색 경로다. 첨부파일 목록·다운로드, 업무 템플릿,
+프로젝트 간 이동, 상위·하위 관계 설정·변경은 의도적으로 노출하지 않았다.
 
 ### git-mcp
 

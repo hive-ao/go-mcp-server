@@ -37,7 +37,7 @@ func TestRunAppendsEventsAndAdvancesCursor(t *testing.T) {
 		if call > 1 {
 			return nil, cursor, nil
 		}
-		return []store.Event{{Source: "mariadb", Type: "row_updated"}}, store.Cursor{Value: "1"}, nil
+		return []store.Event{{Source: "source-a", Type: "resource_updated"}}, store.Cursor{Value: "1"}, nil
 	}
 
 	ch, unsub := n.Subscribe()
@@ -45,7 +45,7 @@ func TestRunAppendsEventsAndAdvancesCursor(t *testing.T) {
 
 	done := make(chan error, 1)
 	go func() {
-		done <- Run(ctx, 10*time.Millisecond, "mariadb", "orders", poll, st, n, log.New(io.Discard, "", 0))
+		done <- Run(ctx, 10*time.Millisecond, "source-a", "resource-a", poll, st, n, log.New(io.Discard, "", 0))
 	}()
 
 	select {
@@ -62,7 +62,7 @@ func TestRunAppendsEventsAndAdvancesCursor(t *testing.T) {
 		t.Fatalf("len(events) = %d, want 1", len(events))
 	}
 
-	cursor, found, err := st.GetCursor(context.Background(), "mariadb", "orders")
+	cursor, found, err := st.GetCursor(context.Background(), "source-a", "resource-a")
 	if err != nil {
 		t.Fatalf("GetCursor() error = %v", err)
 	}
@@ -90,14 +90,14 @@ func TestRunSkipsCursorAndBroadcastWhenNoEvents(t *testing.T) {
 
 	done := make(chan error, 1)
 	go func() {
-		done <- Run(ctx, 5*time.Millisecond, "mariadb", "orders", poll, st, n, log.New(io.Discard, "", 0))
+		done <- Run(ctx, 5*time.Millisecond, "source-a", "resource-a", poll, st, n, log.New(io.Discard, "", 0))
 	}()
 
 	time.Sleep(30 * time.Millisecond)
 	cancel()
 	<-done
 
-	if _, found, err := st.GetCursor(context.Background(), "mariadb", "orders"); err != nil {
+	if _, found, err := st.GetCursor(context.Background(), "source-a", "resource-a"); err != nil {
 		t.Fatalf("GetCursor() error = %v", err)
 	} else if found {
 		t.Error("cursor should not be set when poll never returns events")

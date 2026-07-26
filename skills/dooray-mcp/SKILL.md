@@ -1,0 +1,67 @@
+---
+name: dooray-mcp
+description: Use when the user needs to work with Dooray projects, posts, workflows, tags, wiki pages, comments, members, or messenger through the dooray MCP server. Use for creating and updating tasks or wiki pages, changing workflow state, managing tags, and sending requested messages. Delete-shaped tools always refuse execution.
+---
+
+# dooray-mcp
+
+Dooray 프로젝트·업무·워크플로·태그·위키·댓글·메신저를 MCP tools로
+다룬다.
+
+## 사전 확인
+
+`dooray` MCP 서버가 연결되어 있는지 확인한다. 인증이나 연결 오류가 나면
+내부 CLI를 직접 호출하지 말고 서버 운영자에게 `dooray-cli` 설정을
+확인하도록 안내한다.
+
+## tool 선택
+
+- 프로젝트·업무 조회: `project_list`, `project_get`, `post_list`,
+  `post_get`, `post_children`
+- 업무 작성·상태 변경: `post_create`, `post_update`, `post_done`,
+  `post_workflow`, `post_comment_*`
+- 담당자·단계 탐색: `member_project_list`, `milestone_list`,
+  `milestone_get`
+- 단계 관리: `milestone_create`, `milestone_update`
+- 태그·워크플로: `tag_list`, `tag_get`, `tag_create`,
+  `tag_group_update`, `post_tag_set`, `workflow_list`
+- 위키: `wiki_list`, `wiki_get`, `wiki_create`, `wiki_update`,
+  `wiki_comment_*`
+- 메신저·사용자: `messenger_send`, `messenger_dm`,
+  `messenger_channel_list`, `messenger_channel_members`, `member_me`
+
+## 대표 워크플로우
+
+### 업무 등록과 상태 변경
+
+1. `project_get`으로 대상 프로젝트를 확인한다.
+2. 담당자가 필요하면 `member_project_list`, 단계가 필요하면
+   `milestone_list`로 ID를 조회한다.
+3. `post_create`로 제목·본문과 담당자·참조자·단계·만기일 등을 등록한다.
+4. 상태 변경이 필요하면 `workflow_list`로 workflow ID를 조회한다.
+5. `post_workflow`에 조회한 ID를 전달한다.
+6. 필요한 후속 설명은 `post_comment_create`로 남긴다.
+
+### 상위·하위 업무 조회
+
+1. `post_get`으로 현재 업무와 상위 업무 정보를 확인한다.
+2. `post_children`으로 직접 하위 업무를 조회한다.
+3. 이 서버는 상위·하위 관계 설정이나 프로젝트 간 이동을 노출하지 않는다.
+
+### 업무 태그 변경
+
+1. `post_get`으로 현재 업무와 태그를 확인한다.
+2. `tag_list`로 사용할 태그 ID를 찾는다.
+3. `post_tag_set`은 기존 태그 전체를 교체하므로 유지할 기존 태그와 새
+   태그를 모두 전달한다.
+
+## 안전 경계
+
+- 삭제형 tool은 항상 거부된다. 다른 경로로 우회하지 않는다.
+- `messenger_send`와 `messenger_dm`은 실제 메시지를 발송하므로 사용자가
+  대상과 내용을 요청한 경우에만 호출한다.
+- `post_tag_set`과 workflow 변경 전에는 현재 상태를 먼저 조회한다.
+- `post_update`의 assignees, cc_members, tags는 전달하면 전체 목록을
+  교체한다. 기존 값을 유지하려면 `post_get` 결과와 합쳐 전달한다.
+- 첨부파일 목록·다운로드, 업무 템플릿, 프로젝트 간 업무 이동,
+  상위·하위 관계 변경은 지원 범위가 아니다.

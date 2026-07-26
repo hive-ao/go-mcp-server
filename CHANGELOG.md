@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-07-26
+
+- dooray-mcp 업무 도구 확장 — 담당자·참조자·만기일·우선순위·태그·단계 지정, 전체 목록 필터, 프로젝트 멤버/단계 탐색, 하위 업무 조회를 SDK → CLI 이후 MCP에 노출. 첨부파일·템플릿·프로젝트 이동·상하위 관계 변경은 제외
+- CLI 어댑터형 MCP 서버 5종에 Agent Skill 추가 — tool 선택, 대표 워크플로우, 안전 경계를 MCP 호출 관점으로 문서화
+- `mariadb-poll-mcp` 서비스 제거 — 워크스페이스·빌드·로컬 실행·CI와 현행 설계에서 함께 제외
+
 ## 2026-07-22
 
 - gitlab-mcp/github-mcp에 파이프라인/워크플로우 job 재시도·취소·로그 툴 신설(`pipeline_retry`/`pipeline_cancel`/`pipeline_job_retry`/`pipeline_job_cancel`/`pipeline_job_trace`, `run_rerun`/`run_cancel`/`run_job_rerun`/`run_job_log`) — SDK(`pkg/gitlab v0.10.0`, `pkg/github v0.7.0`) → CLI(`gitlab-cli v0.2.0`, `github-cli v0.2.0`) 순서로 채워진 기능을 마지막 단계로 노출

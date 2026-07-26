@@ -14,4 +14,10 @@ func registerMember(s *mcp.Server, bin string) {
 	}, bin, func(in struct{}) []string {
 		return []string{"member", "me"}
 	})
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "member_project_list",
+		Description: "List project members and their organization member IDs for task assignee/reference selection",
+	}, bin, func(in WorkflowListInput) []string {
+		return []string{"member", "project-list", "--project", in.Project}
+	})
 }

@@ -17,8 +17,7 @@ const cursorSep = "|"
 
 // encodeCursor packs a (last-seen time, last-seen IID) pair into the opaque
 // string store.Cursor.Value carries between poll ticks. IID tie-breaks
-// items sharing the same timestamp, mirroring mariadb-poll-mcp's
-// (timestamp, pk) composite cursor.
+// items sharing the same timestamp.
 func encodeCursor(ts time.Time, iid int) string {
 	return ts.UTC().Format(time.RFC3339Nano) + cursorSep + strconv.Itoa(iid)
 }

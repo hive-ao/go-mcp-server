@@ -25,9 +25,9 @@ const clientTimeoutSeconds = 30
 
 // Build converts cfgTargets into scheduler.Target values, one
 // *github.Client per target (built fresh each call — go-github's client
-// wraps only an *http.Client, so there's no connection state worth
-// preserving across Reconcile calls the way mariadb-poll-mcp preserves
-// *sql.DB). cfgTargets must already have passed config.Config.Validate.
+// wraps only an *http.Client, so there is no connection state worth
+// preserving across Reconcile calls). cfgTargets must already have passed
+// config.Config.Validate.
 func Build(cfgTargets []config.Target) ([]scheduler.Target, error) {
 	result := make([]scheduler.Target, 0, len(cfgTargets))
 	for _, ct := range cfgTargets {
