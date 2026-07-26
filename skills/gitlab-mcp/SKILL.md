@@ -1,6 +1,6 @@
 ---
 name: gitlab-mcp
-description: Use when the user needs to manage self-hosted GitLab projects, groups, merge requests, issues, labels, pipelines, files, or code review discussions through the gitlab MCP server. Use for reviewing an MR, investigating a failed pipeline, creating or updating issues, and posting comments. Merge is not exposed and deletion tools always refuse execution.
+description: Use when the user needs to manage self-hosted GitLab projects, groups, merge requests, issues, labels, pipelines, milestones, releases, commits, files, or code review discussions through the gitlab MCP server. Use for reviewing an MR with reviewers assigned, searching issues/MRs/commits, tracking time on an issue, reporting a commit status from CI, browsing a repo's file tree, creating a release, investigating a failed pipeline, creating or updating issues, and posting comments. Merge is not exposed and deletion tools always refuse execution; release_create auto-creates the tag as a side effect if it doesn't already exist.
 ---
 
 # gitlab-mcp
@@ -19,14 +19,27 @@ tool 호출을 반복하지 말고 서버 운영자에게 `gitlab-cli` 설치와
 
 - MR 조회·리뷰: `mr_list`, `mr_view`, `mr_diff`, `file_get`,
   `discussion_list`, `discussion_create`, `discussion_resolve`
-- MR 상태·댓글: `mr_create`, `mr_update`, `mr_close`, `mr_reopen`,
-  `mr_approve`, `comment_*`
+- MR 상태·댓글: `mr_create`(담당자·리뷰어 다중 지정 가능), `mr_update`,
+  `mr_close`, `mr_reopen`, `mr_approve`, `comment_*`
 - 파이프라인 조사·복구: `pipeline_list`, `pipeline_view`,
   `pipeline_jobs`, `pipeline_job`, `pipeline_job_trace`, `pipeline_retry`,
   `pipeline_job_retry`
 - 파이프라인 중단: `pipeline_cancel`, `pipeline_job_cancel`
 - 이슈·라벨: `issue_*`, `issue_comment_*`, `label_*`
 - 프로젝트·그룹 조회: `project_list`, `project_view`, `group_list`
+- 시간 추적: `mr_time_*`, `issue_time_*` (get/estimate/reset-estimate/
+  spend/reset-spend)
+- 변경 이력(read-only): `mr_events`, `issue_events` (`type`: label/
+  state/milestone)
+- 마일스톤: `milestone_list`, `milestone_view`, `milestone_create`,
+  `milestone_update` (닫기는 `state=close`, delete 없음)
+- 검색: `search_issues`, `search_mrs`, `search_commits`(프로젝트/그룹
+  범위 필수), `search_projects`
+- 커밋: `commit_list`, `commit_view`, `commit_compare`,
+  `commit_comment_*`, `commit_status_*`(외부 CI 연동용)
+- 릴리스: `release_list`, `release_view`, `release_create`(tag 없으면
+  자동 생성 주의), `release_update`
+- 저장소 탐색: `file_get`, `file_tree`
 
 ## 대표 워크플로우
 
@@ -52,3 +65,6 @@ tool 호출을 반복하지 말고 서버 운영자에게 `gitlab-cli` 설치와
   `discussion_delete`, `label_delete`는 항상 거부된다.
 - cancel은 실행 중 작업을 중단하므로 사용자의 요청이나 명확한 복구
   절차가 있을 때만 호출한다.
+- `release_create`는 지정한 tag가 저장소에 없으면 `ref` 기준으로 **태그를
+  자동 생성**하는 부작용이 있다. 의도한 태그인지 불확실하면 먼저
+  `commit_view`/`commit_list` 등으로 확인하거나 사용자에게 물어본다.
