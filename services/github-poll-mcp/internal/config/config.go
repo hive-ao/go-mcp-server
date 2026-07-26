@@ -3,7 +3,7 @@
 
 // Package config loads github-poll-mcp's config.yaml, including its list of
 // poll targets. It is read once at startup and re-read whenever cmd/main.go
-// detects the file has changed (mirrors mariadb-poll-mcp's hot reload) —
+// detects the file has changed —
 // there is no MCP tool that can add, remove, or edit a target, since that
 // would mean handing a GitHub token to whatever MCP client is connected
 // (see docs/event-mcp-design.md).
@@ -57,7 +57,7 @@ func (t Target) EventTypeOrDefault() string {
 // scheduler.Target.Fingerprint. It intentionally does not include the
 // token's live value (only the env var name) — a token rotation without any
 // other config.yaml change won't restart the target until the next process
-// restart, which mirrors mariadb-poll-mcp's DSN-in-fingerprint behavior.
+// restart.
 func (t Target) Fingerprint() string {
 	interval, _ := t.Interval() // already validated by Config.Validate before this is called
 	return t.Owner + "\x00" + t.Repo + "\x00" + t.Resource + "\x00" +

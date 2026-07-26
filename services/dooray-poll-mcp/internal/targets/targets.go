@@ -22,9 +22,8 @@ import (
 
 // Build converts cfgTargets into scheduler.Target values, one
 // *sdkdooray.Client per target (built fresh each call — it wraps only an
-// *http.Client, so there's no connection state worth preserving across
-// Reconcile calls the way mariadb-poll-mcp preserves *sql.DB). cfgTargets
-// must already have passed config.Config.Validate.
+// *http.Client, so there is no connection state worth preserving across
+// Reconcile calls). cfgTargets must already have passed config.Config.Validate.
 func Build(cfgTargets []config.Target) ([]scheduler.Target, error) {
 	result := make([]scheduler.Target, 0, len(cfgTargets))
 	for _, ct := range cfgTargets {

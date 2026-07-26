@@ -3,7 +3,7 @@
 
 // Package scheduler triggers a source-specific PollFunc on a fixed interval
 // and persists whatever it returns. It knows nothing about any particular
-// external system (MariaDB, etc.) — that logic lives entirely in the PollFunc
+// external system — that logic lives entirely in the PollFunc
 // passed in by the caller, so adding a new polling target never requires
 // changing this package.
 package scheduler

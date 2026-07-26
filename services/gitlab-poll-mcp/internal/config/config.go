@@ -3,7 +3,7 @@
 
 // Package config loads gitlab-poll-mcp's config.yaml, including its list of
 // poll targets. It is read once at startup and re-read whenever cmd/main.go
-// detects the file has changed (mirrors mariadb-poll-mcp's hot reload) —
+// detects the file has changed —
 // there is no MCP tool that can add, remove, or edit a target, since that
 // would mean handing a GitLab token to whatever MCP client is connected
 // (see docs/event-mcp-design.md).
@@ -54,8 +54,7 @@ func (t Target) EventTypeOrDefault() string {
 // Fingerprint returns an opaque string that changes whenever any field
 // Manager should react to (by restarting the target) changes. It's used as
 // scheduler.Target.Fingerprint. It intentionally does not include the
-// token's live value (only the env var name) — mirrors
-// github-poll-mcp/mariadb-poll-mcp's fingerprint behavior.
+// token's live value (only the env var name), matching github-poll-mcp.
 func (t Target) Fingerprint() string {
 	interval, _ := t.Interval() // already validated by Config.Validate before this is called
 	return t.Host + "\x00" + t.ProjectPath + "\x00" + t.Resource + "\x00" +

@@ -17,6 +17,16 @@ type PostListInput struct {
 	WorkflowIDs   []string `json:"workflow_ids,omitempty" jsonschema:"filter by workflow IDs"`
 	Subjects      []string `json:"subjects,omitempty" jsonschema:"filter by task subject"`
 	Order         string   `json:"order,omitempty" jsonschema:"sort key: postDueAt, postUpdatedAt, or createdAt; prefix with - to reverse"`
+	FromEmail     string   `json:"from_email,omitempty" jsonschema:"filter by author email"`
+	FromMembers   []string `json:"from_members,omitempty" jsonschema:"filter by author organization member IDs"`
+	Assignees     []string `json:"assignees,omitempty" jsonschema:"filter by assignee organization member IDs"`
+	AssigneeCount *int     `json:"assignee_count,omitempty" jsonschema:"0 for unassigned tasks; 1 with assignees for exactly one assignee"`
+	CCMembers     []string `json:"cc_members,omitempty" jsonschema:"filter by reference organization member IDs"`
+	ParentID      string   `json:"parent_id,omitempty" jsonschema:"parent post ID for listing child tasks"`
+	MilestoneIDs  []string `json:"milestone_ids,omitempty" jsonschema:"filter by stage IDs"`
+	CreatedAt     string   `json:"created_at,omitempty" jsonschema:"Dooray date pattern such as today, thisweek, prev-7d, next-7d, or ISO8601 range"`
+	UpdatedAt     string   `json:"updated_at,omitempty" jsonschema:"Dooray date pattern"`
+	DueAt         string   `json:"due_at,omitempty" jsonschema:"Dooray date pattern"`
 }
 
 // PostGetInput is the input for the post_get and post_done tools.
@@ -27,17 +37,29 @@ type PostGetInput struct {
 
 // PostCreateInput is the input for the post_create tool.
 type PostCreateInput struct {
-	Project string `json:"project" jsonschema:"Dooray project code"`
-	Subject string `json:"subject" jsonschema:"task title"`
-	Body    string `json:"body" jsonschema:"task body (markdown)"`
+	Project     string   `json:"project" jsonschema:"Dooray project code"`
+	Subject     string   `json:"subject" jsonschema:"task title"`
+	Body        string   `json:"body" jsonschema:"task body (markdown)"`
+	Assignees   []string `json:"assignees,omitempty" jsonschema:"assignee organization member IDs; use member_project_list to discover"`
+	CCMembers   []string `json:"cc_members,omitempty" jsonschema:"reference organization member IDs"`
+	DueDate     string   `json:"due_date,omitempty" jsonschema:"due date in ISO8601"`
+	MilestoneID string   `json:"milestone_id,omitempty" jsonschema:"stage ID; use milestone_list to discover"`
+	Tags        []string `json:"tags,omitempty" jsonschema:"tag IDs"`
+	Priority    string   `json:"priority,omitempty" jsonschema:"highest, high, normal, low, lowest, or none"`
 }
 
 // PostUpdateInput is the input for the post_update tool.
 type PostUpdateInput struct {
-	Project string `json:"project" jsonschema:"Dooray project code"`
-	ID      string `json:"id" jsonschema:"task number or post ID to update"`
-	Subject string `json:"subject" jsonschema:"new task title"`
-	Body    string `json:"body" jsonschema:"new task body (markdown)"`
+	Project     string    `json:"project" jsonschema:"Dooray project code"`
+	ID          string    `json:"id" jsonschema:"task number or post ID to update"`
+	Subject     string    `json:"subject" jsonschema:"new task title"`
+	Body        string    `json:"body" jsonschema:"new task body (markdown)"`
+	Assignees   *[]string `json:"assignees,omitempty" jsonschema:"replacement assignee IDs; empty array clears"`
+	CCMembers   *[]string `json:"cc_members,omitempty" jsonschema:"replacement reference IDs; empty array clears"`
+	DueDate     *string   `json:"due_date,omitempty" jsonschema:"replacement ISO8601 due date"`
+	MilestoneID *string   `json:"milestone_id,omitempty" jsonschema:"replacement stage ID"`
+	Tags        *[]string `json:"tags,omitempty" jsonschema:"replacement tag IDs; empty array clears"`
+	Priority    *string   `json:"priority,omitempty" jsonschema:"replacement priority"`
 }
 
 // PostWorkflowInput is the input for the post_workflow tool.
@@ -60,6 +82,16 @@ func registerPost(s *mcp.Server, bin string) {
 		args = appendStrSlice(args, "--workflow-id", in.WorkflowIDs)
 		args = appendStrSlice(args, "--subject", in.Subjects)
 		args = appendStr(args, "--order", in.Order)
+		args = appendStr(args, "--from-email", in.FromEmail)
+		args = appendStrSlice(args, "--from-member", in.FromMembers)
+		args = appendStrSlice(args, "--assignee", in.Assignees)
+		args = appendOptInt(args, "--assignee-count", in.AssigneeCount)
+		args = appendStrSlice(args, "--cc", in.CCMembers)
+		args = appendStr(args, "--parent-id", in.ParentID)
+		args = appendStrSlice(args, "--milestone-id", in.MilestoneIDs)
+		args = appendStr(args, "--created-at", in.CreatedAt)
+		args = appendStr(args, "--updated-at", in.UpdatedAt)
+		args = appendStr(args, "--due-at", in.DueAt)
 		return args
 	})
 
@@ -74,7 +106,14 @@ func registerPost(s *mcp.Server, bin string) {
 		Name:        "post_create",
 		Description: "Create a new Dooray task (post)",
 	}, bin, func(in PostCreateInput) []string {
-		return []string{"post", "create", "--project", in.Project}
+		args := []string{"post", "create", "--project", in.Project}
+		args = appendStrSlice(args, "--assignee", in.Assignees)
+		args = appendStrSlice(args, "--cc", in.CCMembers)
+		args = appendStr(args, "--due-date", in.DueDate)
+		args = appendStr(args, "--milestone-id", in.MilestoneID)
+		args = appendStrSlice(args, "--tag", in.Tags)
+		args = appendStr(args, "--priority", in.Priority)
+		return args
 	}, func(in PostCreateInput) string {
 		return renderMarkdown(in.Subject, in.Body)
 	})
@@ -83,9 +122,22 @@ func registerPost(s *mcp.Server, bin string) {
 		Name:        "post_update",
 		Description: "Update an existing Dooray task's subject and body",
 	}, bin, func(in PostUpdateInput) []string {
-		return []string{"post", "update", "--project", in.Project, "--id", in.ID}
+		args := []string{"post", "update", "--project", in.Project, "--id", in.ID}
+		args = appendOptStrSlice(args, "--assignee", in.Assignees)
+		args = appendOptStrSlice(args, "--cc", in.CCMembers)
+		args = appendOptStr(args, "--due-date", in.DueDate)
+		args = appendOptStr(args, "--milestone-id", in.MilestoneID)
+		args = appendOptStrSlice(args, "--tag", in.Tags)
+		args = appendOptStr(args, "--priority", in.Priority)
+		return args
 	}, func(in PostUpdateInput) string {
 		return renderMarkdown(in.Subject, in.Body)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name: "post_children", Description: "List a Dooray task's direct child tasks without changing the parent-child relationship",
+	}, bin, func(in PostGetInput) []string {
+		return []string{"post", "children", in.ID, "--project", in.Project}
 	})
 
 	climcp.RegisterCLITool(s, &mcp.Tool{

@@ -84,18 +84,18 @@ func TestCursorRoundTrip(t *testing.T) {
 	s := newTestStore(t)
 	ctx := context.Background()
 
-	if _, found, err := s.GetCursor(ctx, "mariadb", "orders"); err != nil {
+	if _, found, err := s.GetCursor(ctx, "source-a", "resource-a"); err != nil {
 		t.Fatalf("GetCursor() error = %v", err)
 	} else if found {
 		t.Error("found = true for a cursor that was never set")
 	}
 
-	want := Cursor{Source: "mariadb", Key: "orders", Value: "2026-07-09T00:00:00Z|42"}
+	want := Cursor{Source: "source-a", Key: "resource-a", Value: "cursor-42"}
 	if err := s.SetCursor(ctx, want); err != nil {
 		t.Fatalf("SetCursor() error = %v", err)
 	}
 
-	got, found, err := s.GetCursor(ctx, "mariadb", "orders")
+	got, found, err := s.GetCursor(ctx, "source-a", "resource-a")
 	if err != nil {
 		t.Fatalf("GetCursor() error = %v", err)
 	}
@@ -111,26 +111,26 @@ func TestCursorScopedBySourceAndKey(t *testing.T) {
 	s := newTestStore(t)
 	ctx := context.Background()
 
-	if err := s.SetCursor(ctx, Cursor{Source: "mariadb", Key: "orders", Value: "a"}); err != nil {
+	if err := s.SetCursor(ctx, Cursor{Source: "source-a", Key: "resource-a", Value: "a"}); err != nil {
 		t.Fatalf("SetCursor() error = %v", err)
 	}
-	if err := s.SetCursor(ctx, Cursor{Source: "mariadb", Key: "invoices", Value: "b"}); err != nil {
+	if err := s.SetCursor(ctx, Cursor{Source: "source-a", Key: "resource-b", Value: "b"}); err != nil {
 		t.Fatalf("SetCursor() error = %v", err)
 	}
 
-	orders, _, err := s.GetCursor(ctx, "mariadb", "orders")
+	resourceA, _, err := s.GetCursor(ctx, "source-a", "resource-a")
 	if err != nil {
 		t.Fatalf("GetCursor() error = %v", err)
 	}
-	if orders.Value != "a" {
-		t.Errorf("orders.Value = %q, want %q", orders.Value, "a")
+	if resourceA.Value != "a" {
+		t.Errorf("resourceA.Value = %q, want %q", resourceA.Value, "a")
 	}
 
-	invoices, _, err := s.GetCursor(ctx, "mariadb", "invoices")
+	resourceB, _, err := s.GetCursor(ctx, "source-a", "resource-b")
 	if err != nil {
 		t.Fatalf("GetCursor() error = %v", err)
 	}
-	if invoices.Value != "b" {
-		t.Errorf("invoices.Value = %q, want %q", invoices.Value, "b")
+	if resourceB.Value != "b" {
+		t.Errorf("resourceB.Value = %q, want %q", resourceB.Value, "b")
 	}
 }

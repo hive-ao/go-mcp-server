@@ -1,6 +1,6 @@
 # github-poll-mcp
 
-GitHub 저장소를 주기적으로 폴링해 이슈·PR·워크플로우 실행 변경을 이벤트로 수집하고, 범용 MCP client가 `list_events`/`get_status`/`wait_for_event` 툴로 소비할 수 있게 하는 상시 daemon형 MCP 서버다. `mariadb-poll-mcp`와 같은 구조(`pkg/eventmcp` 공유)를 쓴다.
+GitHub 저장소를 주기적으로 폴링해 이슈·PR·워크플로우 실행 변경을 이벤트로 수집하고, 범용 MCP client가 `list_events`/`get_status`/`wait_for_event` 툴로 소비할 수 있게 하는 상시 daemon형 MCP 서버다. 다른 이벤트 수집 서비스와 `pkg/eventmcp`를 공유한다.
 
 MCP 호스트(Claude Code 등)는 서버가 아니라 웹훅을 받을 수 없어, `gitlab-webhook-mcp`/`dooray-webhook-mcp`(수신형)와 달리 이 서비스는 폴링으로 GitHub 변경을 감지한다. 배경은 [`../../docs/work-github-poll-mcp-20260719.md`](../../docs/work-github-poll-mcp-20260719.md) 참고.
 
@@ -57,7 +57,7 @@ GITHUB_POLL_TOKEN=ghp_xxx go run ./cmd
 
 ## 현재 구현 한계
 
-- `list_events`는 타겟(=`source`)별 필터를 지원하지 않는다 — `mariadb-poll-mcp`와 동일한 한계.
+- `list_events`는 타겟(=`source`)별 필터를 지원하지 않는다.
 - GitHub REST API rate limit(인증 시 시간당 5000회) 대응은 없다 — `poll_interval`을 너무 짧게 잡거나 대상 저장소·타겟 수가 많으면 소진될 수 있다. 재시도/백오프는 미구현.
 - `pull_requests` 첫 폴링은 저장소의 PR 히스토리 전체를 스캔한다(위 "동작 방식" 참고) — PR이 매우 많은 저장소는 초기 구동이 오래 걸릴 수 있다.
 - `workflow_runs`는 생성 시각 기준 필터만 가능해, 오래전에 생성된 실행의 뒤늦은 상태 변경을 놓칠 수 있다(위 "동작 방식" 참고).

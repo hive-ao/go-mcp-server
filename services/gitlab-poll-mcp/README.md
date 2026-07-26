@@ -1,6 +1,6 @@
 # gitlab-poll-mcp
 
-GitLab 프로젝트를 주기적으로 폴링해 이슈·MR 변경을 이벤트로 수집하고, 범용 MCP client가 `list_events`/`get_status`/`wait_for_event` 툴로 소비할 수 있게 하는 상시 daemon형 MCP 서버다. `mariadb-poll-mcp`/`github-poll-mcp`와 같은 구조(`pkg/eventmcp` 공유)를 쓴다.
+GitLab 프로젝트를 주기적으로 폴링해 이슈·MR 변경을 이벤트로 수집하고, 범용 MCP client가 `list_events`/`get_status`/`wait_for_event` 툴로 소비할 수 있게 하는 상시 daemon형 MCP 서버다. 다른 이벤트 수집 서비스와 `pkg/eventmcp`를 공유한다.
 
 `gitlab-webhook-mcp`(수신형)가 이미 있지만, 웹훅을 받을 수 없는 네트워크 환경(MCP 호스트가 서버가 아니거나, 방화벽으로 막힌 사내망 등)에서는 폴링이 대안이 된다. 배경은 [`../../docs/work-gitlab-poll-mcp-20260719.md`](../../docs/work-gitlab-poll-mcp-20260719.md) 참고.
 
@@ -55,7 +55,7 @@ GITLAB_POLL_TOKEN=glpat-xxx go run ./cmd
 
 ## 현재 구현 한계
 
-- `list_events`는 타겟(=`source`)별 필터를 지원하지 않는다 — `mariadb-poll-mcp`/`github-poll-mcp`와 동일한 한계.
+- `list_events`는 타겟(=`source`)별 필터를 지원하지 않는다.
 - GitLab rate limit 대응은 없다 — `poll_interval`을 너무 짧게 잡거나 대상 프로젝트·타겟 수가 많으면 소진될 수 있다. 재시도/백오프는 미구현.
 - `pipeline.go`(파이프라인) 폴링은 범위 밖 — `go-integrations-sdk/pkg/gitlab`의 `ListProjectPipelinesInput`에 시간 필터가 없어, 필요해지면 SDK 확장부터 다시 거쳐야 한다.
 - 상주 배포(systemd 등)는 아직 구성하지 않았다 — 로컬 개발은 `go run ./cmd` 또는 `Procfile`+`goreman`으로 띄운다.

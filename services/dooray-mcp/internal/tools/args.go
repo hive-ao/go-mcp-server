@@ -20,6 +20,27 @@ func appendInt(args []string, flag string, value int) []string {
 	return append(args, flag, strconv.Itoa(value))
 }
 
+func appendOptInt(args []string, flag string, value *int) []string {
+	if value == nil {
+		return args
+	}
+	return append(args, flag, strconv.Itoa(*value))
+}
+
+func appendOptStr(args []string, flag string, value *string) []string {
+	if value == nil {
+		return args
+	}
+	return append(args, flag, *value)
+}
+
+func appendOptStrSlice(args []string, flag string, values *[]string) []string {
+	if values == nil {
+		return args
+	}
+	return appendStrSlice(args, flag, *values)
+}
+
 // appendStrSlice appends flag/value once per entry in values.
 func appendStrSlice(args []string, flag string, values []string) []string {
 	for _, v := range values {
