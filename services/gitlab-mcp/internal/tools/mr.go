@@ -38,8 +38,10 @@ type MRCreateInput struct {
 	SourceBranch       string   `json:"source_branch" jsonschema:"source branch name"`
 	TargetBranch       string   `json:"target_branch" jsonschema:"target branch name"`
 	Description        string   `json:"description,omitempty" jsonschema:"merge request description"`
-	Assignee           string   `json:"assignee,omitempty" jsonschema:"assignee username"`
+	Assignees          []string `json:"assignees,omitempty" jsonschema:"assignee usernames (multiple allowed)"`
+	Reviewers          []string `json:"reviewers,omitempty" jsonschema:"reviewer usernames (multiple allowed)"`
 	Labels             []string `json:"labels,omitempty" jsonschema:"labels to apply"`
+	MilestoneID        int      `json:"milestone_id,omitempty" jsonschema:"milestone ID"`
 	RemoveSourceBranch bool     `json:"remove_source_branch,omitempty" jsonschema:"delete the source branch after merge"`
 	Squash             bool     `json:"squash,omitempty" jsonschema:"squash commits on merge"`
 	Draft              bool     `json:"draft,omitempty" jsonschema:"create as a draft merge request"`
@@ -52,9 +54,11 @@ type MRUpdateInput struct {
 	Title              string   `json:"title,omitempty" jsonschema:"new title"`
 	Description        string   `json:"description,omitempty" jsonschema:"new description"`
 	TargetBranch       string   `json:"target_branch,omitempty" jsonschema:"new target branch"`
-	Assignee           string   `json:"assignee,omitempty" jsonschema:"new assignee username"`
+	Assignees          []string `json:"assignees,omitempty" jsonschema:"replace assignees with these usernames (multiple allowed)"`
+	Reviewers          []string `json:"reviewers,omitempty" jsonschema:"replace reviewers with these usernames (multiple allowed)"`
 	AddLabels          []string `json:"add_labels,omitempty" jsonschema:"labels to add"`
 	RemoveLabels       []string `json:"remove_labels,omitempty" jsonschema:"labels to remove"`
+	MilestoneID        int      `json:"milestone_id,omitempty" jsonschema:"new milestone ID"`
 	RemoveSourceBranch *bool    `json:"remove_source_branch,omitempty" jsonschema:"change the delete-source-branch-on-merge setting"`
 	Squash             *bool    `json:"squash,omitempty" jsonschema:"change the squash-on-merge setting"`
 }
@@ -120,8 +124,10 @@ func registerMR(s *mcp.Server, bin string) {
 		}
 		args = appendStr(args, "--project", in.Project)
 		args = appendStr(args, "--description", in.Description)
-		args = appendStr(args, "--assignee", in.Assignee)
+		args = appendStrSlice(args, "--assignee", in.Assignees)
+		args = appendStrSlice(args, "--reviewer", in.Reviewers)
 		args = appendStrSlice(args, "--label", in.Labels)
+		args = appendInt(args, "--milestone-id", in.MilestoneID)
 		args = appendBool(args, "--remove-source-branch", in.RemoveSourceBranch)
 		args = appendBool(args, "--squash", in.Squash)
 		args = appendBool(args, "--draft", in.Draft)
@@ -137,9 +143,11 @@ func registerMR(s *mcp.Server, bin string) {
 		args = appendStr(args, "--title", in.Title)
 		args = appendStr(args, "--description", in.Description)
 		args = appendStr(args, "--target-branch", in.TargetBranch)
-		args = appendStr(args, "--assignee", in.Assignee)
+		args = appendStrSlice(args, "--assignee", in.Assignees)
+		args = appendStrSlice(args, "--reviewer", in.Reviewers)
 		args = appendStrSlice(args, "--label", in.AddLabels)
 		args = appendStrSlice(args, "--unlabel", in.RemoveLabels)
+		args = appendInt(args, "--milestone-id", in.MilestoneID)
 		args = appendOptBool(args, "--remove-source-branch", in.RemoveSourceBranch)
 		args = appendOptBool(args, "--squash", in.Squash)
 		return args

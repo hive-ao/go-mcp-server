@@ -11,7 +11,7 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(46개 툴), `services/dooray-mcp`(40개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(78개 툴), `services/dooray-mcp`(40개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
 
@@ -72,6 +72,12 @@ go-mcp-server/
 │   │       ├── file.go                    file_get
 │   │       ├── issue.go                   issue_list/view/create/update/close/reopen, issue_comment_list/create/update
 │   │       ├── label.go                   label_list/view/create/update
+│   │       ├── milestone.go               milestone_list/view/create/update (신규, 2026-07-26)
+│   │       ├── search.go                  search_issues/mrs/commits/projects (신규, 2026-07-26)
+│   │       ├── timetrack.go               mr_time_*/issue_time_* — registerTimeTrack(entity)로 공유 (신규, 2026-07-26)
+│   │       ├── events.go                  mr_events/issue_events — registerEvents(entity)로 공유, read-only (신규, 2026-07-26)
+│   │       ├── commit.go                  commit_list/view/compare/comment_list/comment_create/status_list/status_set (신규, 2026-07-26)
+│   │       ├── release.go                 release_list/view/create/update (신규, 2026-07-26)
 │   │       └── delete.go                  project/group/mr/comment/discussion/label _delete (항상 거부)
 │   │
 │   └── dooray-mcp/
@@ -302,6 +308,25 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `label_view` | `label view` | 읽기 |
 | `label_create` | `label create` | 쓰기 |
 | `label_update` | `label update` | 쓰기 |
+| `mr_time_get` / `issue_time_get` | `mr time get` / `issue time get` | 읽기 (2026-07-26 신설) |
+| `mr_time_estimate` / `issue_time_estimate` | `mr time estimate` / `issue time estimate` | 쓰기 (되돌릴 수 있음 — `*_time_reset_estimate`, 2026-07-26) |
+| `mr_time_reset_estimate` / `issue_time_reset_estimate` | `mr time reset-estimate` / `issue time reset-estimate` | 쓰기 (되돌릴 수 있음, 2026-07-26) |
+| `mr_time_spend` / `issue_time_spend` | `mr time spend` / `issue time spend` | 쓰기 (되돌릴 수 있음 — `*_time_reset_spend`, 2026-07-26) |
+| `mr_time_reset_spend` / `issue_time_reset_spend` | `mr time reset-spend` / `issue time reset-spend` | 쓰기 (되돌릴 수 있음, 2026-07-26) |
+| `mr_events` / `issue_events` | `mr events` / `issue events` | 읽기 (라벨/상태/마일스톤 변경 이력, 2026-07-26 신설) |
+| `milestone_list` / `milestone_view` | `milestone list` / `view` | 읽기 (2026-07-26 신설) |
+| `milestone_create` | `milestone create` | 쓰기 (파괴적이지 않음, 2026-07-26) |
+| `milestone_update` | `milestone update` | 쓰기 (`state=close`로 닫기, delete 없음, 2026-07-26) |
+| `search_issues` / `search_mrs` / `search_commits` / `search_projects` | `search issues`/`mrs`/`commits`/`projects` | 읽기 (2026-07-26 신설) |
+| `commit_list` / `commit_view` / `commit_compare` | `commit list`/`view`/`compare` | 읽기 (2026-07-26 신설) |
+| `commit_comment_list` | `commit comment list` | 읽기 (2026-07-26) |
+| `commit_comment_create` | `commit comment create` | 쓰기 (delete 없음, 2026-07-26) |
+| `commit_status_list` | `commit status list` | 읽기 (2026-07-26) |
+| `commit_status_set` | `commit status set` | 쓰기 (같은 name/context 재호출 시 덮어씀, 코드에는 영향 없음, 2026-07-26) |
+| `release_list` / `release_view` | `release list` / `view` | 읽기 (2026-07-26 신설) |
+| `release_create` | `release create` | 쓰기 (⚠️ tag가 없으면 `--ref` 기준 태그 자동 생성 부작용, 2026-07-26 — 아래 참고) |
+| `release_update` | `release update` | 쓰기 (이름/설명만 변경, delete 없음, 2026-07-26) |
+| `file_tree` | `file tree` | 읽기 (2026-07-26 신설) |
 | `project_delete` | `project delete` | **항상 거부** (`RegisterRefusedTool`) |
 | `group_delete` | `group delete` | **항상 거부** |
 | `mr_delete` | `mr delete` | **항상 거부** (`mr_close` 사용 권장) |
@@ -312,6 +337,8 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. `issue`에는 CLI 자체에 delete 명령이 없어 대응 툴도 없다. `mr merge`(2026-07-13 CLI에 추가됨)도 이번엔 제외했다 — GitLab에 병합 취소 API가 없어 GitLab MR 상태 자체를 되돌릴 수 없고, `--agent` 모드가 CLI의 확인 프롬프트를 항상 생략하는 구조상 AI가 확인 없이 실행하게 되는 유일한 되돌리기-어려운 쓰기 명령이라 사용자와 별도로 논의했다(사용자 확인, 2026-07-13). 필요해지면 별도 작업으로 재검토한다. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
 
 **`pipeline_retry`/`pipeline_cancel`/`pipeline_job_retry`/`pipeline_job_cancel`을 `mr_merge` 수준의 별도 논의 없이 포함한 이유(2026-07-22)**: `mr_merge`가 제외된 근거는 "GitLab에 병합을 되돌리는 API가 없다"는 점이었다. 재시도/취소는 정반대다 — `RetryJob`으로 취소를, `CancelJob`으로 실행 중인 재시도를 서로 되돌릴 수 있어(`go-integrations-sdk/docs/design.md`의 "비자명한 설계 결정" 참고, 취소가 위험하지 않다는 판단이 SDK 세션에서 사용자 확인을 거쳐 확정됨) `mr_close`/`issue_close`(되돌릴 수 있는 쓰기, 바로 포함)와 같은 등급이다. 파이프라인 장애 대응 중 이 기능들이 없어 GitLab REST API를 curl로 직접 우회하고 있었다는 실사용 필요성도 확인됐다.
+
+**SDK 기능 확장에 맞춰 32개 툴을 일괄 추가함(2026-07-26)**: MR 리뷰어 지정 이슈를 계기로 SDK(`pkg/gitlab v0.11.0`) → `gitlab-cli`(`v0.3.0`) → `gitlab-mcp` 순서로 마일스톤/전역 검색/시간 추적/커밋/변경 이력/저장소 트리/Releases를 추가했다. 대부분은 읽기 전용이거나 `mr_close`/`pipeline_retry`류와 같은 등급(되돌릴 수 있는 쓰기)이라 개별 논의 없이 포함했다. `release_create`만 예외적으로 짚어둔다 — tag가 없으면 `--ref` 기준으로 태그를 자동 생성하는 부작용이 있지만(SDK `CreateReleaseInput` doc comment 참고), `mr_merge`가 제외된 이유("GitLab에 되돌리는 API가 없음")와 다르다: 릴리스 자체는 재호출로 갱신 가능하고, 자동 생성된 태그도 저장소에 남아있는 참조일 뿐 코드·히스토리를 파괴하지 않는다(강제 push/force-delete류와 다름). 그래서 `mr_merge`와 달리 별도 사용자 논의 없이 포함하되, Description에 부작용을 명시해 AI가 tag 존재 여부를 먼저 확인하도록 유도한다.
 
 ### dooray-mcp
 
