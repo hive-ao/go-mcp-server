@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2026-08-09
+
+- `github-mcp`의 `GITHUB_CLI_VERSION` 고정값을 v0.1.0 → v0.2.0으로 갱신 — 이미 구현된 `run_rerun`/`run_cancel`/`run_job_rerun`/`run_job_log` 툴이 요구하는 CLI 버전과 어긋나 있던 것을 수정(신규 환경에서 `build.sh`로 받는 바이너리엔 해당 서브커맨드가 없어 호출이 깨지는 상태였음)
+- poll/webhook 5개 서비스의 `go-integrations-sdk` 의존 버전을 최신으로 갱신 — `gitlab-poll-mcp`/`gitlab-webhook-mcp`(`pkg/gitlab` v0.9.0→v0.11.1), `github-poll-mcp`(`pkg/github` v0.6.0→v0.7.0), `dooray-poll-mcp`/`dooray-webhook-mcp`(`pkg/dooray` v0.3.0→v0.6.0)
+
 ## 2026-07-26
 
 - gitlab-mcp에 32개 tool 추가(46개 → 78개) — 마일스톤/전역 검색/시간 추적/커밋(목록·비교·댓글·상태)/변경 이력/저장소 트리/Releases를 SDK(`pkg/gitlab v0.11.0`) → CLI(`gitlab-cli v0.3.0`) → MCP 순서로 노출. `mr_create`/`mr_update`가 담당자·리뷰어 다중 지정을 지원하도록 변경

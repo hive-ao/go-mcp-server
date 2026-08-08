@@ -6,7 +6,7 @@ require (
 	github.com/google/go-github/v69 v69.2.0
 	github.com/modelcontextprotocol/go-sdk v1.6.1
 	github.com/syakuis/pkg/eventmcp v0.0.0
-	gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github v0.6.0
+	gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github v0.7.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
