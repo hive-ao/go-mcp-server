@@ -9,7 +9,7 @@
 - PATH에 설치 (기본으로 탐색하는 방식)
 - `GITLAB_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
-`gitlab-cli` 자체의 설정(`~/.gitlab-cli/config.yaml` 또는 `GITLAB_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
+`gitlab-cli` 자체의 설정(`~/.gitlab-cli/config.yaml` 또는 `GITLAB_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다. 토큰을 아직 발급하지 않았다면 [go-gitlab-cli README의 "Personal Access Token 발급"](https://gitlab.frefins.link/frefins/go-gitlab-cli/-/blob/main/README.md#personal-access-token-발급)을 참고한다 — 이 스택 어디에도 토큰 발급 기능은 없다.
 
 ## 빌드 및 설치
 
