@@ -25,6 +25,21 @@
 - `gitlab-mcp`, `dooray-mcp`, `git-mcp`, `github-mcp`, `grafana-mcp`: 기존 `gitlab-cli`/`dooray-cli`/`git-cli`/`github-cli`/`grafana-cli` 바이너리를 서브프로세스로 감싸는 MCP 서버. 다섯 다 구현 완료 (`pkg/climcp` 공유 어댑터 사용). `git-mcp`는 여러 저장소를 한 번에 다루는 `git-cli`의 특성상 결과가 저장소별 배열로 온다는 점이 다른 넷과 다르다. `grafana-mcp`는 `grafana-cli`의 내부 SDK가 조회 전용이라 노출 툴이 전부 읽기 전용이고 항상-거부 삭제 스텁이 없다는 점이 다르다(2026-07-19 추가). 상세 설계는 [`docs/mcp-design.md`](./mcp-design.md) 참고.
 - `gitlab-webhook-mcp`, `dooray-webhook-mcp`, `github-poll-mcp`, `gitlab-poll-mcp`, `dooray-poll-mcp`: 외부 시스템 이벤트를 폴링/웹훅으로 수집해 범용 MCP client에 `list_events`/`get_status`/`wait_for_event` 툴로 노출하는 상시 daemon형 서비스(`pkg/eventmcp` 공유, bbolt 영속화). 위 다섯 stdio 서비스와 달리 Streamable HTTP로 상시 구동된다. 세 폴링 서비스는 웹훅을 받을 수 없는 환경을 위한 대안이다. 구현 완료 (`make build`/`make test` 통과). 상세 설계는 [`docs/event-mcp-design.md`](./event-mcp-design.md) 참고.
 
+## 연관 저장소
+
+이 저장소는 독립된 4개 CLI 저장소와 1개 사설 SDK 저장소의 **최종 소비자(엔드포인트)**다 — `CLAUDE.local.md`의 "SDK → CLI → MCP" 순서에서 마지막 단계에 해당한다. 각 저장소의 버전을 이 문서에 직접 적지 않는다 — 소스 파일(고정 파일/`go.mod`)이 항상 정답이고, 숫자를 여기 복제하면 버전이 바뀔 때마다 stale해진다. 대신 역할과 "이 저장소에서 그 버전이 고정되는 위치"만 가리킨다.
+
+| 저장소 | 역할 | remote | 이 저장소의 버전 고정 위치 |
+|---|---|---|---|
+| `go-gitlab-cli` | `gitlab-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/frefins/go-gitlab-cli` (+ `github.com/syakuis/go-gitlab-cli` 미러) | `services/gitlab-mcp/GITLAB_CLI_VERSION` |
+| `go-dooray-cli` | `dooray-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/frefins/go-dooray-cli` | `services/dooray-mcp/DOORAY_CLI_VERSION` |
+| `go-git-cli` | `git-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/sk.choi/go-git-cli` | `services/git-mcp/GIT_CLI_VERSION` |
+| `go-github-cli` | `github-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/sk.choi/go-github-cli` | `services/github-mcp/GITHUB_CLI_VERSION` |
+| `go-grafana-cli` | `grafana-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/frefins/go-grafana-cli` | 없음 — 아직 git tag가 없어 Package Registry 다운로드 옵션이 없다(README 참고). 저장소를 직접 체크아웃해 `./build.sh`로 빌드해야 하므로 고정 파일 대신 항상 로컬 HEAD를 쓴다. |
+| `go-integrations-sdk` | `gitlab-webhook-mcp`/`gitlab-poll-mcp`/`dooray-webhook-mcp`/`dooray-poll-mcp`/`github-poll-mcp`가 의존하는 사설 SDK(`pkg/gitlab`/`pkg/dooray`/`pkg/github`) | `gitlab.frefins.link/sk.choi/go-integrations-sdk` | 각 서비스 `go.mod`의 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/*` require 버전 |
+
+CLI 4종은 소스를 체크아웃하지 않고도 `build.sh`가 GitLab Package Registry에서 고정 버전 바이너리를 받아 설치할 수 있다(`grafana-cli` 제외) — 이 방식 때문에 "고정 파일"이 `go.mod`가 아니라 별도 텍스트 파일로 분리되어 있다. 새 CLI/SDK 릴리스가 나왔다고 자동으로 반영되지 않으므로, CLI/SDK 쪽에서 기능이 추가되면 이 저장소 쪽 고정값도 사람이 직접 올려야 한다(예: `docs/work-20260809-mcp-dependency-version-check.md`).
+
 ## 현재 구현 한계
 
 - `deployments/docker-compose.yml`은 아직 없다. `gitlab-mcp`/`dooray-mcp`는 mcp.json이 로컬 서브프로세스(stdio)로 구동하는 성격이라 Docker 배포와는 맞지 않는다 — 추후 HTTP 기반 서비스가 추가되면 그때 작성한다.
