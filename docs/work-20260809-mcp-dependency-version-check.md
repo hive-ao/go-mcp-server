@@ -76,6 +76,12 @@ poll/webhook 서비스는 조회·이벤트 파싱 중심이라 당장 깨지는
 - [x] `github-mcp`의 `GITHUB_CLI_VERSION` 갱신
 - [x] poll/webhook 5개 서비스 `go.mod`/`go.sum` SDK 버전 갱신
 - [x] 영향받은 6개 서비스 `go build`/`go vet`/`go test` 클린
-- [ ] `services/github-mcp/build.sh` 재실행으로 `~/.local/bin/github-cli`가
-      실제로 v0.2.0 계열인지 재확인(현재는 이미 v0.2.0 이상이 설치돼 있어
-      급하지 않음)
+- [x] `services/github-mcp/build.sh` 재실행 — `~/.local/bin/github-cli`는
+      이미 v0.2.0 이상이라 다운로드는 건너뛰었고, `~/.local/bin/github-mcp`
+      바이너리는 재빌드·재설치됨
+- [x] `make build`/`make test`로 워크스페이스 12개 모듈 전체 재검증 — 클린
+- [x] poll/webhook 5개 서비스는 `~/.local/bin`에 별도 설치본이 없고
+      `Procfile`에서 `go run ./cmd`로 구동돼 `go.mod` 갱신이 다음 실행에
+      바로 반영됨 — 추가 재설치 불필요
+- [x] `go-mcp-server`(origin+github 미러)/`go-grafana-cli`(origin) push,
+      `go-gitlab-cli` github 미러 동기화
