@@ -192,7 +192,7 @@ func registerMR(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "mr_merge",
-		Description: "Merge a GitLab merge request. IRREVERSIBLE — GitLab has no unmerge API. Only call this when the user has explicitly asked for the merge to happen now",
+		Description: "Merge a GitLab merge request. Whether the code is ready to merge is the reviewer's call, so only merge when the user has asked for it — do not infer it as the next step of a review. GitLab has no unmerge API, but the code effect is revertible with a normal revert commit",
 	}, bin, func(in MRMergeInput) []string {
 		args := []string{"mr", "merge", strconv.Itoa(in.IID), "--yes"}
 		args = appendStr(args, "--project", in.Project)

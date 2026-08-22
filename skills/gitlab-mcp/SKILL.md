@@ -24,7 +24,7 @@ tool 호출을 반복하지 말고 서버 운영자에게 `gitlab-cli` 설치와
   `discussion_list`, `discussion_create`, `discussion_resolve`
 - MR 상태·댓글: `mr_create`(담당자·리뷰어 다중 지정 가능), `mr_update`,
   `mr_close`, `mr_reopen`, `mr_approve`, `comment_*`
-- MR 병합: `mr_merge` — 🔴 되돌릴 수 없다. 아래 "안전 경계" 참고
+- MR 병합: `mr_merge` — 사용자가 요청했을 때만. 아래 "안전 경계" 참고
 - 파이프라인 조사·복구: `pipeline_list`, `pipeline_view`,
   `pipeline_jobs`, `pipeline_job`, `pipeline_job_trace`, `pipeline_retry`,
   `pipeline_job_retry`
@@ -64,12 +64,12 @@ tool 호출을 반복하지 말고 서버 운영자에게 `gitlab-cli` 설치와
 
 ## 안전 경계
 
-- 🔴 `mr_merge`는 **되돌릴 수 없다** — GitLab에 병합 취소 API가 없다. 확인
-  프롬프트도 타지 않으므로 호출하면 그 즉시 병합된다. **사용자가 명시적으로
-  "지금 병합해라"라고 요청했을 때만 호출한다.** 리뷰·승인 흐름의 마지막 단계로
-  추론해서 자동으로 부르지 않는다. 되돌릴 수 없는 것이 걱정되면
-  `merge_when_pipeline_succeeds`로 파이프라인 성공까지 예약하거나, `sha`로 대상
-  커밋을 고정해 헤드가 바뀌었으면 실패하게 만든다.
+- `mr_merge`는 **사용자가 요청했을 때만 호출한다.** 위험해서가 아니라 병합할
+  준비가 됐는지가 리뷰어의 판단이기 때문이다 — 리뷰·승인 흐름의 다음 단계로
+  추론해서 자동으로 부르지 않는다. 확인 프롬프트를 타지 않으므로 호출하면 그
+  즉시 병합된다. 병합 자체는 커밋을 추가할 뿐이라 revert로 되돌릴 수 있다.
+  타이밍이 불확실하면 `merge_when_pipeline_succeeds`로 파이프라인 성공까지
+  예약하거나, `sha`로 대상 커밋을 고정해 헤드가 바뀌었으면 실패하게 만든다.
 - `project_delete`, `group_delete`, `mr_delete`, `comment_delete`,
   `discussion_delete`, `label_delete`는 항상 거부된다.
 - cancel은 실행 중 작업을 중단하므로 사용자의 요청이나 명확한 복구
