@@ -76,6 +76,18 @@ type MRApproveInput struct {
 	SHA     string `json:"sha,omitempty" jsonschema:"pin the approval to this commit SHA (omit to approve regardless of the current head commit)"`
 }
 
+// MRMergeInput is the input for the mr_merge tool.
+type MRMergeInput struct {
+	Project                   string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
+	IID                       int    `json:"iid" jsonschema:"merge request IID"`
+	Squash                    bool   `json:"squash,omitempty" jsonschema:"squash the commits into one before merging"`
+	RemoveSourceBranch        bool   `json:"remove_source_branch,omitempty" jsonschema:"delete the source branch after merging"`
+	MergeCommitMessage        string `json:"merge_commit_message,omitempty" jsonschema:"merge commit message"`
+	SquashCommitMessage       string `json:"squash_commit_message,omitempty" jsonschema:"squash commit message (used with squash)"`
+	SHA                       string `json:"sha,omitempty" jsonschema:"require the MR head to match this commit SHA, failing otherwise"`
+	MergeWhenPipelineSucceeds bool   `json:"merge_when_pipeline_succeeds,omitempty" jsonschema:"queue the merge until the pipeline succeeds instead of merging now"`
+}
+
 func registerMR(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "mr_list",
@@ -176,5 +188,19 @@ func registerMR(s *mcp.Server, bin string) {
 		args := []string{"mr", "approve", strconv.Itoa(in.IID)}
 		args = appendStr(args, "--project", in.Project)
 		return appendStr(args, "--sha", in.SHA)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "mr_merge",
+		Description: "Merge a GitLab merge request. IRREVERSIBLE — GitLab has no unmerge API. Only call this when the user has explicitly asked for the merge to happen now",
+	}, bin, func(in MRMergeInput) []string {
+		args := []string{"mr", "merge", strconv.Itoa(in.IID), "--yes"}
+		args = appendStr(args, "--project", in.Project)
+		args = appendBool(args, "--squash", in.Squash)
+		args = appendBool(args, "--remove-source-branch", in.RemoveSourceBranch)
+		args = appendStr(args, "--merge-commit-message", in.MergeCommitMessage)
+		args = appendStr(args, "--squash-commit-message", in.SquashCommitMessage)
+		args = appendStr(args, "--sha", in.SHA)
+		return appendBool(args, "--when-pipeline-succeeds", in.MergeWhenPipelineSucceeds)
 	})
 }

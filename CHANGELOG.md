@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-08-23
+
+- gitlab-mcp에 `mr_merge` 추가(78개 → 79개 툴) — 2026-07-13에 "되돌릴 수 없다"는 이유로 의도적으로 제외했던 결정을 사용자 승인으로 재검토해 포함으로 전환. `--yes`를 항상 붙이고 Description에 `IRREVERSIBLE` 경고를 담았다(코드 게이팅이 없어 이 문구가 유일한 안전장치). `go-gitlab-cli`는 `mr merge`가 v0.1.0부터 완성돼 있어 변경 없음
+
 ## 2026-08-09
 
 - `github-mcp`의 `GITHUB_CLI_VERSION` 고정값을 v0.1.0 → v0.2.0으로 갱신 — 이미 구현된 `run_rerun`/`run_cancel`/`run_job_rerun`/`run_job_log` 툴이 요구하는 CLI 버전과 어긋나 있던 것을 수정(신규 환경에서 `build.sh`로 받는 바이너리엔 해당 서브커맨드가 없어 호출이 깨지는 상태였음)
@@ -56,12 +60,3 @@
 - `mariadb-poll-mcp`를 테이블/컬럼 조합 대신 SELECT 쿼리 템플릿 방식으로 변경, SELECT-only 화이트리스트 추가
 - `pkg/eventmcp/scheduler.Manager` 추가로 `mariadb-poll-mcp`가 여러 타겟(서로 다른 호스트)을 `config.yaml` hot reload로 재시작 없이 관리
 
-## 2026-07-08
-
-- Go MCP 서버 모노레포 초기 골격 구성 (`pkg/`, `services/`, `go.work`, `Makefile`, `Procfile`)
-- gitlab-mcp / dooray-mcp 설계 (`docs/mcp-design.md`) — 공식 MCP Go SDK + 기존 CLI 바이너리 서브프로세스 실행 방식
-- gitlab-mcp(16개 툴) / dooray-mcp(14개 툴) 구현 + `pkg/climcp` 공유 어댑터, 통합 테스트
-- mcp.json 등록 가이드, 서비스별 `build.sh`, `make install` 타겟 추가
-- dooray-mcp에 messenger 툴 4개(send/dm/channel_list/channel_members) 추가 — 총 18개 툴
-- dooray-mcp에 누락된 읽기 전용 툴 5개(project_list/get, post_comment_get, wiki_comment_get, member_me) 추가 — 총 23개 툴
-- `CLAUDE.md`에 삭제 정책 명문화, `pkg/climcp.RegisterRefusedTool` 추가 — 삭제류 툴은 노출하되 항상 거부 메시지 반환. gitlab-mcp(21개 툴)/dooray-mcp(28개 툴)로 증가
