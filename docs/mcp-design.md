@@ -276,6 +276,7 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `mr_close` | `mr close` | 쓰기 (되돌릴 수 있음 — `mr_reopen`) |
 | `mr_reopen` | `mr reopen` | 쓰기 (되돌릴 수 있음) |
 | `mr_approve` | `mr approve` | 쓰기 (파괴적이지 않음) |
+| `mr_merge` | `mr merge` | 쓰기 (🔴 **되돌릴 수 없음** — GitLab에 병합 취소 API가 없다. 2026-08-23 재검토로 포함, 아래 제외/전환 문단 참고) |
 | `pipeline_list` | `pipeline list` | 읽기 |
 | `pipeline_view` | `pipeline view` | 읽기 |
 | `pipeline_jobs` | `pipeline job list` | 읽기 (2026-07-22, CLI가 `pipeline jobs`에서 이동) |
@@ -334,11 +335,20 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `discussion_delete` | `discussion delete` | **항상 거부** |
 | `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부하지만 MCP도 별도 등록) |
 
-제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. `issue`에는 CLI 자체에 delete 명령이 없어 대응 툴도 없다. `mr merge`(2026-07-13 CLI에 추가됨)도 이번엔 제외했다 — GitLab에 병합 취소 API가 없어 GitLab MR 상태 자체를 되돌릴 수 없고, `--agent` 모드가 CLI의 확인 프롬프트를 항상 생략하는 구조상 AI가 확인 없이 실행하게 되는 유일한 되돌리기-어려운 쓰기 명령이라 사용자와 별도로 논의했다(사용자 확인, 2026-07-13). 필요해지면 별도 작업으로 재검토한다. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
+제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. `issue`에는 CLI 자체에 delete 명령이 없어 대응 툴도 없다. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
 
-**`pipeline_retry`/`pipeline_cancel`/`pipeline_job_retry`/`pipeline_job_cancel`을 `mr_merge` 수준의 별도 논의 없이 포함한 이유(2026-07-22)**: `mr_merge`가 제외된 근거는 "GitLab에 병합을 되돌리는 API가 없다"는 점이었다. 재시도/취소는 정반대다 — `RetryJob`으로 취소를, `CancelJob`으로 실행 중인 재시도를 서로 되돌릴 수 있어(`go-integrations-sdk/docs/design.md`의 "비자명한 설계 결정" 참고, 취소가 위험하지 않다는 판단이 SDK 세션에서 사용자 확인을 거쳐 확정됨) `mr_close`/`issue_close`(되돌릴 수 있는 쓰기, 바로 포함)와 같은 등급이다. 파이프라인 장애 대응 중 이 기능들이 없어 GitLab REST API를 curl로 직접 우회하고 있었다는 실사용 필요성도 확인됐다.
+**`mr_merge`: 제외(2026-07-13) → 포함(2026-08-23).** 처음에는 제외했다 — GitLab에 병합 취소 API가 없어 GitLab MR 상태 자체를 되돌릴 수 없고, `--agent` 모드가 CLI의 확인 프롬프트를 항상 생략하는 구조상 AI가 확인 없이 실행하게 되는 유일한 되돌리기-어려운 쓰기 명령이라 사용자와 별도로 논의한 결과였다(사용자 확인, 2026-07-13). 그 문단이 "필요해지면 별도 작업으로 재검토한다"로 끝났고, **2026-08-23에 재검토해 사용자 승인으로 포함으로 전환했다**([작업](work-20260823-gitlab-mcp-mr-merge.md)).
 
-**SDK 기능 확장에 맞춰 32개 툴을 일괄 추가함(2026-07-26)**: MR 리뷰어 지정 이슈를 계기로 SDK(`pkg/gitlab v0.11.0`) → `gitlab-cli`(`v0.3.0`) → `gitlab-mcp` 순서로 마일스톤/전역 검색/시간 추적/커밋/변경 이력/저장소 트리/Releases를 추가했다. 대부분은 읽기 전용이거나 `mr_close`/`pipeline_retry`류와 같은 등급(되돌릴 수 있는 쓰기)이라 개별 논의 없이 포함했다. `release_create`만 예외적으로 짚어둔다 — tag가 없으면 `--ref` 기준으로 태그를 자동 생성하는 부작용이 있지만(SDK `CreateReleaseInput` doc comment 참고), `mr_merge`가 제외된 이유("GitLab에 되돌리는 API가 없음")와 다르다: 릴리스 자체는 재호출로 갱신 가능하고, 자동 생성된 태그도 저장소에 남아있는 참조일 뿐 코드·히스토리를 파괴하지 않는다(강제 push/force-delete류와 다름). 그래서 `mr_merge`와 달리 별도 사용자 논의 없이 포함하되, Description에 부작용을 명시해 AI가 tag 존재 여부를 먼저 확인하도록 유도한다.
+전환했지만 **제외 근거 두 개는 사라지지 않았다** — 여전히 되돌릴 수 없고, 여전히 `--agent` 모드에서 확인 프롬프트를 타지 않는다. 바뀐 것은 그 위험을 알고 감수하기로 한 판단이다. 그래서:
+
+- **코드 게이팅은 없고 도구 Description이 유일한 안전장치다.** `IRREVERSIBLE`과 "사용자가 명시적으로 병합을 요청했을 때만 호출"을 Description에 담는다 — 이 문구를 약화시키지 않는다.
+- **`--yes`를 항상 붙인다.** `--agent`가 이미 프롬프트를 생략하므로 중복 안전장치이며, `mr_close`·`pr_merge`와 같은 패턴이다.
+- **선례는 `github-mcp`의 `pr_merge`다.** 되돌릴 수 없다는 점이 동일한데 2026-07-13에 같은 판단으로 갈렸다가(GitHub은 포함, GitLab은 제외) 이번에 같은 쪽으로 정리됐다.
+- `mr_merge`는 **삭제류가 아니면서 되돌릴 수 없는** 첫 gitlab-mcp 도구다. 이후 같은 등급을 판단할 때 "삭제류만 위험하다"로 읽지 않는다.
+
+**`pipeline_retry`/`pipeline_cancel`/`pipeline_job_retry`/`pipeline_job_cancel`을 `mr_merge` 수준의 별도 논의 없이 포함한 이유(2026-07-22)**: 당시 `mr_merge`가 제외돼 있던 근거는 "GitLab에 병합을 되돌리는 API가 없다"는 점이었다(`mr_merge` 자체는 2026-08-23에 포함으로 전환됐다 — 위 문단 참고. 아래 판단의 논리는 그대로 유효하다). 재시도/취소는 정반대다 — `RetryJob`으로 취소를, `CancelJob`으로 실행 중인 재시도를 서로 되돌릴 수 있어(`go-integrations-sdk/docs/design.md`의 "비자명한 설계 결정" 참고, 취소가 위험하지 않다는 판단이 SDK 세션에서 사용자 확인을 거쳐 확정됨) `mr_close`/`issue_close`(되돌릴 수 있는 쓰기, 바로 포함)와 같은 등급이다. 파이프라인 장애 대응 중 이 기능들이 없어 GitLab REST API를 curl로 직접 우회하고 있었다는 실사용 필요성도 확인됐다.
+
+**SDK 기능 확장에 맞춰 32개 툴을 일괄 추가함(2026-07-26)**: MR 리뷰어 지정 이슈를 계기로 SDK(`pkg/gitlab v0.11.0`) → `gitlab-cli`(`v0.3.0`) → `gitlab-mcp` 순서로 마일스톤/전역 검색/시간 추적/커밋/변경 이력/저장소 트리/Releases를 추가했다. 대부분은 읽기 전용이거나 `mr_close`/`pipeline_retry`류와 같은 등급(되돌릴 수 있는 쓰기)이라 개별 논의 없이 포함했다. `release_create`만 예외적으로 짚어둔다 — tag가 없으면 `--ref` 기준으로 태그를 자동 생성하는 부작용이 있지만(SDK `CreateReleaseInput` doc comment 참고), 당시 `mr_merge`가 제외돼 있던 이유("GitLab에 되돌리는 API가 없음")와 다르다: 릴리스 자체는 재호출로 갱신 가능하고, 자동 생성된 태그도 저장소에 남아있는 참조일 뿐 코드·히스토리를 파괴하지 않는다(강제 push/force-delete류와 다름). 그래서 `mr_merge`와 달리 별도 사용자 논의 없이 포함하되, Description에 부작용을 명시해 AI가 tag 존재 여부를 먼저 확인하도록 유도한다.
 
 ### dooray-mcp
 

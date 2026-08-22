@@ -23,23 +23,23 @@
 
 ## 작업 항목
 
-- [ ] `internal/tools/mr.go` — `MRMergeInput` 신설. `project`/`iid` + CLI 플래그 6개 대응
+- [x] `internal/tools/mr.go` — `MRMergeInput` 신설. `project`/`iid` + CLI 플래그 6개 대응
       (`squash`, `remove_source_branch`, `merge_commit_message`, `squash_commit_message`, `sha`,
       `merge_when_pipeline_succeeds`)
-- [ ] `internal/tools/mr.go` — `mr_merge` 등록. `--yes`를 항상 붙이고 Description에 되돌릴 수 없음을 명시
-- [ ] `internal/tools/register_test.go` — `wantCount` 78 → 79
-- [ ] `docs/mcp-design.md` — 화이트리스트 표에 `mr_merge` 행 추가(등급: 쓰기, **되돌릴 수 없음**)
-- [ ] `docs/mcp-design.md` — **제외 근거 문단 개정.** 제외였던 사실과 전환 근거·날짜를 함께 남긴다.
+- [x] `internal/tools/mr.go` — `mr_merge` 등록. `--yes`를 항상 붙이고 Description에 되돌릴 수 없음을 명시
+- [x] `internal/tools/register_test.go` — `wantCount` 78 → 79
+- [x] `docs/mcp-design.md` — 화이트리스트 표에 `mr_merge` 행 추가(등급: 쓰기, **되돌릴 수 없음**)
+- [x] `docs/mcp-design.md` — **제외 근거 문단 개정.** 제외였던 사실과 전환 근거·날짜를 함께 남긴다.
       기록을 지우지 않는다 — 왜 한 번 제외됐는지가 다음 판단에 필요하다
-- [ ] `services/gitlab-mcp/README.md` — 노출 tool 목록에 추가
-- [ ] `skills/gitlab-mcp/SKILL.md` — 목록에 추가
-- [ ] `CHANGELOG.md`, `changelog/20260823.md` — 코드 변경이 있으므로 작성
+- [x] `services/gitlab-mcp/README.md` — 노출 tool 목록에 추가
+- [x] `skills/gitlab-mcp/SKILL.md` — 목록에 추가
+- [x] `CHANGELOG.md`, `changelog/20260823.md` — 코드 변경이 있으므로 작성
 
 ## 완료 기준
 
-- [ ] `go build ./...` / `go vet ./...` / `go test ./...` 통과 (`services/gitlab-mcp`)
-- [ ] `register_test.go`의 tool 개수 검증 통과
-- [ ] `mr_merge`의 Description에 "되돌릴 수 없음"과 "사용자가 명시적으로 병합을 요청했을 때만 호출"이
+- [x] `go build ./...` / `go vet ./...` / `go test ./...` 통과 (`services/gitlab-mcp`)
+- [x] `register_test.go`의 tool 개수 검증 통과
+- [x] `mr_merge`의 Description에 "되돌릴 수 없음"과 "사용자가 명시적으로 병합을 요청했을 때만 호출"이
       담겨 있다 — 코드 게이팅이 없어 이 문구가 유일한 안전장치다
 
 ## 비고
