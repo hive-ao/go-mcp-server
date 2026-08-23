@@ -1,0 +1,68 @@
+# slack-mcp — Slack MCP 서버
+
+AI가 Slack으로 메시지를 보내고 채널·스레드·사용자를 조회할 수 있게 하는 기능. `go-integrations-sdk/pkg/slack` → `go-slack-cli` → `services/slack-mcp` 3계층으로 구현한다.
+
+이 문서가 이 기능의 **유일한 진입점**이다. 저장소 3곳에 작업이 걸쳐 있다.
+
+## 📌 업무 지침
+
+- **API(송신·조회)만 만든다. 수신은 범위 밖이다** (2026-08-23 사용자 지시). Socket Mode(WebSocket 상시 연결)는 daemon형 서비스가 할 일이고 stdio 어댑터가 할 일이 아니다. SDK·CLI·MCP 어디에도 수신 코드를 넣지 않는다.
+- **Telegram은 구현하지 않는다** (2026-08-23 사용자 결정). 근거는 아래 "Notes" 참고 — 다시 논의하지 않는다.
+- **삭제는 SDK에 만들지 않고 MCP에 거부 스텁만 둔다.** `go-integrations-sdk`의 저장소 고유 지침(삭제 미제공)이 최상위 제약이다.
+- **navi(`/Volumes/Develop/workspace/github/navi`, `github.com/syakuis/my-agent`)는 기능·구조 참고용이다.** 어떤 기능이 필요한지와 어떻게 추상화했는지만 참고한다 — **코드도, 라이브러리 선택도, 버전도 그대로 물려받지 않는다.** 그 저장소는 `develop` 브랜치 기준이며 이 기능 작업으로 수정하지 않는다.
+- **계획 문서는 별도 커밋.** CLI 저장소 신규 생성은 사용자 승인 후.
+
+## 🎯 Why
+
+- AI가 Slack으로 결과를 보내거나 채널·스레드를 조회할 수단이 없다. 현재 메신저 연동은 `dooray-mcp`의 `messenger_*` 툴뿐이다.
+- navi가 이미 Slack 송신을 구현해 **필요한 기능과 토큰 종류가 검증돼 있다** — 그 지식을 SDK로 승격시킨다.
+- 기존 MCP 5종과 동일한 stdio 어댑터 구조를 쓴다 — 새 서비스 형태를 만들지 않는다 ([mcp-design.md](../mcp-design.md)).
+
+## ⚠️ 확인할 것 (Brain Dump)
+
+- **봇 토큰(`xoxb-`)만 필요하다.** 앱 토큰(`xapp-`)은 Socket Mode(수신) 전용이라 이 범위에서는 쓰지 않는다 — navi가 둘 다 요구하는 것과 다르다 (`navi/services/messenger-relay/internal/messenger/slack.go:70`).
+- **라이브러리는 `slack-go/slack` v0.29.0.** Slack 공식 Go SDK는 존재하지 않고 이게 사실상 표준이다(`nlopes/slack`은 이 저장소로 이관된 뒤 deprecated). `pkg/github`(go-github)·`pkg/gitlab`(go-gitlab)이 서드파티 래퍼를 쓰는 것과 같은 방식이다.
+- 🔴 **`slack-go/slack`은 아직 v0.x라 마이너 릴리스에서 하위 호환이 깨질 수 있다**(저장소가 명시). `go.mod`에 정확한 버전을 고정하고 올릴 때 변경 로그를 본다. navi는 v0.15.0에 머물러 있어 현행과 14 마이너 차이가 나므로 **navi 코드의 호출 시그니처를 그대로 믿지 않는다.**
+- **읽기는 요청 시점 조회다.** `conversations.history`·`conversations.replies`로 과거 메시지를 가져올 수 있으므로 수신 없이도 AI가 채널 내용을 읽는다. 못 하는 것은 "새 메시지가 오면 AI가 자동으로 깨어나는 것"뿐이다.
+- **코드블록 전송은 별도 커맨드로 만들지 않는다.** `--code` 플래그로 처리한다. navi는 `SendCode`/`ReplyCode`로 메서드를 나눴지만 CLI에서는 플래그가 자연스럽다.
+- **툴 이름이 `dooray-mcp`와 의미상 겹친다** (`messenger_channel_list`, `messenger_send`, `messenger_dm`). `slack-mcp`는 서비스 자체가 분리돼 있으므로 접두어 없이 `channel_list`·`message_send`로 둔다.
+
+## 🔥 Priority To Do
+
+- [ ] **1단계 SDK**: `go-integrations-sdk/pkg/slack`
+- [ ] **2단계 CLI**: `go-slack-cli` 신규 저장소
+- [ ] **3단계 MCP**: `services/slack-mcp`
+
+## 🛠 Task Breakdown
+
+- **1단계 SDK**: 송신·조회 함수 12개 + `APIError`. 수신·삭제 없음 → [작업 문서](../../../go-integrations-sdk/docs/work-20260823-slack-sdk.md)
+- **2단계 CLI**: `go-grafana-cli` 구조를 따른다. **저장소가 아직 없어 계획은 아래 절에 둔다.**
+- **3단계 MCP**: 툴 12개 (읽기 7 + 쓰기 4 + 거부 스텁 1) → [작업 문서](../work-20260823-slack-mcp.md)
+
+## 2단계 상세 — go-slack-cli (저장소 미생성)
+
+저장소를 만들 때 **이 절을 그 저장소의 `docs/work-20260823-slack-cli.md`로 옮긴다.**
+
+`go-grafana-cli` 구조를 따른다. 설정은 `~/.slack-cli/config.yaml`, `slack-cli config init`으로 생성(봇 토큰만 입력, 화면에 표시하지 않음). 우선순위 `플래그 > SLACK_CLI_* 환경변수 > config.yaml`. `build.sh` → `~/.local/bin/slack-cli`. **전 커맨드 `--agent --json` 필수.**
+
+| 커맨드 | SDK 함수 | 주요 플래그 |
+|---|---|---|
+| `config init` | — | 봇 토큰(`xoxb-`) 입력 |
+| `channel list` | `ListChannels` | `--types public,private` |
+| `channel view <id>` | `GetChannel` | |
+| `channel members <id>` | `ListChannelMembers` | |
+| `message list <channel>` | `ListMessages` | `--limit`(기본 20) |
+| `thread view <channel> <ts>` | `ListThreadReplies` | |
+| `user list` | `ListUsers` | |
+| `user view <id>` | `GetUser` | |
+| `message send <channel>` | `PostMessage` | `--text`, `--code` |
+| `message reply <channel> <ts>` | `PostReply` | `--text`, `--code` |
+| `message update <channel> <ts>` | `UpdateMessage` | `--text` |
+| `dm send <user>` | `PostDM` | `--text`, `--code` |
+
+## 📝 Notes
+
+- 🔴 **Telegram을 제외한 이유 (2026-08-23 사용자 결정 — 재논의하지 않는다).** Telegram Bot API에는 **대화 이력 조회 API가 없다.** `getUpdates`는 저장된 메시지 조회가 아니라 봇의 미수신 업데이트 큐를 비우는 것이고, 한 번 가져가면 영구 삭제되며 안 가져가도 24시간 후 버려진다. 그룹에서는 privacy mode면 멘션·명령어만 들어온다. 즉 Telegram에서 메시지를 읽으려면 **상시 daemon이 받아서 우리 저장소에 쌓아야** 하고(조회 대상이 Telegram이 아니라 우리 DB가 된다), 그건 "api만"의 범위를 넘는다. 개인 계정 MTProto API는 이력 조회가 되지만 봇이 아니라 사용자 계정 로그인이라 성격·리스크가 다르다.
+- **navi는 이 기능과 역할이 다르다.** navi는 수신까지 하는 relay(메신저 → Redis Stream → AI → 메신저)이고, 이 기능은 AI가 능동적으로 호출하는 송신·조회 도구다. 나중에 수신이 필요해지면 `*-webhook-mcp`/`*-poll-mcp` 계열(daemon형)로 별도 검토한다.
+- Slack `chat.delete`는 SDK에 함수를 만들지 않으므로 CLI에도 노출 경로가 없다. MCP의 거부 스텁만 존재한다.
+- **파일 업로드·리액션·핀 고정은 제외한다.** 첫 버전은 텍스트 송신과 조회로 한정한다. 필요해지면 SDK부터 별도 작업으로 채운다.
