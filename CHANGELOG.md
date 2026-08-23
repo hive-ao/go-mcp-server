@@ -6,6 +6,8 @@
 - `kafka-mcp` 신설(툴 9개) — `go-integrations-sdk/pkg/kafka`(franz-go/kadm 기반 조회 전용 클라이언트, 신규 저장소) → `go-kafka-cli`(신규 저장소) → `services/kafka-mcp` 3계층으로 Kafka 클러스터·토픽·컨슈머 그룹 조회와 그룹 미가입 메시지 조회(`message_peek`)를 노출했다. `topic_delete`는 CLI에 대응 명령이 없어도 항상-거부 스텁으로 등록했다. 상세 내용은 `changelog/20260823.md` 참고
 - `slack-mcp` 신설(툴 12개) — `go-integrations-sdk/pkg/slack`(slack-go 기반, 신규 저장소) → `go-slack-cli`(신규 저장소) → `services/slack-mcp` 3계층으로 Slack 채널·스레드·사용자 조회와 메시지 송신(전송·답글·수정·DM)을 노출했다. 다른 다섯과 달리 쓰기가 존재 이유인 서비스다. `message_delete`만 항상-거부 스텁. 상세 내용은 `changelog/20260823.md` 참고
 - `grafana-mcp` 확장(10개 → 28개 툴) — `pkg/grafana` → `go-grafana-cli` → `services/grafana-mcp` 3계층에 Prometheus 메트릭, Alerting 규칙/컨택트 포인트/라우팅/발화 알림, Annotations, Tempo 트레이스 조회 18개를 추가했다. `/api/ds/query` 범용 실행기는 쓰지 않는다(MySQL 데이터소스가 붙어 있어 임의 SQL 실행 경로가 생긴다). Incidents/OnCall/Sift/Pyroscope는 플러그인·데이터소스 미설치로 제외. 상세 내용은 `changelog/20260823.md` 참고
+- kafka/slack/grafana SDK 태그 발행(`pkg/kafka/v0.1.0`, `pkg/slack/v0.1.0`, `pkg/grafana/v0.3.0`) + 각 CLI `go.mod`를 실제 태그로 전환해 로컬 `go.work` 오버레이 의존을 없앴다. 이어서 slack-mcp(쓰기 포함)·grafana-mcp를 실 자격증명으로 실제 인스턴스 대상 검증 완료. 상세 내용은 `changelog/20260823.md` 참고
+- `slack-poll-mcp` 신설 — Slack 채널 메시지를 폴링으로 수집해 `list_events`/`wait_for_event`로 노출하는 daemon형 서비스. `github-poll-mcp` 등과 동일한 폴링 패턴을 재사용했고, 실 봇 토큰으로 실제 채널 대상 검증까지 완료했다. 상세 내용은 `changelog/20260823.md` 참고
 
 ## 2026-08-09
 
