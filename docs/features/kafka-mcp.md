@@ -62,7 +62,7 @@ Kafka 클러스터를 AI가 조회할 수 있게 하는 기능. `go-integrations
 
 **핵심 팩트**
 - 실제 Kafka 브로커 대상 조회는 아직 검증되지 않았다 — 로컬에 Docker Kafka가 없어, 지금까지의 검증은 전부 "연결 시도가 올바르게 실패하는가"까지다. 실제 데이터로의 검증은 브로커가 준비된 뒤 별도로 필요하다
-- `go-integrations-sdk/pkg/kafka`·`go-kafka-cli` 둘 다 태그 미발행 상태다 — 이 상태로는 `go get`으로 정식 설치가 안 되고, 형제 디렉터리 clone + 로컬 `go.work`가 유일한 빌드 경로다
+- `go-integrations-sdk/pkg/kafka/v0.1.0` 태그를 발행·push했다(2026-08-23) — `go-kafka-cli`의 committed `go.mod`가 이제 이 버전을 `require`하며 로컬 `go.work` 없이도 빌드된다. 다만 `go-kafka-cli` 저장소 자신은 아직 태그가 없어, `services/kafka-mcp/build.sh`가 GitLab Package Registry에서 `kafka-cli` 바이너리를 자동으로 받는 경로는 여전히 없다 — 소스를 clone해 `./build.sh`로 직접 빌드해야 한다
 
 ## 📝 Notes
 
