@@ -7,3 +7,4 @@ dooray-webhook-mcp: cd services/dooray-webhook-mcp && go run ./cmd
 github-poll-mcp: cd services/github-poll-mcp && go run ./cmd
 gitlab-poll-mcp: cd services/gitlab-poll-mcp && go run ./cmd
 dooray-poll-mcp: cd services/dooray-poll-mcp && go run ./cmd
+slack-poll-mcp: cd services/slack-poll-mcp && go run ./cmd
