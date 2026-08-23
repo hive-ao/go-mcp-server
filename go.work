@@ -13,4 +13,5 @@ use (
 	./services/gitlab-poll-mcp
 	./services/gitlab-webhook-mcp
 	./services/grafana-mcp
+	./services/kafka-mcp
 )

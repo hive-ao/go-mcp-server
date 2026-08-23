@@ -19,6 +19,8 @@
 
 `grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`) → `services/grafana-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-07-19). envelope 모양은 다른 넷과 동일(단일 객체 `data`)하지만, `grafana-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라 노출 툴이 전부 읽기 전용이고 `internal/tools/delete.go`(항상-거부 삭제 스텁)가 없다는 점이 다른 넷과 다르다 — 자세한 내용은 아래 "grafana-mcp" 절 참고.
 
+`kafka-cli`(`/Users/sk.choi/develop/devtools/go-kafka-cli`) → `services/kafka-mcp`(9개 툴)도 동일 패턴으로 추가했다(2026-08-23). `kafka-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/kafka`)도 조회 전용이지만, grafana-mcp와 달리 `internal/tools/delete.go`(`topic_delete` 항상-거부 스텁 1개)가 있다 — 자세한 내용은 아래 "kafka-mcp" 절 참고.
+
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
 두 CLI의 재사용 가능한 로직(`internal/api`, `internal/dooray`, `internal/config` 등)은 전부 `internal/` 아래에 있어 Go 언어 규칙상 다른 모듈에서 import할 수 없다. 검토한 대안:
@@ -520,6 +522,24 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `loki_label_values` | `loki label-values` | 읽기 |
 
 제외: `config init` — Grafana 호스트/토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 넷의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙).
+
+### kafka-mcp
+
+`kafka-cli`도 내부 SDK(`go-integrations-sdk/pkg/kafka`)가 조회 전용이라 produce·토픽 생성/삭제/설정 변경·오프셋 커밋 명령이 원천적으로 없다. 다만 `grafana-mcp`와 달리 삭제류 절이 있다 — `topic_delete`는 CLI에 대응하는 명령 자체가 없어도 툴로만 등록해 항상 거부한다(`climcp.RegisterRefusedTool`, CLI를 전혀 건드리지 않는다). 토픽 삭제 요청이 실제로 들어올 개연성이 grafana의 대시보드/폴더보다 높다고 판단해서다(`docs/features/kafka-mcp.md` 참고).
+
+| 툴 | kafka-cli 호출 | 비고 |
+|---|---|---|
+| `cluster_info` | `cluster info` | 읽기 |
+| `topic_list` | `topic list` | 읽기 |
+| `topic_view` | `topic view` | 읽기 |
+| `topic_config` | `topic config` | 읽기 |
+| `topic_offsets` | `topic offsets` | 읽기 |
+| `group_list` | `group list` | 읽기 |
+| `group_view` | `group view` | 읽기 (존재하지 않는 그룹은 에러가 아니라 `state: "Dead"`) |
+| `message_peek` | `message peek` | 읽기 (컨슈머 그룹에 절대 join하지 않는다) |
+| `topic_delete` | — | **항상 거부** — CLI에 삭제 명령 자체가 없다 |
+
+제외: `config init` — bootstrap 서버 주소를 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 서비스의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙).
 
 ### CLI 바이너리 배포 (GitLab Package Registry)
 

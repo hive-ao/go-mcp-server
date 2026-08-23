@@ -1,0 +1,46 @@
+# kafka-mcp
+
+`kafka-cli`(`/Users/sk.choi/develop/devtools/go-kafka-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `kafka-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+
+`kafka-cli`의 내부 SDK(`go-integrations-sdk/pkg/kafka`)가 조회 전용이라, 이 서버가 노출하는 툴도 거의 전부 읽기 전용이다 — `topic_delete`만 예외로, CLI에 없는 삭제를 사람이 직접 하도록 안내하는 항상-거부 스텁이다(`internal/tools/delete.go`).
+
+## 사전 준비
+
+`kafka-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
+
+- PATH에 설치 (기본으로 탐색하는 방식) — `go-kafka-cli` 소스를 체크아웃해 `./build.sh`로 직접 빌드
+- `KAFKA_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
+
+`kafka-cli` 자체의 설정(`~/.kafka-cli/config.yaml` 또는 `KAFKA_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명(및 bootstrap 서버 주소)을 다루지 않는다.
+
+`go-kafka-cli`에는 아직 발행된 git tag가 없어, `gitlab-mcp`/`grafana-mcp` 등의 `build.sh`처럼 GitLab Package Registry에서 CLI 바이너리를 자동 다운로드하는 옵션은 이 서비스에 없다 — 태그가 생기면 후속 작업으로 추가한다.
+
+## 빌드 및 설치
+
+```bash
+./build.sh
+```
+
+현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin/kafka-mcp`에 설치한다 (sudo 불필요). arm64/amd64 산출물은 `./dist/`에 남는다.
+
+## mcp.json 연결 (Claude Code, Codex 등)
+
+```json
+{
+  "mcpServers": {
+    "kafka": {
+      "command": "/absolute/path/to/kafka-mcp"
+    }
+  }
+}
+```
+
+PATH에 설치했다면 `"command": "kafka-mcp"`만으로 충분하다. 등록 절차·전역 등록·세션 재시작·동작 확인까지 전체 가이드는 [루트 `README.md`의 "mcp.json 등록 및 사용"](../../README.md#mcpjson-등록-및-사용)을 참고한다.
+
+## 노출 툴
+
+`cluster_info`, `topic_list`, `topic_view`, `topic_config`, `topic_offsets`, `group_list`, `group_view`, `message_peek`, `topic_delete`(항상 거부)
+
+`message_peek`은 컨슈머 그룹에 절대 join하지 않는다 — 파티션·오프셋을 직접 지정해 읽고, 운영 컨슈머의 오프셋을 건드릴 방법이 없다.
+
+전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고한다. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.
