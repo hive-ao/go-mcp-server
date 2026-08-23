@@ -26,13 +26,14 @@ go-mcp-server/
 | [`services/github-mcp`](./services/github-mcp) | `github-cli` (서브프로세스) | GitHub 저장소·이슈·PR·라벨·webhook·Actions를 MCP 툴로 노출 |
 | [`services/grafana-mcp`](./services/grafana-mcp) | `grafana-cli` (서브프로세스) | Grafana 대시보드·폴더·데이터소스와 Loki 로그 조회를 MCP 툴로 노출 (읽기 전용) |
 | [`services/kafka-mcp`](./services/kafka-mcp) | `kafka-cli` (서브프로세스) | Kafka 클러스터·토픽·컨슈머 그룹 조회와 그룹 미가입 메시지 조회를 MCP 툴로 노출 (거의 전부 읽기 전용, `topic_delete`만 항상-거부 스텁) |
+| [`services/slack-mcp`](./services/slack-mcp) | `slack-cli` (서브프로세스) | Slack 채널·스레드·사용자 조회와 메시지 송신(전송·답글·DM)을 MCP 툴로 노출 (`message_delete`만 항상-거부 스텁) |
 | [`services/gitlab-webhook-mcp`](./services/gitlab-webhook-mcp) | GitLab 웹훅 (수신) | GitLab 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |
 | [`services/dooray-webhook-mcp`](./services/dooray-webhook-mcp) | Dooray 웹훅 (수신) | Dooray 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |
 | [`services/github-poll-mcp`](./services/github-poll-mcp) | GitHub (폴링) | 이슈·PR·워크플로우 실행 변경을 폴링으로 수집해 `list_events`/`wait_for_event`로 노출 — 웹훅을 받을 수 없는 환경의 대안 |
 | [`services/gitlab-poll-mcp`](./services/gitlab-poll-mcp) | GitLab (폴링) | 이슈·MR 변경을 폴링으로 수집해 `list_events`/`wait_for_event`로 노출 — `gitlab-webhook-mcp`와 같은 목적, 웹훅 대신 폴링 |
 | [`services/dooray-poll-mcp`](./services/dooray-poll-mcp) | Dooray (폴링) | 업무(post) 변경을 폴링으로 수집해 `list_events`/`wait_for_event`로 노출 — `dooray-webhook-mcp`와 같은 목적, 웹훅 대신 폴링 |
 
-앞의 여섯 서비스(`gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`/`grafana-mcp`/`kafka-mcp`)는 CLI 소스를 재사용하지 않고 설치된 바이너리를 `--agent --json`으로 서브프로세스 실행하는 stdio 기반 무상태 어댑터다 — Claude Code·Codex 같은 AI 코딩 호스트가 세션마다 spawn한다. `git-mcp`는 여러 저장소를 한 번에 다루는 `git-cli`의 특성상 결과가 저장소별 배열로 온다는 점이 다른 것들과 다르다. `grafana-mcp`는 감싸는 CLI(`grafana-cli`)의 내부 SDK가 조회 전용이라 노출 툴 전부가 읽기 전용이고, 항상-거부 삭제 스텁이 없다. `kafka-mcp`도 내부 SDK가 조회 전용이지만 예외가 하나 있다 — `topic_delete` 항상-거부 스텁을 둔다(CLI에 삭제 커맨드가 없어도, 토픽 삭제 요청이 실제로 들어올 개연성이 높다고 판단해서다). 설계 배경은 [`docs/mcp-design.md`](./docs/mcp-design.md) 참고.
+앞의 일곱 서비스(`gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`/`grafana-mcp`/`kafka-mcp`/`slack-mcp`)는 CLI 소스를 재사용하지 않고 설치된 바이너리를 `--agent --json`으로 서브프로세스 실행하는 stdio 기반 무상태 어댑터다 — Claude Code·Codex 같은 AI 코딩 호스트가 세션마다 spawn한다. `git-mcp`는 여러 저장소를 한 번에 다루는 `git-cli`의 특성상 결과가 저장소별 배열로 온다는 점이 다른 것들과 다르다. `grafana-mcp`는 감싸는 CLI(`grafana-cli`)의 내부 SDK가 조회 전용이라 노출 툴 전부가 읽기 전용이고, 항상-거부 삭제 스텁이 없다. `kafka-mcp`도 내부 SDK가 조회 전용이지만 예외가 하나 있다 — `topic_delete` 항상-거부 스텁을 둔다(CLI에 삭제 커맨드가 없어도, 토픽 삭제 요청이 실제로 들어올 개연성이 높다고 판단해서다). `slack-mcp`는 이 중 유일하게 쓰기(메시지 송신)가 존재 이유인 서비스다 — `message_delete`만 kafka-mcp와 같은 이유로 항상-거부 스텁이다. 설계 배경은 [`docs/mcp-design.md`](./docs/mcp-design.md) 참고.
 
 뒤의 다섯 서비스(`gitlab-webhook-mcp`/`dooray-webhook-mcp`/`github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp`)는 성격이 다르다 — 범용 MCP client를 대상으로 하며, 웹훅 수신·폴링이 클라이언트 접속 여부와 무관하게 계속 동작해야 하므로 Streamable HTTP로 상시 구동되는 daemon이다. 이벤트는 `pkg/eventmcp`(bbolt)에 영속화된다. `github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp`는 MCP 호스트가 서버가 아니라 웹훅을 받을 수 없는 환경을 위한 폴링 대안이다 — GitLab/Dooray는 이미 웹훅 수신형 서비스가 있지만, 웹훅을 받을 수 없는 네트워크 환경(방화벽 등)에서는 폴링만이 유일한 선택지다. 설계 배경은 [`docs/event-mcp-design.md`](./docs/event-mcp-design.md) 참고, 사용법은 아래 "이벤트 수집 서비스 실행" 참고.
 
@@ -40,15 +41,15 @@ go-mcp-server/
 
 ### 1. 사전 준비
 
-- `gitlab-cli`, `dooray-cli`, `git-cli`, `github-cli`, `grafana-cli`, `kafka-cli`가 설치되어 있고 각자 설정이 끝나 있어야 한다 (`~/.gitlab-cli/config.yaml`, `~/.config/dooray-cli/config.yaml`, `~/.git-cli/config.yaml`(clone에만 필요), `~/.github-cli/config.yaml`, `~/.grafana-cli/config.yaml`, `~/.kafka-cli/config.yaml` 또는 해당 환경변수). `git-cli`는 `--agent --json` 모드를 지원하는 버전이어야 한다(`go-git-cli`의 `docs/work-20260713-2.md` 이후). 이 MCP 서버들은 자격증명을 다루지 않고 그대로 서브프로세스로 위임한다.
-- 바이너리를 PATH에서 못 찾으면 `GITLAB_MCP_CLI_BIN`/`DOORAY_MCP_CLI_BIN`/`GIT_MCP_CLI_BIN`/`GITHUB_MCP_CLI_BIN`/`GRAFANA_MCP_CLI_BIN`/`KAFKA_MCP_CLI_BIN` 환경변수로 경로를 직접 지정할 수 있다.
-- `gitlab-cli`/`dooray-cli`/`git-cli`/`github-cli` 모두 원본 CLI 저장소를 체크아웃하지 않고도 준비할 수 있다 — `GITLAB_PACKAGE_TOKEN` 환경변수(GitLab Personal Access Token, scope: `read_api`)를 설정하면 각 서비스의 `build.sh`(`services/gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`)가 GitLab Package Registry에서 바이너리를 받아 함께 설치한다. 자세한 내용은 각 서비스 README 참고. `grafana-cli`/`kafka-cli`는 아직 발행된 git tag가 없어 이 다운로드 옵션이 없다 — `go-grafana-cli`/`go-kafka-cli` 저장소를 직접 체크아웃해 `./build.sh`로 빌드해야 한다.
+- `gitlab-cli`, `dooray-cli`, `git-cli`, `github-cli`, `grafana-cli`, `kafka-cli`, `slack-cli`가 설치되어 있고 각자 설정이 끝나 있어야 한다 (`~/.gitlab-cli/config.yaml`, `~/.config/dooray-cli/config.yaml`, `~/.git-cli/config.yaml`(clone에만 필요), `~/.github-cli/config.yaml`, `~/.grafana-cli/config.yaml`, `~/.kafka-cli/config.yaml`, `~/.slack-cli/config.yaml` 또는 해당 환경변수). `git-cli`는 `--agent --json` 모드를 지원하는 버전이어야 한다(`go-git-cli`의 `docs/work-20260713-2.md` 이후). 이 MCP 서버들은 자격증명을 다루지 않고 그대로 서브프로세스로 위임한다.
+- 바이너리를 PATH에서 못 찾으면 `GITLAB_MCP_CLI_BIN`/`DOORAY_MCP_CLI_BIN`/`GIT_MCP_CLI_BIN`/`GITHUB_MCP_CLI_BIN`/`GRAFANA_MCP_CLI_BIN`/`KAFKA_MCP_CLI_BIN`/`SLACK_MCP_CLI_BIN` 환경변수로 경로를 직접 지정할 수 있다.
+- `gitlab-cli`/`dooray-cli`/`git-cli`/`github-cli` 모두 원본 CLI 저장소를 체크아웃하지 않고도 준비할 수 있다 — `GITLAB_PACKAGE_TOKEN` 환경변수(GitLab Personal Access Token, scope: `read_api`)를 설정하면 각 서비스의 `build.sh`(`services/gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`)가 GitLab Package Registry에서 바이너리를 받아 함께 설치한다. 자세한 내용은 각 서비스 README 참고. `grafana-cli`/`kafka-cli`/`slack-cli`는 아직 발행된 git tag가 없어 이 다운로드 옵션이 없다 — 각 CLI 저장소를 직접 체크아웃해 `./build.sh`로 빌드해야 한다.
   - 발급: GitLab 웹 → 우측 상단 프로필 → User Settings → Access Tokens → scope `read_api`로 생성.
   - CI가 사설 SDK(`go-integrations-sdk`)를 fetch할 때 쓰는 `SDK_DEPLOY_TOKEN`/`SDK_DEPLOY_TOKEN_USERNAME`(Deploy Token)과는 다른 토큰이다 — 이건 로컬에서 Package Registry API를 호출하는 용도다.
   - 매번 `export`하지 않으려면 저장소 루트에 `.env`(`.env.example` 복사)를 두면 각 서비스의 `build.sh`가 자동으로 읽는다. `.env`는 커밋하지 않는다(`.gitignore`). shell에 이미 `export`된 값이 있으면 `.env`보다 우선한다.
   - GitLab 호스트(`GITLAB_API_URL`)와 프로젝트 경로(`GITHUB_CLI_GITLAB_PROJECT` 등, 서비스별)도 환경변수/`.env`로 오버라이드할 수 있다 — 기본값이 이 프로젝트 기준으로 내장돼 있어 평소엔 비워둬도 된다. 자세한 옵션은 `.env.example` 참고.
 
-### 2. gitlab-mcp / dooray-mcp / git-mcp / github-mcp / grafana-mcp / kafka-mcp 빌드 및 설치
+### 2. gitlab-mcp / dooray-mcp / git-mcp / github-mcp / grafana-mcp / kafka-mcp / slack-mcp 빌드 및 설치
 
 각 서비스의 `build.sh`가 현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin`에 설치한다 (sudo 불필요).
 
@@ -59,6 +60,7 @@ go-mcp-server/
 ./services/github-mcp/build.sh
 ./services/grafana-mcp/build.sh
 ./services/kafka-mcp/build.sh
+./services/slack-mcp/build.sh
 ```
 
 `~/.local/bin`이 PATH에 없다면 셸 설정에 추가한다. `dist/`(서비스별 아키텍처 산출물)는 `.gitignore`에 포함되어 커밋되지 않는다.
@@ -77,7 +79,8 @@ go-mcp-server/
     "git": { "command": "git-mcp" },
     "github": { "command": "github-mcp" },
     "grafana": { "command": "grafana-mcp" },
-    "kafka": { "command": "kafka-mcp" }
+    "kafka": { "command": "kafka-mcp" },
+    "slack": { "command": "slack-mcp" }
   }
 }
 ```
@@ -93,6 +96,7 @@ claude mcp add git -- git-mcp
 claude mcp add github -- github-mcp
 claude mcp add grafana -- grafana-mcp
 claude mcp add kafka -- kafka-mcp
+claude mcp add slack -- slack-mcp
 ```
 
 **Codex**
@@ -117,6 +121,9 @@ command = "grafana-mcp"
 
 [mcp_servers.kafka]
 command = "kafka-mcp"
+
+[mcp_servers.slack]
+command = "slack-mcp"
 ```
 
 ### 4. 세션 재시작 필요
@@ -125,7 +132,7 @@ MCP 서버는 세션 시작 시점에 로드된다. `.mcp.json`을 새로 만들
 
 ### 5. 확인
 
-Claude Code에서는 `/mcp` 명령으로 등록된 서버와 상태를 확인할 수 있다. 정상 연결되면 "GitLab 그룹 목록 보여줘", "PROJ 프로젝트 업무 목록 조회해줘", "~/workspace/frontend 하위 저장소 상태 보여줘", "my-org/my-service 저장소 PR 목록 보여줘", "prod overview 대시보드 조회해줘", "orders 토픽 컨슈머 그룹 lag 보여줘" 같은 자연어 요청으로 바로 호출을 테스트할 수 있다. 노출된 전체 툴 목록은 [`services/gitlab-mcp/README.md`](./services/gitlab-mcp/README.md), [`services/dooray-mcp/README.md`](./services/dooray-mcp/README.md), [`services/git-mcp/README.md`](./services/git-mcp/README.md), [`services/github-mcp/README.md`](./services/github-mcp/README.md), [`services/grafana-mcp/README.md`](./services/grafana-mcp/README.md), [`services/kafka-mcp/README.md`](./services/kafka-mcp/README.md)를 참고한다.
+Claude Code에서는 `/mcp` 명령으로 등록된 서버와 상태를 확인할 수 있다. 정상 연결되면 "GitLab 그룹 목록 보여줘", "PROJ 프로젝트 업무 목록 조회해줘", "~/workspace/frontend 하위 저장소 상태 보여줘", "my-org/my-service 저장소 PR 목록 보여줘", "prod overview 대시보드 조회해줘", "orders 토픽 컨슈머 그룹 lag 보여줘", "#general 채널에 배포 완료 메시지 보내줘" 같은 자연어 요청으로 바로 호출을 테스트할 수 있다. 노출된 전체 툴 목록은 [`services/gitlab-mcp/README.md`](./services/gitlab-mcp/README.md), [`services/dooray-mcp/README.md`](./services/dooray-mcp/README.md), [`services/git-mcp/README.md`](./services/git-mcp/README.md), [`services/github-mcp/README.md`](./services/github-mcp/README.md), [`services/grafana-mcp/README.md`](./services/grafana-mcp/README.md), [`services/kafka-mcp/README.md`](./services/kafka-mcp/README.md), [`services/slack-mcp/README.md`](./services/slack-mcp/README.md)를 참고한다.
 
 ## Agent Skill
 
@@ -138,6 +145,7 @@ tool 수가 많고 다단계 워크플로우가 필요한 stdio MCP 서버는
 - `skills/github-mcp`
 - `skills/grafana-mcp`
 - `skills/kafka-mcp`
+- `skills/slack-mcp`
 
 저장소에 Skill 파일이 있는 것만으로 Host에 자동 설치되지는 않는다.
 사용하는 Agent의 개인 Skill 디렉터리에 저장소 원본을 심볼릭 링크하거나

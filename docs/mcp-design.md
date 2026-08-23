@@ -21,6 +21,8 @@
 
 `kafka-cli`(`/Users/sk.choi/develop/devtools/go-kafka-cli`) → `services/kafka-mcp`(9개 툴)도 동일 패턴으로 추가했다(2026-08-23). `kafka-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/kafka`)도 조회 전용이지만, grafana-mcp와 달리 `internal/tools/delete.go`(`topic_delete` 항상-거부 스텁 1개)가 있다 — 자세한 내용은 아래 "kafka-mcp" 절 참고.
 
+`slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`) → `services/slack-mcp`(12개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
+
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
 두 CLI의 재사용 가능한 로직(`internal/api`, `internal/dooray`, `internal/config` 등)은 전부 `internal/` 아래에 있어 Go 언어 규칙상 다른 모듈에서 import할 수 없다. 검토한 대안:
@@ -540,6 +542,27 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `topic_delete` | — | **항상 거부** — CLI에 삭제 명령 자체가 없다 |
 
 제외: `config init` — bootstrap 서버 주소를 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 서비스의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙).
+
+### slack-mcp
+
+`slack-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/slack`)는 채널·스레드·사용자 조회에 더해 메시지 송신을 제공한다 — 이 서비스는 다른 다섯과 달리 **쓰기(메시지 송신)가 존재 이유다.** `message_send`/`message_reply`/`dm_send`는 전송 후 취소할 수 없는 쓰기지만, GitLab의 `mr_merge`처럼 코드·히스토리를 되돌릴 수 없게 만드는 것이 아니라 "메시지가 이미 전달됐다"는 사회적 사실만 남기므로 별도 위험 등급 논의 없이 포함했다 — Description에 "전송 후 취소할 수 없다"만 명시한다. `message_delete`는 SDK에 대응 함수가 없어도 `kafka-mcp`의 `topic_delete`와 같은 이유로 항상-거부 스텁을 둔다. Socket Mode(이벤트 수신)는 SDK 자체에 없어 어느 툴도 노출하지 않는다.
+
+| 툴 | slack-cli 호출 | 비고 |
+|---|---|---|
+| `channel_list` | `channel list` | 읽기 |
+| `channel_view` | `channel view` | 읽기 |
+| `channel_members` | `channel members` | 읽기 |
+| `message_list` | `message list` | 읽기 |
+| `message_send` | `message send` | 쓰기 (전송 후 취소 불가) |
+| `message_reply` | `message reply` | 쓰기 (전송 후 취소 불가) |
+| `message_update` | `message update` | 쓰기 (되돌릴 수 있음 — 다시 update) |
+| `thread_view` | `thread view` | 읽기 (첫 원소는 스레드의 부모 메시지) |
+| `user_list` | `user list` | 읽기 |
+| `user_view` | `user view` | 읽기 |
+| `dm_send` | `dm send` | 쓰기 (전송 후 취소 불가) |
+| `message_delete` | — | **항상 거부** — SDK에 삭제 함수 자체가 없다 |
+
+제외: `config init` — 봇 토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 서비스의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙).
 
 ### CLI 바이너리 배포 (GitLab Package Registry)
 

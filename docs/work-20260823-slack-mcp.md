@@ -31,15 +31,15 @@
 
 ## 작업 순서
 
-- [ ] `services/slack-mcp` 생성 — `services/grafana-mcp` 구조 복제
-- [ ] `climcp.ResolveBinary("slack-cli", "SLACK_CLI_BIN")` 배선
-- [ ] 읽기 툴 7개 + 쓰기 툴 4개 `RegisterCLITool` 등록
-- [ ] `internal/tools/delete.go` — `message_delete` 거부 스텁
-- [ ] `services/README.md`에 서비스 추가
-- [ ] `docs/mcp-design.md`에 툴 매핑 표 + 제외 결정 근거 추가
-- [ ] `README.md` 서비스 목록 갱신
-- [ ] `CHANGELOG.md` + `changelog/20260823.md`
-- [ ] 실제 MCP 클라이언트로 툴 호출 검증
+- [x] `services/slack-mcp` 생성 — `services/grafana-mcp` 구조 복제
+- [x] `climcp.ResolveBinary("slack-cli", "SLACK_MCP_CLI_BIN")` 배선 (다른 서비스와 동일하게 `<SERVICE>_MCP_CLI_BIN` 명명 — 계획 문서의 `SLACK_CLI_BIN`은 오기)
+- [x] 읽기 툴 7개 + 쓰기 툴 4개 `RegisterCLITool` 등록
+- [x] `internal/tools/delete.go` — `message_delete` 거부 스텁
+- [x] `services/README.md`는 서비스별 목록이 없는 일반 규칙 문서라 수정 불필요 — 대신 저장소 루트 `go.work`(`use`)·`Makefile`(`SVCS`)에 등록했다 (`kafka-mcp`와 동일)
+- [x] `docs/mcp-design.md`에 툴 매핑 표 + 제외 결정 근거 추가
+- [x] `README.md` 서비스 목록 갱신
+- [x] `CHANGELOG.md` + `changelog/20260823.md`
+- [x] 실제 MCP 클라이언트로 툴 호출 검증 — stdio로 실제 slack-mcp 바이너리에 연결해 툴 12개 목록 확인, `channel_list`(가짜 토큰의 API 에러 정상 전달), `message_delete`(항상 거부) 호출 검증
 
 ## 결정 사항
 

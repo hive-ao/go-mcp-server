@@ -14,4 +14,5 @@ use (
 	./services/gitlab-webhook-mcp
 	./services/grafana-mcp
 	./services/kafka-mcp
+	./services/slack-mcp
 )
