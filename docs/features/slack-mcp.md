@@ -29,9 +29,9 @@ AI가 Slack으로 메시지를 보내고 채널·스레드·사용자를 조회�
 
 ## 🔥 Priority To Do
 
-- [ ] **1단계 SDK**: `go-integrations-sdk/pkg/slack`
-- [ ] **2단계 CLI**: `go-slack-cli` 신규 저장소
-- [ ] **3단계 MCP**: `services/slack-mcp`
+- [x] **1단계 SDK**: `go-integrations-sdk/pkg/slack`
+- [x] **2단계 CLI**: `go-slack-cli` 신규 저장소
+- [x] **3단계 MCP**: `services/slack-mcp`
 
 ## 🛠 Task Breakdown
 
@@ -42,6 +42,34 @@ AI가 Slack으로 메시지를 보내고 채널·스레드·사용자를 조회�
 ## 2단계 상세 — go-slack-cli
 
 계획이 [`go-slack-cli/docs/work-20260823-slack-cli.md`](../../../go-slack-cli/docs/work-20260823-slack-cli.md)로 이동했다 (2026-08-23 저장소 생성).
+
+## ✅ 결과
+
+**AS-IS → TO-BE**
+- AS-IS: AI가 Slack으로 결과를 보내거나 채널·스레드를 조회할 수단이 없었다
+- TO-BE: `slack` MCP 서버(툴 12개)로 채널·스레드·사용자 조회와 메시지 송신(전송·답글·수정·DM)을 한다
+
+**결정**
+- `message_send`/`message_reply`/`dm_send`를 별도 위험 등급 논의 없이 포함했다 — 전송 후
+  취소할 수 없는 쓰기지만, `mr_merge`처럼 코드·히스토리를 되돌릴 수 없게 만드는 게 아니라
+  "메시지가 전달됐다"는 사회적 사실만 남긴다. Description에 "전송 후 취소할 수 없다"만 명시했다
+- `message list`/`thread view`가 공유하는 결과 타입을 CLI의 형제 커맨드 패키지가 아니라
+  `cliutil`에 뒀다 — 패키지 경계 원칙(상위→하위, 형제 간 직접 참조 금지)을 지키기 위해서다
+- `go-integrations-sdk/pkg/slack`가 slack-go의 타입을 공개 API에 노출하지 않는다 —
+  slack-go가 아직 v0.x라 마이너 업그레이드가 CLI까지 전파되지 않게 한다
+
+**변경**
+- `go-integrations-sdk/pkg/slack` 신설(slack-go 기반, 함수 12개), `go-slack-cli` 신설(커맨드
+  12개), `services/slack-mcp` 신설(툴 12개)
+- 세 저장소 모두 실제 바이너리로 검증했다: CLI는 가짜 봇 토큰으로 실제 Slack API에 호출해
+  12개 커맨드 전부 `invalid_auth` 정상 전달까지, MCP는 stdio로 실제 바이너리에 연결해 툴
+  목록·`channel_list`·`message_delete` 호출까지
+
+**핵심 팩트**
+- 실제 봇 토큰으로의 성공 경로(메시지 전송 등)는 아직 검증되지 않았다 — 지금까지의 검증은
+  전부 "API 호출이 올바른 인자로 나가고 에러가 올바르게 전달되는가"까지다
+- `go-integrations-sdk/pkg/slack`·`go-slack-cli` 둘 다 태그 미발행 상태다 — kafka와 동일한
+  이유로 형제 디렉터리 clone + 로컬 `go.work`가 유일한 빌드 경로다
 
 ## 📝 Notes
 
