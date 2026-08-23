@@ -93,9 +93,9 @@ targets:
 
 ## 진행 상태
 
-- [ ] SDK: `ListMessagesSince` 추가 + 태그 발행
-- [ ] `services/slack-poll-mcp` 구현
-- [ ] `go.work`/`Makefile`/`Procfile`/CI 등록
-- [ ] `docs/event-mcp-design.md` 서비스 경계 표 갱신
-- [ ] `make build`/`make test`
-- [ ] 실 봇 토큰으로 실제 채널 폴링 검증(2026-08-23 이미 확보된 `SLACK_CLI_BOT_TOKEN`을 재사용 가능한지 확인 — 스코프가 다르면 별도 발급 필요)
+- [x] SDK: `ListMessagesSince` 추가 + 태그 발행(`pkg/slack/v0.2.0`, 2026-08-23)
+- [x] `services/slack-poll-mcp` 구현 (`config`/`targets`/`poll`/`cmd`, 단위 테스트 포함)
+- [x] `go.work`/`Makefile`/`Procfile`/CI 등록 (CI는 기존 `kafka-mcp`/`slack-mcp` 누락도 함께 보강)
+- [x] `docs/event-mcp-design.md` 서비스 경계 표·구조 트리·폴링 커서 절 갱신
+- [x] `make build`/`make test` (저장소 전체, 15개 모듈)
+- [x] 실 봇 토큰으로 실제 채널(`C0AUU0HLL4X`) 폴링 검증 — 기존 `SLACK_CLI_BOT_TOKEN`을 그대로 재사용(스코프 충족 확인). 이미 보낸 테스트 메시지를 정확히 수집하고, 커서가 `ts`로 정상 저장되어 재폴링 시 중복이 없음을 확인. 스레드 답글(범위 밖)은 수집되지 않음도 확인

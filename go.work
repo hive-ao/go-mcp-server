@@ -15,4 +15,5 @@ use (
 	./services/grafana-mcp
 	./services/kafka-mcp
 	./services/slack-mcp
+	./services/slack-poll-mcp
 )

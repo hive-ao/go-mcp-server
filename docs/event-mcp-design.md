@@ -35,10 +35,14 @@ daemon으로 실행한다.
 | `github-poll-mcp` | polling | GitHub 이슈·PR·workflow run |
 | `gitlab-poll-mcp` | polling | GitLab 이슈·MR |
 | `dooray-poll-mcp` | polling | Dooray 업무 |
+| `slack-poll-mcp` | polling | Slack 채널 메시지 |
 
 GitLab과 Dooray는 웹훅형과 폴링형이 함께 있다. 웹훅 수신이 가능한
 환경에서는 웹훅형을 사용하고, 방화벽이나 네트워크 제약으로 수신할 수
-없으면 폴링형을 사용한다.
+없으면 폴링형을 사용한다. Slack은 웹훅형이 없다 — Slack 자체의 수신
+메커니즘(Socket Mode)이 상시 WebSocket 연결을 전제해 이 저장소의
+웹훅/폴링 두 모양과 다르기 때문에 폴링형만 둔다(상세는
+`docs/work-slack-poll-mcp-20260823.md` 참고).
 
 ## 구조
 
@@ -55,7 +59,8 @@ go-mcp-server/
     ├── dooray-webhook-mcp/
     ├── github-poll-mcp/
     ├── gitlab-poll-mcp/
-    └── dooray-poll-mcp/
+    ├── dooray-poll-mcp/
+    └── slack-poll-mcp/
 ```
 
 각 서비스는 독립 Go 모듈이며 루트 `go.work`, `Makefile`, `Procfile`,
@@ -150,6 +155,10 @@ Skill을 제공하지 않는다.
 - GitHub: issue/PR number 또는 workflow run ID
 - GitLab: issue/MR IID
 - Dooray: 업무 번호의 숫자 부분
+
+`slack-poll-mcp`만 예외다 — Slack 메시지 `ts`는 채널 내에서 이미 유일하고
+고정 자릿수 십진 문자열이라 사전식 비교가 시간 비교와 일치해, 복합 인코딩
+없이 `ts` 문자열 하나만 커서로 쓴다.
 
 API가 시간 필터를 지원하면 서버 사이드 필터를 사용한다. 지원하지 않는
 리소스는 정렬된 목록을 client에서 순회하고 cursor 이후 항목만 수집한다.
