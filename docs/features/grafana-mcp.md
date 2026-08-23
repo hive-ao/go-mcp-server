@@ -84,10 +84,9 @@
 **핵심 팩트**
 - 실제 Grafana 인스턴스 대상 조회는 아직 검증되지 않았다 — 지금까지의 검증은 전부
   "요청이 정확한 엔드포인트로 올바르게 나가는가"까지다
-- `go-grafana-cli`의 `go.mod`가 가리키는 `pkg/grafana` 고정 버전(`v0.2.0`)이 이 확장 함수들을
-  포함하지 않는다 — `pkg/grafana` 새 태그 발행 전까지 `go-grafana-cli`는 로컬 `go.work`
-  오버레이 없이는 이 커맨드들을 빌드할 수 없다(kafka·slack과 다른 상황 — 그쪽은 태그 자체가
-  없었지만 이쪽은 있는 태그가 낡았다)
+- `go-integrations-sdk/pkg/grafana/v0.3.0` 태그를 발행·push했다(2026-08-23, 이 확장 함수 18개
+  포함) — `go-grafana-cli`의 committed `go.mod`를 `v0.2.0` → `v0.3.0`으로 올려 로컬 `go.work`
+  오버레이 없이도 `prometheus`/`alert`/`annotation`/`tempo` 커맨드가 빌드된다
 
 ## 📝 Notes
 
