@@ -24,7 +24,7 @@ go-mcp-server/
 | [`services/dooray-mcp`](./services/dooray-mcp) | `dooray-cli` (서브프로세스) | Dooray 프로젝트·업무(post)·위키·메신저·내 정보를 MCP 툴로 노출 |
 | [`services/git-mcp`](./services/git-mcp) | `git-cli` (서브프로세스) | 여러 git 저장소의 status/log/diff/pull/fetch/checkout/clone을 MCP 툴로 노출 |
 | [`services/github-mcp`](./services/github-mcp) | `github-cli` (서브프로세스) | GitHub 저장소·이슈·PR·라벨·webhook·Actions를 MCP 툴로 노출 |
-| [`services/grafana-mcp`](./services/grafana-mcp) | `grafana-cli` (서브프로세스) | Grafana 대시보드·폴더·데이터소스와 Loki 로그 조회를 MCP 툴로 노출 (읽기 전용) |
+| [`services/grafana-mcp`](./services/grafana-mcp) | `grafana-cli` (서브프로세스) | Grafana 대시보드·폴더·데이터소스, Loki 로그, Prometheus 메트릭, 알림·annotation·Tempo 트레이스 조회를 MCP 툴로 노출 (읽기 전용) |
 | [`services/kafka-mcp`](./services/kafka-mcp) | `kafka-cli` (서브프로세스) | Kafka 클러스터·토픽·컨슈머 그룹 조회와 그룹 미가입 메시지 조회를 MCP 툴로 노출 (거의 전부 읽기 전용, `topic_delete`만 항상-거부 스텁) |
 | [`services/slack-mcp`](./services/slack-mcp) | `slack-cli` (서브프로세스) | Slack 채널·스레드·사용자 조회와 메시지 송신(전송·답글·DM)을 MCP 툴로 노출 (`message_delete`만 항상-거부 스텁) |
 | [`services/gitlab-webhook-mcp`](./services/gitlab-webhook-mcp) | GitLab 웹훅 (수신) | GitLab 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |

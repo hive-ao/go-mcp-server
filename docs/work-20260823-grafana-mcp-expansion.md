@@ -35,15 +35,15 @@
 
 ## 작업 순서
 
-- [ ] `prometheus` 툴 7개 `RegisterCLITool`
-- [ ] `alert` 툴 5개
-- [ ] `annotation` 툴 2개
-- [ ] `tempo` 툴 4개
-- [ ] `services/grafana-mcp/README.md` — 툴 목록·조회 전용 근거 갱신
-- [ ] `docs/mcp-design.md` — 툴 매핑 표에 18행 추가 + 제외 영역과 근거 기록
-- [ ] `README.md` 서비스 설명 갱신 (툴 수 10 → 28)
-- [ ] `CHANGELOG.md` + `changelog/20260823.md`
-- [ ] 실제 MCP 클라이언트로 툴 호출 검증
+- [x] `prometheus` 툴 7개 `RegisterCLITool`
+- [x] `alert` 툴 5개
+- [x] `annotation` 툴 2개
+- [x] `tempo` 툴 4개
+- [x] `services/grafana-mcp/README.md` — 툴 목록·조회 전용 근거 갱신
+- [x] `docs/mcp-design.md` — 툴 매핑 표에 18행 추가 + 제외 영역과 근거 기록
+- [x] `README.md` 서비스 설명 갱신 (툴 수 10 → 28)
+- [x] `CHANGELOG.md` + `changelog/20260823.md`
+- [x] 실제 MCP 클라이언트로 툴 호출 검증 — stdio로 실제 grafana-mcp 바이너리에 연결해 툴 28개 목록 확인, prometheus_query/alert_firing/annotation_tags/tempo_tags 호출(연결 거부 정상 전달) 검증
 
 ## 결정 사항
 

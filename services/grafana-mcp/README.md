@@ -39,8 +39,8 @@ PATH에 설치했다면 `"command": "grafana-mcp"`만으로 충분하다. 등록
 
 ## 노출 툴
 
-`dashboard_list`, `dashboard_view`, `folder_list`, `folder_view`, `datasource_list`, `datasource_view`, `loki_query_range`, `loki_query`, `loki_labels`, `loki_label_values`
+`dashboard_list`, `dashboard_view`, `folder_list`, `folder_view`, `datasource_list`, `datasource_view`, `loki_query_range`, `loki_query`, `loki_labels`, `loki_label_values`, `prometheus_query`, `prometheus_query_range`, `prometheus_metrics`, `prometheus_labels`, `prometheus_label_values`, `prometheus_metadata`, `prometheus_series`, `alert_rule_list`, `alert_rule_view`, `alert_contact_point_list`, `alert_policy_view`, `alert_firing`, `annotation_list`, `annotation_tags`, `tempo_search`, `tempo_trace_view`, `tempo_tags`, `tempo_tag_values`
 
-전부 읽기 전용이다. `config init`은 자격증명을 다루는 사람의 작업이라 노출하지 않는다.
+전부 읽기 전용이다. `config init`은 자격증명을 다루는 사람의 작업이라 노출하지 않는다. Incidents·OnCall·Sift·Pyroscope 관련 툴은 없다 — 대응 플러그인·데이터소스가 이 Grafana 인스턴스에 설치되어 있지 않다(2026-08-23 확인).
 
 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고한다. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.

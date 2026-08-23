@@ -17,7 +17,7 @@
 
 같은 날 `github-cli`(`/Volumes/Develop/workspace/devtools/go-github-cli`) → `services/github-mcp`(43개 툴)도 동일 패턴으로 추가했다(2026-07-13). `github-cli`는 gitlab-cli/dooray-cli와 동일하게 API 호출 1번 = 결과 1개 구조라 envelope 모양(단일 객체 `data`)도 동일하다 — git-mcp의 저장소별 배열 예외에 해당하지 않는다.
 
-`grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`) → `services/grafana-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-07-19). envelope 모양은 다른 넷과 동일(단일 객체 `data`)하지만, `grafana-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라 노출 툴이 전부 읽기 전용이고 `internal/tools/delete.go`(항상-거부 삭제 스텁)가 없다는 점이 다른 넷과 다르다 — 자세한 내용은 아래 "grafana-mcp" 절 참고.
+`grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`) → `services/grafana-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-07-19). envelope 모양은 다른 넷과 동일(단일 객체 `data`)하지만, `grafana-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라 노출 툴이 전부 읽기 전용이고 `internal/tools/delete.go`(항상-거부 삭제 스텁)가 없다는 점이 다른 넷과 다르다. 2026-08-23에 Prometheus/Alerting/Annotations/Tempo 조회 18개를 추가해 10개 → 28개가 됐다 — 자세한 내용은 아래 "grafana-mcp" 절 참고.
 
 `kafka-cli`(`/Users/sk.choi/develop/devtools/go-kafka-cli`) → `services/kafka-mcp`(9개 툴)도 동일 패턴으로 추가했다(2026-08-23). `kafka-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/kafka`)도 조회 전용이지만, grafana-mcp와 달리 `internal/tools/delete.go`(`topic_delete` 항상-거부 스텁 1개)가 있다 — 자세한 내용은 아래 "kafka-mcp" 절 참고.
 
@@ -510,6 +510,8 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 `grafana-cli`는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라, CLI 자체에 생성·수정·삭제 명령이 원천적으로 없다 — `gitlab-mcp`의 `mr_delete`처럼 "CLI 명령은 있지만 항상 거부"하는 스텁조차 만들 근거가 없다(호출할 SDK 함수 자체가 없음, `go-grafana-cli/docs/design.md` "비자명한 설계 결정" 참고). 그래서 화이트리스트도 다른 넷과 달리 삭제류 절이 없다 — 노출 툴 전부가 읽기다.
 
+**2026-08-23 확장:** Prometheus/Alerting/Annotations/Tempo 조회 18개 추가(10개 → 28개). 조회 전용 방침은 그대로다. Incidents·OnCall·Sift·Pyroscope는 이 Grafana 인스턴스에 플러그인·데이터소스가 없어 범위에서 뺐다(2026-08-23 확인, `docs/features/grafana-mcp.md` 참고).
+
 | 툴 | grafana-cli 호출 | 비고 |
 |---|---|---|
 | `dashboard_list` | `dashboard list` | 읽기 |
@@ -522,8 +524,26 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `loki_query` | `loki query` | 읽기 |
 | `loki_labels` | `loki labels` | 읽기 |
 | `loki_label_values` | `loki label-values` | 읽기 |
+| `prometheus_query` | `prometheus query` | 읽기 |
+| `prometheus_query_range` | `prometheus query-range` | 읽기 |
+| `prometheus_metrics` | `prometheus metrics` | 읽기 |
+| `prometheus_labels` | `prometheus labels` | 읽기 |
+| `prometheus_label_values` | `prometheus label-values` | 읽기 |
+| `prometheus_metadata` | `prometheus metadata` | 읽기 |
+| `prometheus_series` | `prometheus series` | 읽기 |
+| `alert_rule_list` | `alert rule list` | 읽기 |
+| `alert_rule_view` | `alert rule view` | 읽기 |
+| `alert_contact_point_list` | `alert contact-point list` | 읽기 (민감한 설정값은 SDK 단계에서 마스킹) |
+| `alert_policy_view` | `alert policy view` | 읽기 |
+| `alert_firing` | `alert firing` | 읽기 |
+| `annotation_list` | `annotation list` | 읽기 |
+| `annotation_tags` | `annotation tags` | 읽기 |
+| `tempo_search` | `tempo search` | 읽기 |
+| `tempo_trace_view` | `tempo trace view` | 읽기 |
+| `tempo_tags` | `tempo tags` | 읽기 |
+| `tempo_tag_values` | `tempo tag-values` | 읽기 |
 
-제외: `config init` — Grafana 호스트/토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 넷의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙).
+제외: `config init` — Grafana 호스트/토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 넷의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙). Incidents/OnCall/Sift/Pyroscope 관련 툴 — 플러그인·데이터소스가 이 환경에 없다.
 
 ### kafka-mcp
 

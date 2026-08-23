@@ -13,4 +13,8 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerFolder(s, bin)
 	registerDatasource(s, bin)
 	registerLoki(s, bin)
+	registerPrometheus(s, bin)
+	registerAlert(s, bin)
+	registerAnnotation(s, bin)
+	registerTempo(s, bin)
 }

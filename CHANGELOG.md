@@ -5,6 +5,7 @@
 - gitlab-mcp에 `mr_merge` 추가(78개 → 79개 툴) — 2026-07-13에 "되돌릴 수 없다"는 이유로 의도적으로 제외했던 결정을 사용자 승인으로 재검토해 포함으로 전환. 병합은 커밋을 추가할 뿐이라 revert로 되돌릴 수 있어 `mr_close`와 같은 보통의 쓰기 등급으로 뒀고, Description에는 "병합 준비 판단은 리뷰어 몫"이라는 근거로 명시적 요청 시에만 호출하도록 남겼다. `go-gitlab-cli`는 `mr merge`가 v0.1.0부터 완성돼 있어 변경 없음
 - `kafka-mcp` 신설(툴 9개) — `go-integrations-sdk/pkg/kafka`(franz-go/kadm 기반 조회 전용 클라이언트, 신규 저장소) → `go-kafka-cli`(신규 저장소) → `services/kafka-mcp` 3계층으로 Kafka 클러스터·토픽·컨슈머 그룹 조회와 그룹 미가입 메시지 조회(`message_peek`)를 노출했다. `topic_delete`는 CLI에 대응 명령이 없어도 항상-거부 스텁으로 등록했다. 상세 내용은 `changelog/20260823.md` 참고
 - `slack-mcp` 신설(툴 12개) — `go-integrations-sdk/pkg/slack`(slack-go 기반, 신규 저장소) → `go-slack-cli`(신규 저장소) → `services/slack-mcp` 3계층으로 Slack 채널·스레드·사용자 조회와 메시지 송신(전송·답글·수정·DM)을 노출했다. 다른 다섯과 달리 쓰기가 존재 이유인 서비스다. `message_delete`만 항상-거부 스텁. 상세 내용은 `changelog/20260823.md` 참고
+- `grafana-mcp` 확장(10개 → 28개 툴) — `pkg/grafana` → `go-grafana-cli` → `services/grafana-mcp` 3계층에 Prometheus 메트릭, Alerting 규칙/컨택트 포인트/라우팅/발화 알림, Annotations, Tempo 트레이스 조회 18개를 추가했다. `/api/ds/query` 범용 실행기는 쓰지 않는다(MySQL 데이터소스가 붙어 있어 임의 SQL 실행 경로가 생긴다). Incidents/OnCall/Sift/Pyroscope는 플러그인·데이터소스 미설치로 제외. 상세 내용은 `changelog/20260823.md` 참고
 
 ## 2026-08-09
 
