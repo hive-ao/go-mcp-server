@@ -82,10 +82,10 @@
   목록·일부 호출까지
 
 **핵심 팩트**
-- 실제 Grafana 인스턴스 대상 조회는 아직 검증되지 않았다 — 지금까지의 검증은 전부
-  "요청이 정확한 엔드포인트로 올바르게 나가는가"까지다. **(2026-08-23) `grafana-cli config
-  init`에 넣을 서비스 계정 토큰이 아직 없다 — 사용자가 발급 후 전달 예정이며, 받으면
-  `grafana.frefins.link` 대상으로 이어서 검증한다.**
+- **(2026-08-23) 실제 `grafana.frefins.link` 인스턴스 대상으로 전 영역 조회 검증 완료.**
+  `dashboard list`/`folder list`/`datasource list`(7개 확인), `prometheus metrics`/`query`,
+  `loki labels`, `alert rule list`/`contact-point list`(민감 설정값 `***` 마스킹 확인)/
+  `policy view`, `annotation list`, `tempo tags`까지 실 데이터로 성공을 확인했다.
 - `go-integrations-sdk/pkg/grafana/v0.3.0` 태그를 발행·push했다(2026-08-23, 이 확장 함수 18개
   포함) — `go-grafana-cli`의 committed `go.mod`를 `v0.2.0` → `v0.3.0`으로 올려 로컬 `go.work`
   오버레이 없이도 `prometheus`/`alert`/`annotation`/`tempo` 커맨드가 빌드된다
