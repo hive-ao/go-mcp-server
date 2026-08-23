@@ -36,29 +36,12 @@ AI가 Slack으로 메시지를 보내고 채널·스레드·사용자를 조회�
 ## 🛠 Task Breakdown
 
 - **1단계 SDK**: 송신·조회 함수 12개 + `APIError`. 수신·삭제 없음 → [작업 문서](../../../go-integrations-sdk/docs/work-20260823-slack-sdk.md)
-- **2단계 CLI**: `go-grafana-cli` 구조를 따른다. **저장소가 아직 없어 계획은 아래 절에 둔다.**
+- **2단계 CLI**: `go-grafana-cli` 구조를 따른다 → [작업 문서](../../../go-slack-cli/docs/work-20260823-slack-cli.md)
 - **3단계 MCP**: 툴 12개 (읽기 7 + 쓰기 4 + 거부 스텁 1) → [작업 문서](../work-20260823-slack-mcp.md)
 
-## 2단계 상세 — go-slack-cli (저장소 미생성)
+## 2단계 상세 — go-slack-cli
 
-저장소를 만들 때 **이 절을 그 저장소의 `docs/work-20260823-slack-cli.md`로 옮긴다.**
-
-`go-grafana-cli` 구조를 따른다. 설정은 `~/.slack-cli/config.yaml`, `slack-cli config init`으로 생성(봇 토큰만 입력, 화면에 표시하지 않음). 우선순위 `플래그 > SLACK_CLI_* 환경변수 > config.yaml`. `build.sh` → `~/.local/bin/slack-cli`. **전 커맨드 `--agent --json` 필수.**
-
-| 커맨드 | SDK 함수 | 주요 플래그 |
-|---|---|---|
-| `config init` | — | 봇 토큰(`xoxb-`) 입력 |
-| `channel list` | `ListChannels` | `--types public,private` |
-| `channel view <id>` | `GetChannel` | |
-| `channel members <id>` | `ListChannelMembers` | |
-| `message list <channel>` | `ListMessages` | `--limit`(기본 20) |
-| `thread view <channel> <ts>` | `ListThreadReplies` | |
-| `user list` | `ListUsers` | |
-| `user view <id>` | `GetUser` | |
-| `message send <channel>` | `PostMessage` | `--text`, `--code` |
-| `message reply <channel> <ts>` | `PostReply` | `--text`, `--code` |
-| `message update <channel> <ts>` | `UpdateMessage` | `--text` |
-| `dm send <user>` | `PostDM` | `--text`, `--code` |
+계획이 [`go-slack-cli/docs/work-20260823-slack-cli.md`](../../../go-slack-cli/docs/work-20260823-slack-cli.md)로 이동했다 (2026-08-23 저장소 생성).
 
 ## 📝 Notes
 
