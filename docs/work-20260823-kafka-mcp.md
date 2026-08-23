@@ -26,15 +26,15 @@
 
 ## 작업 순서
 
-- [ ] `services/kafka-mcp` 생성 — `services/grafana-mcp` 구조 복제
-- [ ] `climcp.ResolveBinary("kafka-cli", "KAFKA_CLI_BIN")` 배선
-- [ ] 읽기 툴 8개 `RegisterCLITool` 등록
-- [ ] `internal/tools/delete.go` — `topic_delete` 거부 스텁
-- [ ] `services/README.md`에 서비스 추가
-- [ ] `docs/mcp-design.md`에 툴 매핑 표 + 제외 결정 근거 추가
-- [ ] `README.md` 서비스 목록 갱신
-- [ ] `CHANGELOG.md` + `changelog/20260823.md`
-- [ ] 실제 MCP 클라이언트로 툴 호출 검증
+- [x] `services/kafka-mcp` 생성 — `services/grafana-mcp` 구조 복제
+- [x] `climcp.ResolveBinary("kafka-cli", "KAFKA_MCP_CLI_BIN")` 배선
+- [x] 읽기 툴 8개 `RegisterCLITool` 등록
+- [x] `internal/tools/delete.go` — `topic_delete` 거부 스텁
+- [x] `services/README.md`는 서비스별 목록이 없는 일반 규칙 문서라 수정 불필요 — 대신 저장소 루트 `go.work`(`use`)·`Makefile`(`SVCS`)에 등록했다. `Procfile`은 stdio 어댑터(세션마다 spawn)를 등록하지 않는다 — `grafana-mcp`도 없다(daemon형 서비스만 등록하는 파일)
+- [x] `docs/mcp-design.md`에 툴 매핑 표 + 제외 결정 근거 추가
+- [x] `README.md` 서비스 목록 갱신
+- [x] `CHANGELOG.md` + `changelog/20260823.md`
+- [x] 실제 MCP 클라이언트로 툴 호출 검증 — stdio로 실제 kafka-mcp 바이너리에 연결해 툴 9개 목록 확인, `topic_list`(네트워크 에러 정상 전달), `topic_delete`(항상 거부) 호출 검증
 
 ## 결정 사항
 

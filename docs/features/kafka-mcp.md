@@ -30,9 +30,9 @@ Kafka 클러스터를 AI가 조회할 수 있게 하는 기능. `go-integrations
 
 ## 🔥 Priority To Do
 
-- [ ] **1단계 SDK**: `go-integrations-sdk/pkg/kafka` 조회 전용 클라이언트
-- [ ] **2단계 CLI**: `go-kafka-cli` 신규 저장소 + `--agent --json` 모드
-- [ ] **3단계 MCP**: `services/kafka-mcp` climcp 어댑터 + `topic_delete` 거부 스텁
+- [x] **1단계 SDK**: `go-integrations-sdk/pkg/kafka` 조회 전용 클라이언트
+- [x] **2단계 CLI**: `go-kafka-cli` 신규 저장소 + `--agent --json` 모드
+- [x] **3단계 MCP**: `services/kafka-mcp` climcp 어댑터 + `topic_delete` 거부 스텁
 - [ ] **4단계 접속 경로**: 범위 밖. 착수 시점·방식 미정
 
 ## 🛠 Task Breakdown
@@ -44,6 +44,25 @@ Kafka 클러스터를 AI가 조회할 수 있게 하는 기능. `go-integrations
 ## 2단계 상세 — go-kafka-cli
 
 계획이 [`go-kafka-cli/docs/work-20260823-kafka-cli.md`](../../../go-kafka-cli/docs/work-20260823-kafka-cli.md)로 이동했다 (2026-08-23 저장소 생성).
+
+## ✅ 결과
+
+**AS-IS → TO-BE**
+- AS-IS: AI가 Kafka를 조회할 수단이 없었다 — 사람이 Kafbat UI를 브라우저로 보는 것뿐
+- TO-BE: `kafka` MCP 서버(툴 9개)로 클러스터·토픽·컨슈머 그룹 lag·메시지를 조회한다
+
+**결정**
+- `message_peek`의 MCP 툴 입력에서 `partition`/`offset`을 CLI의 `appendInt`류 제로값-스킵 헬퍼로 다루지 않았다 — 파티션 0, 오프셋 0이 실제 유효값이라 스킵하면 조용히 틀린 인자가 나간다. `partition`은 포인터 nil 여부로, `offset`은 `mode == "offset"` 여부로 게이팅했다 ([작업 문서](../work-20260823-kafka-mcp.md) 참고)
+- CLI 에이전트 모드 에러 코드를 grafana-cli처럼 HTTP 상태 정수로 흉내 내지 않고 의미 기반 문자열(`timeout`/`network`/`error`)로 뒤바꿨다 — Kafka에는 HTTP 상태가 없다. 실제 닫힌 포트로 검증하는 과정에서 "connection refused"가 처음엔 `timeout`으로 잘못 분류되는 것을 발견해 `net.Error.Timeout()`으로 분기하도록 고쳤다
+- `go-integrations-sdk/pkg/kafka`가 git tag를 아직 발행하지 않아, `go-kafka-cli`는 로컬 전용(커밋 안 함) `go.work` 오버레이로만 빌드된다 — committed `go.mod`에는 그 패키지에 대한 `require`가 없다. 태그가 생기면 실제 버전으로 전환해야 한다
+
+**변경**
+- `go-integrations-sdk/pkg/kafka` 신설(franz-go/kadm 기반, 함수 10개), `go-kafka-cli` 신설(커맨드 8개), `services/kafka-mcp` 신설(툴 9개)
+- 세 저장소 모두 실제 바이너리로 검증했다: 로컬 CLI는 닫힌 포트 대상 8개 커맨드 전부, MCP는 stdio로 실제 kafka-mcp 바이너리에 연결해 툴 목록·`topic_list`·`topic_delete` 호출까지
+
+**핵심 팩트**
+- 실제 Kafka 브로커 대상 조회는 아직 검증되지 않았다 — 로컬에 Docker Kafka가 없어, 지금까지의 검증은 전부 "연결 시도가 올바르게 실패하는가"까지다. 실제 데이터로의 검증은 브로커가 준비된 뒤 별도로 필요하다
+- `go-integrations-sdk/pkg/kafka`·`go-kafka-cli` 둘 다 태그 미발행 상태다 — 이 상태로는 `go get`으로 정식 설치가 안 되고, 형제 디렉터리 clone + 로컬 `go.work`가 유일한 빌드 경로다
 
 ## 📝 Notes
 
