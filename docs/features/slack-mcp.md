@@ -66,10 +66,13 @@ AI가 Slack으로 메시지를 보내고 채널·스레드·사용자를 조회�
   목록·`channel_list`·`message_delete` 호출까지
 
 **핵심 팩트**
-- 실제 봇 토큰으로의 성공 경로(메시지 전송 등)는 아직 검증되지 않았다 — 지금까지의 검증은
-  전부 "API 호출이 올바른 인자로 나가고 에러가 올바르게 전달되는가"까지다. **(2026-08-23) 아직
-  실제 봇 토큰이 없다 — 사용자가 발급 후 전달 예정이며, 받으면 이어서 검증한다.** 필요한
-  Bot Token Scope와 발급 절차는 `go-slack-cli/README.md`의 "Slack 봇 토큰 발급" 절 참고
+- **(2026-08-23) 실제 봇 토큰으로 쓰기 경로까지 검증 완료.** `message send` → `message reply` →
+  `thread view` → `message update`를 실제 채널(private, 멤버 2명) 대상으로 순서대로 실행해
+  전부 성공을 확인했다. `dm send`는 상대가 실제 사람이라 별도 승인 없이는 보내지 않아 미검증.
+  `user list`/`user view`는 이 토큰에 `users:read` 스코프가 없어 `missing_scope` 에러 확인 —
+  코드 문제가 아니라 Slack 앱 쪽에 스코프 추가 후 재설치가 필요하다는 뜻이다(스코프 표는
+  `go-slack-cli/README.md` 참고). 🔴 검증에 쓴 봇 토큰이 대화 채팅에 평문으로 노출된 뒤라
+  사용자가 재발급(rotate)할 예정이다.
 - `go-integrations-sdk/pkg/slack/v0.1.0` 태그를 발행·push했다(2026-08-23) — `go-slack-cli`의
   committed `go.mod`가 이제 이 버전을 `require`하며 로컬 `go.work` 없이도 빌드된다. 다만
   `go-slack-cli` 저장소 자신은 아직 태그가 없어, `services/slack-mcp/build.sh`가 GitLab
