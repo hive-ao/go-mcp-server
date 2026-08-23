@@ -20,10 +20,3 @@ func appendInt(args []string, flag string, value int) []string {
 	return append(args, flag, strconv.Itoa(value))
 }
 
-// appendInt64 appends flag/value to args, skipping the zero value.
-func appendInt64(args []string, flag string, value int64) []string {
-	if value == 0 {
-		return args
-	}
-	return append(args, flag, strconv.FormatInt(value, 10))
-}
