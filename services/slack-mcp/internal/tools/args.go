@@ -7,14 +7,6 @@ import (
 	"strings"
 )
 
-// appendStr appends flag/value to args, skipping empty values.
-func appendStr(args []string, flag, value string) []string {
-	if value == "" {
-		return args
-	}
-	return append(args, flag, value)
-}
-
 // appendInt appends flag/value to args, skipping the zero value.
 func appendInt(args []string, flag string, value int) []string {
 	if value == 0 {

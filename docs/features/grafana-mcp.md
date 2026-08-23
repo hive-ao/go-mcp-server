@@ -33,9 +33,9 @@
 
 ## 🔥 Priority To Do
 
-- [ ] **1단계 SDK**: `pkg/grafana`에 조회 함수 18개 추가
-- [ ] **2단계 CLI**: `go-grafana-cli`에 커맨드 18개 추가
-- [ ] **3단계 MCP**: `services/grafana-mcp`에 툴 18개 추가
+- [x] **1단계 SDK**: `pkg/grafana`에 조회 함수 18개 추가
+- [x] **2단계 CLI**: `go-grafana-cli`에 커맨드 18개 추가
+- [x] **3단계 MCP**: `services/grafana-mcp`에 툴 18개 추가
 - [ ] **4단계(조건부)**: 플러그인이 설치되면 Incidents·OnCall·Sift 추가 — 착수 시점 미정
 
 ## 🛠 Task Breakdown
@@ -56,6 +56,38 @@
 | Pyroscope | — | **제외** — 데이터소스 없음 |
 | CloudWatch / MySQL 조회 | — | **제외** — 범용 실행기 금지 원칙 |
 | 쓰기 전체(annotation 생성, 규칙 수정, dashboard 저장, snapshot, 플러그인 설치) | — | **제외** — 조회 전용 방침 |
+
+## ✅ 결과
+
+**AS-IS → TO-BE**
+- AS-IS: `grafana` MCP 서버가 대시보드·폴더·데이터소스·Loki 로그만 조회했다(툴 10개)
+- TO-BE: Prometheus 메트릭, 알림 규칙·컨택트 포인트·라우팅·발화 상태, annotation, Tempo
+  트레이스까지 조회한다(툴 28개)
+
+**결정**
+- `/api/ds/query` 범용 실행기를 SDK·CLI·MCP 어디에도 쓰지 않았다 — 이 Grafana에 MySQL
+  데이터소스가 붙어 있어, 열면 임의 SQL 실행 경로가 생긴다. Prometheus/Tempo는 데이터소스
+  타입별 프록시 경로만, Alerting/Annotations는 코어 API만 쓴다
+- Incidents·OnCall·Sift·Pyroscope는 만들지 않았다 — 실측(2026-08-23) 결과 대응 플러그인·
+  데이터소스가 이 인스턴스에 없다
+- `loki`에만 있던 비공개 시간범위 파싱 로직을 `cliutil.ResolveTimeRange`로 옮겨 `prometheus`/
+  `annotation`/`tempo` 4개 CLI 패키지가 공유하게 했다 — 형제 패키지 간 직접 참조를 피하기 위해
+- Prometheus `query`/`query-range`, Tempo `trace view`는 human 모드에서 요약만 보여주고 전체는
+  `--json`/`--yaml`로 미룬다(`dashboard view`가 이미 세운 선례) — 결과 구조가 크거나 가변적이다
+
+**변경**
+- `go-integrations-sdk/pkg/grafana`에 함수 18개, `go-grafana-cli`에 커맨드 18개,
+  `services/grafana-mcp`에 툴 18개 추가. 세 저장소 모두 실제 바이너리로 검증했다: CLI는
+  존재하지 않는 호스트 대상으로 18개 커맨드 전부, MCP는 stdio로 실제 바이너리에 연결해 툴
+  목록·일부 호출까지
+
+**핵심 팩트**
+- 실제 Grafana 인스턴스 대상 조회는 아직 검증되지 않았다 — 지금까지의 검증은 전부
+  "요청이 정확한 엔드포인트로 올바르게 나가는가"까지다
+- `go-grafana-cli`의 `go.mod`가 가리키는 `pkg/grafana` 고정 버전(`v0.2.0`)이 이 확장 함수들을
+  포함하지 않는다 — `pkg/grafana` 새 태그 발행 전까지 `go-grafana-cli`는 로컬 `go.work`
+  오버레이 없이는 이 커맨드들을 빌드할 수 없다(kafka·slack과 다른 상황 — 그쪽은 태그 자체가
+  없었지만 이쪽은 있는 태그가 낡았다)
 
 ## 📝 Notes
 
