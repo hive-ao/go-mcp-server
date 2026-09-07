@@ -11,7 +11,7 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(78개 툴), `services/dooray-mcp`(40개 툴) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(78개 툴), `services/dooray-mcp`(58개 툴, 2026-09-08 드라이브 18개 추가) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
 
@@ -256,6 +256,14 @@ func registerMRCreate(s *mcp.Server, bin string) {
 
 그래서 `climcp.RunWithTempFile(ctx, bin, args, content string)` + `RegisterCLIToolWithTempFile`을 추가해, MCP 입력의 `subject`/`body` 필드로 `# {subject}\n\n{body}\n` 형태의 임시 마크다운 파일을 만들고 그 경로를 CLI에 넘긴 뒤 삭제한다 (`services/dooray-mcp/internal/tools/markdown.go`의 `renderMarkdown`).
 
+### 바이너리 파일 기반 명령 (Dooray 드라이브) — 신규(2026-09-08)
+
+`dooray-cli`의 `drive file upload`/`drive file update`는 로컬 파일 경로를 인자로 받아 그 파일의 베이스네임을 그대로 Dooray 원격 파일명으로 쓰고(`filepath.Base`), `drive file download`는 반대로 `--output <path>`에 파일을 저장할 뿐 내용을 stdout(JSON envelope)으로 돌려주지 않는다. 마크다운 파일 패턴(`RunWithTempFile`)을 그대로 쓸 수 없는 이유는 두 가지다 — (1) 임시 파일명이 고정(`climcp-*.md`)이라 업로드 시 Dooray에 저장될 실제 파일명이 훼손되고, (2) 다운로드는 애초에 "파일을 써서 CLI에 넘기는" 방향이 아니라 "CLI가 쓴 파일을 다시 읽어와야" 하는 반대 방향이라 기존 헬퍼로 표현할 방법이 없다.
+
+- `climcp.RunWithNamedFile(ctx, bin, args, filename string, content []byte)` + `RegisterCLIToolWithNamedFile`: 임시 디렉터리 안에 정확히 `filename`으로 파일을 만들어 그 경로를 CLI에 넘긴다(디렉터리째 정리). MCP 입력은 `content_base64`(base64 인코딩된 바이너리)를 받아 디코드한 뒤 이 헬퍼에 넘긴다 — MCP 툴 응답이 텍스트 콘텐츠라 요청 쪽도 텍스트(base64)로 통일했다.
+- `climcp.RunWithOutputFile(ctx, bin, args)` + `RegisterCLIToolWithOutputFile`: 임시 파일 경로를 만들어 `args`에 `--output <path>`를 붙여 실행한 뒤, 그 경로를 다시 읽어 삭제하고 `(CLI의 --agent 메타데이터, 파일 바이트)`를 함께 돌려준다. MCP 응답은 `{"meta": {...}, "content_base64": "..."}` 형태의 JSON 텍스트 하나로 합쳐 반환한다 — MCP `CallToolResult.Content`가 텍스트 콘텐츠 위주라 별도 바이너리 콘텐츠 타입을 새로 배선하지 않고 기존 텍스트 응답 패턴을 그대로 따랐다.
+- 두 헬퍼 모두 `pkg/climcp`에 두었다 — Dooray 드라이브 전용이 아니라 "CLI가 파일 경로를 주고받는" 일반적인 상황을 위한 것이라, 다른 서비스(예: 향후 파일을 다루는 CLI)도 재사용할 수 있다.
+
 ### 삭제(delete) 명령 처리 — 항상 노출하되 항상 거부
 
 `CLAUDE.md`에 명시된 정책: **삭제 기능은 절대 실제로 수행하지 않는다.** 다만 삭제 툴 자체를 목록에서 빼버리면(자동 미러링 안 함 원칙에 따라 애초에 등록하지 않으면) AI가 "삭제가 가능한지" 자체를 알 수 없어, 왜 안 되는지 애매하게 얼버무리거나 다른 방법으로 우회를 시도할 수 있다. 그래서 삭제류 명령은 **다른 read/write 툴과 동일하게 화이트리스트에 등록**하되, 핸들러가 `climcp.Run`을 호출하는 대신 `climcp.RegisterRefusedTool`로 등록해 CLI/API를 전혀 건드리지 않고 항상 "사람이 직접 해야 한다"는 메시지를 `IsError: true` MCP 결과로 돌려준다. 이 메시지는 MCP 규약상 AI가 반드시 사용자에게 노출해야 하는 실패 결과이므로, 사용자에게 실제로 전달된다.
@@ -398,11 +406,29 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `milestone_get` | `milestone get` | 읽기 |
 | `milestone_create` | `milestone create` | 쓰기 |
 | `milestone_update` | `milestone update` | 쓰기 |
+| `drive_list` | `drive list` | 읽기 |
+| `drive_get` | `drive get` | 읽기 |
+| `drive_changes` | `drive changes` | 읽기 (폴링용 커서 조회) |
+| `drive_file_list` | `drive file list` | 읽기 |
+| `drive_file_get` | `drive file get` | 읽기 |
+| `drive_file_upload` | `drive file upload` | 쓰기 (`content_base64` + 임시 파일, `RegisterCLIToolWithNamedFile`) |
+| `drive_file_download` | `drive file download` | 읽기 (`RegisterCLIToolWithOutputFile`, 응답에 `content_base64` 포함) |
+| `drive_file_update` | `drive file update` | 쓰기 (새 버전 업로드, `RegisterCLIToolWithNamedFile`) |
+| `drive_file_rename` | `drive file rename` | 쓰기 |
+| `drive_file_copy` | `drive file copy` | 쓰기 (되돌릴 수 있음 — 원본은 그대로 남음) |
+| `drive_file_move` | `drive file move` | 쓰기 (`trash` 이동 포함, 되돌릴 수 있음 — 삭제 아님) |
+| `drive_folder_create` | `drive folder create` | 쓰기 |
+| `drive_shared_link_create` | `drive shared-link create` | 쓰기 |
+| `drive_shared_link_list` | `drive shared-link list` | 읽기 |
+| `drive_shared_link_get` | `drive shared-link get` | 읽기 |
+| `drive_shared_link_update` | `drive shared-link update` | 쓰기 |
 | `post_delete` | `post delete` | **항상 거부** (`post_done` 사용 권장) |
 | `post_comment_delete` | `post comment delete` | **항상 거부** |
 | `wiki_delete` | `wiki delete` | **항상 거부** |
 | `wiki_comment_delete` | `wiki comment delete` | **항상 거부** |
 | `tag_delete` | `tag delete` | **항상 거부** |
+| `drive_file_delete`(영구삭제) | *(CLI 명령 자체 없음)* | **항상 거부** — `drive_file_move`(`destination_folder_id: "trash"`) 사용 권장 |
+| `drive_shared_link_delete` | *(CLI 명령 자체 없음)* | **항상 거부** |
 
 `project_list`/`project_get`, `post_comment_get`, `wiki_comment_get`, `member_me`는 최초 화이트리스트에서 빠졌던 읽기 전용 명령이다 — 사용자가 실제 사용 중 "왜 읽기가 없냐"고 지적해 `go-dooray-cli/README.md`의 전체 커맨드 표를 다시 대조해 추가했다 (2026-07-08). `member_me`는 `member` 카테고리를 통째로 "관리자 권한"이라 제외했던 기존 사유가 잘못 적용된 사례였다 — README에 "Admin API 불필요"라고 명시돼 있다.
 
@@ -411,6 +437,8 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 제외: `member list`/`member get`·`organization list`(Admin API 필요), `cache clear`, `project create`, `project update`/`tag update`(CLI가 항상 거부, 삭제류가 아니므로 굳이 노출하지 않음) — 관리자 권한 또는 API 미지원 스텁. `messenger`·`project_list`/`get`·`*_comment_get`·`member_me`는 애초 화이트리스트 확정 시 범위 밖이었다가 이후 사용자 지적으로 추가했다. 삭제류(`post_delete` 등)는 제외가 아니라 항상-거부 툴로 등록한다.
 
 **`workflow_list`를 추가함(2026-07-16)**: `post_workflow`는 처음부터 있었지만 그 `workflow_id`를 조회할 방법이 SDK/CLI/MCP 어디에도 없었다 — 태그 공백과 증상은 같지만(`post_get`/`post_list`가 이름만 보여주고 ID를 조회할 방법이 없었음) 원인은 다르다. 태그는 SDK/CLI에 이미 구현이 있었던 반면, 워크플로는 SDK 자체에 조회 함수가 없어 `go-integrations-sdk`(`pkg/dooray/workflow.go`, `ListWorkflows`, `v0.3.0`) → `go-dooray-cli`(`workflow list`, `v0.2.0`) → 이 저장소 순서로 3개 저장소를 모두 고쳐야 했다. `post_workflow`/`post_get`/`post_list`의 `Description`에도 `workflow_list`를 먼저 호출하라는 안내를 추가했다.
+
+**드라이브(Drive) 16개 툴 + 항상-거부 2개를 추가함(2026-09-08)**: 사용자가 두레이 드라이브 연동을 SDK/CLI/MCP 세 저장소 모두에 요청해, `go-integrations-sdk`(`pkg/dooray/drive.go`) → `go-dooray-cli`(`drive`/`drive file`/`drive folder`/`drive shared-link`) → 이 저장소 순서로 구현했다. `drive_file_upload`/`drive_file_update`/`drive_file_download`는 위 "바이너리 파일 기반 명령" 절의 신규 헬퍼(`RunWithNamedFile`/`RunWithOutputFile`)를 쓴다. `drive_file_delete`(영구삭제)/`drive_shared_link_delete`는 대응하는 CLI 명령 자체가 없다(SDK가 정책상 제공하지 않아 CLI도 커맨드를 안 만듦) — 그래도 `kafka-mcp`의 `topic_delete`(CLI에 삭제 커맨드가 없어도 삭제 요청이 실제로 들어올 개연성이 높아 항상-거부 스텁을 둔 사례)와 같은 이유로 두 툴 다 화이트리스트에 올리고 `RegisterRefusedTool`로 등록했다. SDK가 아직 실 토큰으로 검증되지 않아(`go-integrations-sdk/docs/tasks/20260908-dooray-drive-sdk.md`의 "오픈 이슈") 이 세 저장소 모두 실 API 호출 검증은 남아 있다.
 
 **업무 기능을 확장함(2026-07-26)**: 담당자·참조자 지정, 일정
 메타데이터, 공식 목록 필터 전체, 단계 관리와 상·하위 조회를 SDK → CLI

@@ -4,7 +4,10 @@ package climcp
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -56,6 +59,78 @@ func RegisterCLIToolWithTempFile[In any](server *mcp.Server, tool *mcp.Tool, bin
 				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
 			}
 			result.SetError(err)
+			return result, nil, nil
+		}
+
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.TextContent{Text: string(data)}},
+		}, nil, nil
+	})
+}
+
+// RegisterCLIToolWithNamedFile is like RegisterCLIToolWithTempFile, but for
+// binary content whose file name matters to the wrapped CLI (see
+// RunWithNamedFile). toFilename supplies the exact file name, and
+// toContentBase64 supplies the file's content base64-encoded — MCP tool
+// input/output is text, so binary content travels as base64 in both
+// directions (see RegisterCLIToolWithOutputFile for the reverse case).
+func RegisterCLIToolWithNamedFile[In any](server *mcp.Server, tool *mcp.Tool, bin string, toArgs func(In) []string, toFilename func(In) string, toContentBase64 func(In) string) {
+	mcp.AddTool(server, tool, func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
+		content, decodeErr := base64.StdEncoding.DecodeString(toContentBase64(in))
+		if decodeErr != nil {
+			err := fmt.Errorf("content_base64을 디코딩할 수 없습니다: %w", decodeErr)
+			result := &mcp.CallToolResult{
+				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
+			}
+			result.SetError(err)
+			return result, nil, nil
+		}
+
+		data, err := RunWithNamedFile(ctx, bin, toArgs(in), toFilename(in), content)
+		if err != nil {
+			result := &mcp.CallToolResult{
+				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
+			}
+			result.SetError(err)
+			return result, nil, nil
+		}
+
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.TextContent{Text: string(data)}},
+		}, nil, nil
+	})
+}
+
+// downloadResult is the JSON text content RegisterCLIToolWithOutputFile
+// returns: the CLI's own --agent metadata plus the downloaded file's
+// content, base64-encoded (MCP tool results carry text, not raw binary).
+type downloadResult struct {
+	Meta          json.RawMessage `json:"meta"`
+	ContentBase64 string          `json:"content_base64"`
+}
+
+// RegisterCLIToolWithOutputFile is like RegisterCLITool, but for CLI commands
+// that write their result to a local file (via an --output-style flag) that
+// toArgs does not itself append — RunWithOutputFile supplies the temp path
+// and reads the file back. The MCP result combines the CLI's metadata and
+// the file's base64-encoded content into one JSON text payload.
+func RegisterCLIToolWithOutputFile[In any](server *mcp.Server, tool *mcp.Tool, bin string, toArgs func(In) []string) {
+	mcp.AddTool(server, tool, func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
+		meta, content, err := RunWithOutputFile(ctx, bin, toArgs(in))
+		if err != nil {
+			result := &mcp.CallToolResult{
+				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
+			}
+			result.SetError(err)
+			return result, nil, nil
+		}
+
+		data, marshalErr := json.Marshal(downloadResult{Meta: meta, ContentBase64: base64.StdEncoding.EncodeToString(content)})
+		if marshalErr != nil {
+			result := &mcp.CallToolResult{
+				Content: []mcp.Content{&mcp.TextContent{Text: marshalErr.Error()}},
+			}
+			result.SetError(marshalErr)
 			return result, nil, nil
 		}
 

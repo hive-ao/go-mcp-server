@@ -21,7 +21,7 @@ go-mcp-server/
 | 서비스 | 감싸는 대상 | 설명 |
 |---|---|---|
 | [`services/gitlab-mcp`](./services/gitlab-mcp) | `gitlab-cli` (서브프로세스) | GitLab MR·코멘트·디스커션 등을 MCP 툴로 노출 |
-| [`services/dooray-mcp`](./services/dooray-mcp) | `dooray-cli` (서브프로세스) | Dooray 프로젝트·업무(post)·위키·메신저·내 정보를 MCP 툴로 노출 |
+| [`services/dooray-mcp`](./services/dooray-mcp) | `dooray-cli` (서브프로세스) | Dooray 프로젝트·업무(post)·위키·드라이브·메신저·내 정보를 MCP 툴로 노출 |
 | [`services/git-mcp`](./services/git-mcp) | `git-cli` (서브프로세스) | 여러 git 저장소의 status/log/diff/pull/fetch/checkout/clone을 MCP 툴로 노출 |
 | [`services/github-mcp`](./services/github-mcp) | `github-cli` (서브프로세스) | GitHub 저장소·이슈·PR·라벨·webhook·Actions를 MCP 툴로 노출 |
 | [`services/grafana-mcp`](./services/grafana-mcp) | `grafana-cli` (서브프로세스) | Grafana 대시보드·폴더·데이터소스, Loki 로그, Prometheus 메트릭, 알림·annotation·Tempo 트레이스 조회를 MCP 툴로 노출 (읽기 전용) |
