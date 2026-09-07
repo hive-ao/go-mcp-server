@@ -18,5 +18,6 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerTag(s, bin)
 	registerWorkflow(s, bin)
 	registerMilestone(s, bin)
+	registerDrive(s, bin)
 	registerDelete(s)
 }

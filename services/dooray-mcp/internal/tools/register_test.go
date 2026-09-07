@@ -4,6 +4,7 @@ package tools
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -16,8 +17,13 @@ import (
 // newFakeDoorayCLI writes a shell script standing in for the real
 // dooray-cli binary: "post get 1" returns a canned success envelope, "post
 // create" echoes back the temp markdown file's content (to verify
-// RegisterCLIToolWithTempFile wrote it correctly), and anything else returns
-// a structured error envelope — mirroring --agent --json output.
+// RegisterCLIToolWithTempFile wrote it correctly), "drive file upload"
+// echoes back the named temp file's base name and content (to verify
+// RegisterCLIToolWithNamedFile preserves the given file name, unlike the
+// fixed "climcp-*.md" name RunWithTempFile uses), "drive file download"
+// writes fixed content to the path following --output (to verify
+// RegisterCLIToolWithOutputFile reads it back), and anything else returns a
+// structured error envelope — mirroring --agent --json output.
 func newFakeDoorayCLI(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -25,6 +31,30 @@ func newFakeDoorayCLI(t *testing.T) string {
 	script := `#!/bin/sh
 case "$1 $2 $3" in
   "post get 1") echo '{"status":"success","data":{"taskNumber":"1","subject":"hello"}}' ;;
+  "drive file upload")
+    last=""
+    for arg in "$@"; do
+      case "$arg" in
+        --drive-id|--project|--parent|--agent|--json|PROJ) ;;
+        *) last="$arg" ;;
+      esac
+    done
+    name=$(basename "$last")
+    content=$(cat "$last")
+    echo "{\"status\":\"success\",\"data\":{\"name\":\"$name\",\"content\":\"$content\"}}"
+    ;;
+  "drive file download")
+    out=""
+    prev=""
+    for arg in "$@"; do
+      if [ "$prev" = "--output" ]; then
+        out="$arg"
+      fi
+      prev="$arg"
+    done
+    printf 'downloaded-bytes' > "$out"
+    echo '{"status":"success","data":{"fileId":"f1","bytes":16}}'
+    ;;
   *)
     if [ "$1 $2" = "post create" ]; then
       last=""
@@ -73,7 +103,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 40
+		const wantCount = 58
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -112,6 +142,63 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		text := firstText(t, callResult)
 		if !strings.Contains(text, "새 업무") || !strings.Contains(text, "본문 내용") {
 			t.Errorf("CallTool() data = %s, want it to contain the rendered subject and body", text)
+		}
+	})
+
+	t.Run("a named-file-backed tool preserves the given file name", func(t *testing.T) {
+		content := base64.StdEncoding.EncodeToString([]byte("hello file"))
+		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name: "drive_file_upload",
+			Arguments: map[string]any{
+				"project":        "PROJ",
+				"file_name":      "report.pdf",
+				"content_base64": content,
+			},
+		})
+		if err != nil {
+			t.Fatalf("CallTool() error: %v", err)
+		}
+		text := firstText(t, callResult)
+		var data struct {
+			Name    string `json:"name"`
+			Content string `json:"content"`
+		}
+		if err := json.Unmarshal([]byte(text), &data); err != nil {
+			t.Fatalf("failed to unmarshal tool result: %v", err)
+		}
+		if data.Name != "report.pdf" {
+			t.Errorf("CallTool() data.name = %q, want %q (RunWithNamedFile should preserve it, unlike the temp-file tool's fixed name)", data.Name, "report.pdf")
+		}
+		if data.Content != "hello file" {
+			t.Errorf("CallTool() data.content = %q, want %q", data.Content, "hello file")
+		}
+	})
+
+	t.Run("an output-file-backed tool returns the downloaded content as base64", func(t *testing.T) {
+		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name:      "drive_file_download",
+			Arguments: map[string]any{"file_id": "f1"},
+		})
+		if err != nil {
+			t.Fatalf("CallTool() error: %v", err)
+		}
+		text := firstText(t, callResult)
+		var data struct {
+			Meta          json.RawMessage `json:"meta"`
+			ContentBase64 string          `json:"content_base64"`
+		}
+		if err := json.Unmarshal([]byte(text), &data); err != nil {
+			t.Fatalf("failed to unmarshal tool result: %v", err)
+		}
+		decoded, err := base64.StdEncoding.DecodeString(data.ContentBase64)
+		if err != nil {
+			t.Fatalf("failed to decode content_base64: %v", err)
+		}
+		if string(decoded) != "downloaded-bytes" {
+			t.Errorf("CallTool() decoded content = %q, want %q", decoded, "downloaded-bytes")
+		}
+		if !strings.Contains(string(data.Meta), `"fileId":"f1"`) {
+			t.Errorf("CallTool() meta = %s, want it to contain the CLI's fileId", data.Meta)
 		}
 	})
 

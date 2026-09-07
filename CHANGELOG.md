@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-09-08
+
+- `dooray-mcp`에 드라이브(Drive) 툴 18개 추가(40개 → 58개) — `go-integrations-sdk`(`pkg/dooray/drive.go`) → `go-dooray-cli`(`drive`/`drive file`/`drive folder`/`drive shared-link`) → 이 저장소 순서로 구현. `drive_file_delete`(영구삭제)/`drive_shared_link_delete`는 대응 CLI 명령 자체가 없어도 `kafka-mcp`의 `topic_delete`와 같은 이유로 항상-거부 스텁을 등록했다.
+- `pkg/climcp`에 바이너리 파일 전송용 헬퍼 2종 신설 — `RunWithNamedFile`(+`RegisterCLIToolWithNamedFile`, 파일명이 의미 있는 업로드용)과 `RunWithOutputFile`(+`RegisterCLIToolWithOutputFile`, CLI가 로컬 경로에 저장한 결과를 다시 읽어오는 다운로드용). 기존 `RunWithTempFile`(마크다운 전용, 고정 파일명)로는 두 방향 다 표현할 수 없어 새로 추가했다. 상세 내용은 `changelog/20260908.md` 참고.
+- SDK가 아직 실 토큰으로 검증되지 않아(`go-integrations-sdk/docs/tasks/20260908-dooray-drive-sdk.md`의 "오픈 이슈") 이 저장소도 동일하게 미검증 상태.
+
 ## 2026-08-23
 
 - gitlab-mcp에 `mr_merge` 추가(78개 → 79개 툴) — 2026-07-13에 "되돌릴 수 없다"는 이유로 의도적으로 제외했던 결정을 사용자 승인으로 재검토해 포함으로 전환. 병합은 커밋을 추가할 뿐이라 revert로 되돌릴 수 있어 `mr_close`와 같은 보통의 쓰기 등급으로 뒀고, Description에는 "병합 준비 판단은 리뷰어 몫"이라는 근거로 명시적 요청 시에만 호출하도록 남겼다. `go-gitlab-cli`는 `mr merge`가 v0.1.0부터 완성돼 있어 변경 없음
@@ -57,11 +63,4 @@
 
 - GitLab CI 빌드 검증 파이프라인 추가 (`.gitlab-ci.yml`) — push 시 7개 모듈 `go vet`/`go test`/`go build`
 
-## 2026-07-09
-
-- 이벤트 수집 MCP 서버 3종(`mariadb-poll-mcp`, `gitlab-webhook-mcp`, `dooray-webhook-mcp`) 설계·구현 — 범용 MCP client 대상, Streamable HTTP 상시 daemon
-- 공유 배관 `pkg/eventmcp`(bbolt 저장소, scheduler, webhookhttp, 공통 tool 3종) 신규 작성
-- `go-integrations-sdk`에 Dooray 웹훅 등록·파싱 추가, `pkg/dooray/v0.2.0` 태그 컷
-- `mariadb-poll-mcp`를 테이블/컬럼 조합 대신 SELECT 쿼리 템플릿 방식으로 변경, SELECT-only 화이트리스트 추가
-- `pkg/eventmcp/scheduler.Manager` 추가로 `mariadb-poll-mcp`가 여러 타겟(서로 다른 호스트)을 `config.yaml` hot reload로 재시작 없이 관리
 

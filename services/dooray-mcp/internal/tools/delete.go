@@ -42,6 +42,24 @@ type TagDeleteInput struct {
 	TagID   string `json:"tag_id" jsonschema:"tag ID"`
 }
 
+// DriveFileDeleteInput is the input for the drive_file_delete tool (always
+// refused). Unlike the other refused tools above, dooray-cli has no
+// corresponding command at all — the SDK doesn't provide permanent delete,
+// so the CLI never had one to begin with. Registered anyway for the same
+// reason kafka-mcp's topic_delete is, despite kafka-cli lacking a delete
+// command: a delete request is plausible enough to deserve a clear refusal
+// rather than the tool not existing.
+type DriveFileDeleteInput struct {
+	FileID string `json:"file_id" jsonschema:"file ID"`
+}
+
+// DriveSharedLinkDeleteInput is the input for the drive_shared_link_delete
+// tool (always refused). Same situation as DriveFileDeleteInput above.
+type DriveSharedLinkDeleteInput struct {
+	FileID string `json:"file_id" jsonschema:"file ID"`
+	LinkID string `json:"link_id" jsonschema:"shared link ID"`
+}
+
 func registerDelete(s *mcp.Server) {
 	climcp.RegisterRefusedTool[PostDeleteInput](s, &mcp.Tool{
 		Name:        "post_delete",
@@ -67,4 +85,14 @@ func registerDelete(s *mcp.Server) {
 		Name:        "tag_delete",
 		Description: "Delete a Dooray project tag (always refused — the Dooray API has no delete endpoint for tags)",
 	}, "tag delete는 지원하지 않습니다: Dooray REST API 자체에 태그 삭제 기능이 없습니다")
+
+	climcp.RegisterRefusedTool[DriveFileDeleteInput](s, &mcp.Tool{
+		Name:        "drive_file_delete",
+		Description: "Permanently delete a Dooray drive file from the trash (always refused — use drive_file_move with dest_folder_id=\"trash\" to move it to trash instead)",
+	}, "drive file delete는 지원하지 않습니다: 파일 영구삭제는 되돌릴 수 없는 작업입니다. 휴지통으로 이동하려면 drive_file_move(dest_folder_id=\"trash\")를 사용하고, 영구삭제는 사람이 Dooray 웹에서 직접 해야 합니다")
+
+	climcp.RegisterRefusedTool[DriveSharedLinkDeleteInput](s, &mcp.Tool{
+		Name:        "drive_shared_link_delete",
+		Description: "Delete a Dooray drive file's shared link (always refused — requires a human)",
+	}, "drive shared-link delete는 지원하지 않습니다: 사람이 Dooray 웹에서 직접 삭제해야 합니다")
 }
