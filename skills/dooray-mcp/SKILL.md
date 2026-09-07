@@ -1,12 +1,12 @@
 ---
 name: dooray-mcp
-description: Use when the user needs to work with Dooray projects, posts, workflows, tags, wiki pages, comments, members, or messenger through the dooray MCP server. Use for creating and updating tasks or wiki pages, changing workflow state, managing tags, and sending requested messages. Delete-shaped tools always refuse execution.
+description: Use when the user needs to work with Dooray projects, posts, workflows, tags, wiki pages, comments, drive files, members, or messenger through the dooray MCP server. Use for creating and updating tasks or wiki pages, changing workflow state, managing tags, uploading/downloading drive files, and sending requested messages. Delete-shaped tools always refuse execution.
 ---
 
 # dooray-mcp
 
-Dooray 프로젝트·업무·워크플로·태그·위키·댓글·메신저를 MCP tools로
-다룬다.
+Dooray 프로젝트·업무·워크플로·태그·위키·댓글·드라이브·메신저를 MCP
+tools로 다룬다.
 
 ## 사전 확인
 
@@ -27,6 +27,13 @@ Dooray 프로젝트·업무·워크플로·태그·위키·댓글·메신저를 
   `tag_group_update`, `post_tag_set`, `workflow_list`
 - 위키: `wiki_list`, `wiki_get`, `wiki_create`, `wiki_update`,
   `wiki_comment_*`
+- 드라이브 조회: `drive_list`, `drive_get`, `drive_changes`,
+  `drive_file_list`, `drive_file_get`
+- 드라이브 파일 조작: `drive_file_upload`, `drive_file_download`,
+  `drive_file_update`, `drive_file_rename`, `drive_file_copy`,
+  `drive_file_move`, `drive_folder_create`
+- 드라이브 공유링크: `drive_shared_link_create`, `drive_shared_link_list`,
+  `drive_shared_link_get`, `drive_shared_link_update`
 - 메신저·사용자: `messenger_send`, `messenger_dm`,
   `messenger_channel_list`, `messenger_channel_members`, `member_me`
 
@@ -55,6 +62,20 @@ Dooray 프로젝트·업무·워크플로·태그·위키·댓글·메신저를 
 3. `post_tag_set`은 기존 태그 전체를 교체하므로 유지할 기존 태그와 새
    태그를 모두 전달한다.
 
+### 드라이브 파일 업로드·다운로드
+
+1. 프로젝트 드라이브에 올리려면 `project`(프로젝트 코드)를 전달한다.
+   개인 드라이브 등 다른 드라이브면 `drive_list`/`drive_get`으로
+   `drive_id`를 먼저 확인한다.
+2. 업로드할 폴더가 루트가 아니면 `drive_file_list`로 대상 폴더 ID를
+   찾는다.
+3. `drive_file_upload`에 `file_name`과 `content_base64`(파일 내용을
+   base64로 인코딩한 값)를 전달한다.
+4. 파일을 받아야 하면 `drive_file_download`를 호출한다 — 결과의
+   `content_base64`를 디코드하면 실제 파일 내용이다.
+5. 기존 파일에 새 버전을 올리려면 `drive_file_update`(file_id
+   필요, drive_id는 자동 조회되므로 몰라도 됨)를 쓴다.
+
 ## 안전 경계
 
 - 삭제형 tool은 항상 거부된다. 다른 경로로 우회하지 않는다.
@@ -65,3 +86,8 @@ Dooray 프로젝트·업무·워크플로·태그·위키·댓글·메신저를 
   교체한다. 기존 값을 유지하려면 `post_get` 결과와 합쳐 전달한다.
 - 첨부파일 목록·다운로드, 업무 템플릿, 프로젝트 간 업무 이동,
   상위·하위 관계 변경은 지원 범위가 아니다.
+- `drive_file_move`에 `dest_folder_id: "trash"`를 전달하면 휴지통으로
+  이동할 뿐 영구삭제가 아니다 — 되돌리려면 원래 폴더 ID로 다시
+  호출한다. 영구삭제·공유링크 삭제는 `drive_file_delete`/
+  `drive_shared_link_delete`로 시도해도 항상 거부되며, 사람이 Dooray
+  웹에서 직접 해야 한다.
