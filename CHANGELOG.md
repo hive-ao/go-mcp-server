@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-09-10
+
+- `gitlab-mcp`에 `pipeline_job_play` 추가(79개 → 80개 툴, 이전에 미반영이던 `mr_merge` 포함 개수로 정정) — SDK(`pkg/gitlab.PlayJob`, 2026-08-09 추가)에는 있었는데 `gitlab-cli`가 옮기지 않아 방치돼 있던 걸 발견해 `gitlab-cli`(`pipeline job play`)와 이 서비스에 함께 배선했다. `pipeline_job_retry`/`pipeline_job_cancel`과 같은 등급(되돌릴 수 있는 쓰기)이라 별도 논의 없이 포함.
+
 ## 2026-09-08
 
 - `dooray-mcp`에 드라이브(Drive) 툴 18개 추가(40개 → 58개) — `go-integrations-sdk`(`pkg/dooray/drive.go`) → `go-dooray-cli`(`drive`/`drive file`/`drive folder`/`drive shared-link`) → 이 저장소 순서로 구현. `drive_file_delete`(영구삭제)/`drive_shared_link_delete`는 대응 CLI 명령 자체가 없어도 `kafka-mcp`의 `topic_delete`와 같은 이유로 항상-거부 스텁을 등록했다.
@@ -58,9 +62,5 @@
 
 - gitlab-mcp에 issue/label 툴 14개 추가 (`issue_*` 9개, `label_*` 4개 + `label_delete` 항상-거부) — go-gitlab-cli의 신규 label/issue 명령 반영, 총 35개 툴
 - gitlab-webhook-mcp가 웹훅 페이로드 파싱을 `xanzy/go-gitlab` 직접 호출에서 `go-integrations-sdk/pkg/gitlab.ParseHook`(신규 `v0.5.0`) 경유로 전환 — 보안 경계 목적, 검증은 여전히 이 서비스가 직접 함
-
-## 2026-07-10
-
-- GitLab CI 빌드 검증 파이프라인 추가 (`.gitlab-ci.yml`) — push 시 7개 모듈 `go vet`/`go test`/`go build`
 
 

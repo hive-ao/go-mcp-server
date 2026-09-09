@@ -115,6 +115,14 @@ func registerPipeline(s *mcp.Server, bin string) {
 	})
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "pipeline_job_play",
+		Description: "Trigger a manual GitLab CI job (when: manual) — the job must currently be in the manual (skipped/pending) state",
+	}, bin, func(in PipelineJobInput) []string {
+		args := []string{"pipeline", "job", "play", strconv.Itoa(in.JobID)}
+		return appendStr(args, "--project", in.Project)
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "pipeline_job_trace",
 		Description: "Fetch the log (trace) of a GitLab CI job — use to diagnose why it failed",
 	}, bin, func(in PipelineJobInput) []string {
