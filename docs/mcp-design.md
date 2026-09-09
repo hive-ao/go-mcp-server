@@ -11,7 +11,7 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(78개 툴), `services/dooray-mcp`(58개 툴, 2026-09-08 드라이브 18개 추가) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(80개 툴, 2026-09-10 `pipeline_job_play` 추가), `services/dooray-mcp`(58개 툴, 2026-09-08 드라이브 18개 추가) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
 
@@ -297,6 +297,7 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `pipeline_cancel` | `pipeline cancel` | 쓰기 (되돌릴 수 있음 — `pipeline_retry`, 2026-07-22 신설) |
 | `pipeline_job_retry` | `pipeline job retry` | 쓰기 (되돌릴 수 있음 — `pipeline_job_cancel`, 2026-07-22 신설) |
 | `pipeline_job_cancel` | `pipeline job cancel` | 쓰기 (되돌릴 수 있음 — `pipeline_job_retry`, 2026-07-22 신설) |
+| `pipeline_job_play` | `pipeline job play` | 쓰기 (되돌릴 수 있음 — `pipeline_job_cancel`로 실행 후 취소 가능, 2026-09-10 신설) |
 | `pipeline_job_trace` | `pipeline job trace` | 읽기 (job 실패 로그, 2026-07-22 신설) |
 | `comment_list` | `comment list` | 읽기 |
 | `comment_create` | `comment create` | 쓰기 (`--body` 필수화) |
@@ -364,6 +365,8 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 선례는 `github-mcp`의 `pr_merge`다. 2026-07-13에 같은 상황에서 판단이 갈렸다가(GitHub은 포함, GitLab은 제외) 이번에 같은 쪽으로 정리됐다. **다만 `pr_merge`의 Description은 아직 `IRREVERSIBLE` 경고 형태로 남아 있다** — 위 판단을 적용하면 함께 정리할 대상이다(별도 작업).
 
 **`pipeline_retry`/`pipeline_cancel`/`pipeline_job_retry`/`pipeline_job_cancel`을 `mr_merge` 수준의 별도 논의 없이 포함한 이유(2026-07-22)**: 당시 `mr_merge`가 제외돼 있던 근거는 "GitLab에 병합을 되돌리는 API가 없다"는 점이었다(`mr_merge` 자체는 2026-08-23에 포함으로 전환됐다 — 위 문단 참고. 아래 판단의 논리는 그대로 유효하다). 재시도/취소는 정반대다 — `RetryJob`으로 취소를, `CancelJob`으로 실행 중인 재시도를 서로 되돌릴 수 있어(`go-integrations-sdk/docs/design.md`의 "비자명한 설계 결정" 참고, 취소가 위험하지 않다는 판단이 SDK 세션에서 사용자 확인을 거쳐 확정됨) `mr_close`/`issue_close`(되돌릴 수 있는 쓰기, 바로 포함)와 같은 등급이다. 파이프라인 장애 대응 중 이 기능들이 없어 GitLab REST API를 curl로 직접 우회하고 있었다는 실사용 필요성도 확인됐다.
+
+**`pipeline_job_play`를 뒤늦게 추가함(2026-09-10)**: 사용자가 이 서비스로 파이프라인을 확인하던 중 "GitLab에 play는 없냐"고 물어 조사한 결과, SDK(`pkg/gitlab.PlayJob`, 2026-08-09 — `RetryJob`/`CancelJob`/`GetJobTrace`와 같은 시점에 추가됨)에는 이미 있는데 `gitlab-cli`가 그중 3개만 커맨드로 옮기고 `PlayJob`만 누락한 채 방치돼 있었다는 게 드러났다. `pipeline_job_retry`/`pipeline_job_cancel`과 똑같은 등급(되돌릴 수 있는 쓰기 — `play`로 실행한 job은 `pipeline_job_cancel`로 취소 가능)이라 별도 논의 없이 포함했다. SDK 버전은 이미 최신이라 `gitlab-cli`에 커맨드만 추가하고(`pipeline job play`) 이 서비스에 툴만 등록하면 됐다.
 
 **SDK 기능 확장에 맞춰 32개 툴을 일괄 추가함(2026-07-26)**: MR 리뷰어 지정 이슈를 계기로 SDK(`pkg/gitlab v0.11.0`) → `gitlab-cli`(`v0.3.0`) → `gitlab-mcp` 순서로 마일스톤/전역 검색/시간 추적/커밋/변경 이력/저장소 트리/Releases를 추가했다. 대부분은 읽기 전용이거나 `mr_close`/`pipeline_retry`류와 같은 등급(되돌릴 수 있는 쓰기)이라 개별 논의 없이 포함했다. `release_create`만 예외적으로 짚어둔다 — tag가 없으면 `--ref` 기준으로 태그를 자동 생성하는 부작용이 있지만(SDK `CreateReleaseInput` doc comment 참고), 당시 `mr_merge`가 제외돼 있던 이유("GitLab에 되돌리는 API가 없음")와 다르다: 릴리스 자체는 재호출로 갱신 가능하고, 자동 생성된 태그도 저장소에 남아있는 참조일 뿐 코드·히스토리를 파괴하지 않는다(강제 push/force-delete류와 다름). 그래서 `mr_merge`와 달리 별도 사용자 논의 없이 포함하되, Description에 부작용을 명시해 AI가 tag 존재 여부를 먼저 확인하도록 유도한다.
 

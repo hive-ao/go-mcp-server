@@ -27,7 +27,7 @@ tool 호출을 반복하지 말고 서버 운영자에게 `gitlab-cli` 설치와
 - MR 병합: `mr_merge` — 사용자가 요청했을 때만. 아래 "안전 경계" 참고
 - 파이프라인 조사·복구: `pipeline_list`, `pipeline_view`,
   `pipeline_jobs`, `pipeline_job`, `pipeline_job_trace`, `pipeline_retry`,
-  `pipeline_job_retry`
+  `pipeline_job_retry`, `pipeline_job_play`(manual job 실행)
 - 파이프라인 중단: `pipeline_cancel`, `pipeline_job_cancel`
 - 이슈·라벨: `issue_*`, `issue_comment_*`, `label_*`
 - 프로젝트·그룹 조회: `project_list`, `project_view`, `group_list`
@@ -74,6 +74,8 @@ tool 호출을 반복하지 말고 서버 운영자에게 `gitlab-cli` 설치와
   `discussion_delete`, `label_delete`는 항상 거부된다.
 - cancel은 실행 중 작업을 중단하므로 사용자의 요청이나 명확한 복구
   절차가 있을 때만 호출한다.
+- `pipeline_job_play`는 job이 실제로 manual(`when: manual`) 상태일 때만
+  성공한다 — 이미 실행됐거나 다른 상태인 job에 호출하면 에러가 난다.
 - `release_create`는 지정한 tag가 저장소에 없으면 `ref` 기준으로 **태그를
   자동 생성**하는 부작용이 있다. 의도한 태그인지 불확실하면 먼저
   `commit_view`/`commit_list` 등으로 확인하거나 사용자에게 물어본다.
