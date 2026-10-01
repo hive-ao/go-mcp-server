@@ -17,8 +17,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/syakuis/pkg/eventmcp/store"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 // Parse returns a ParseFunc that normalizes an incoming Dooray project

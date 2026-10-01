@@ -9,7 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 func prJSON(number int, updatedAt, title string) map[string]any {

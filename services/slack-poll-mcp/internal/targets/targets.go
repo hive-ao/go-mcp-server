@@ -13,11 +13,11 @@ import (
 	"fmt"
 	"os"
 
-	sdkslack "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/slack"
+	sdkslack "github.com/hive-ao/go-integrations-sdk/pkg/slack"
 
-	"github.com/syakuis/pkg/eventmcp/scheduler"
-	"github.com/syakuis/slack-poll-mcp/internal/config"
-	"github.com/syakuis/slack-poll-mcp/internal/poll"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/scheduler"
+	"github.com/hive-ao/go-mcp-server/services/slack-poll-mcp/internal/config"
+	"github.com/hive-ao/go-mcp-server/services/slack-poll-mcp/internal/poll"
 )
 
 // clientTimeoutSeconds bounds each Slack API call this service makes.

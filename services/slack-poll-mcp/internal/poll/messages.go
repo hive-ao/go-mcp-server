@@ -14,10 +14,10 @@ import (
 	"strings"
 	"time"
 
-	sdkslack "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/slack"
+	sdkslack "github.com/hive-ao/go-integrations-sdk/pkg/slack"
 
-	"github.com/syakuis/pkg/eventmcp/scheduler"
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/scheduler"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 // messagesClient is the subset of *sdkslack.Client this poller needs.

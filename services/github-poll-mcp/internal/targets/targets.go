@@ -13,11 +13,11 @@ import (
 	"fmt"
 	"os"
 
-	sdkgithub "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github"
+	sdkgithub "github.com/hive-ao/go-integrations-sdk/pkg/github"
 
-	"github.com/syakuis/github-poll-mcp/internal/config"
-	"github.com/syakuis/github-poll-mcp/internal/poll"
-	"github.com/syakuis/pkg/eventmcp/scheduler"
+	"github.com/hive-ao/go-mcp-server/services/github-poll-mcp/internal/config"
+	"github.com/hive-ao/go-mcp-server/services/github-poll-mcp/internal/poll"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/scheduler"
 )
 
 // clientTimeoutSeconds bounds each GitHub API call this service makes.

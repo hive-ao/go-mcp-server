@@ -17,8 +17,8 @@
 ## 모듈 경로
 
 - 조직/네임스페이스: `github.com/syakuis`
-- 공유 라이브러리: `github.com/syakuis/pkg/<name>`
-- 서비스: `github.com/syakuis/<service-name>`
+- 공유 라이브러리: `github.com/hive-ao/go-mcp-server/pkg/<name>`
+- 서비스: `github.com/hive-ao/go-mcp-server/services/<service-name>`
 
 ## 서비스
 

@@ -13,12 +13,12 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/syakuis/dooray-poll-mcp/internal/config"
-	"github.com/syakuis/dooray-poll-mcp/internal/targets"
-	"github.com/syakuis/pkg/eventmcp/notify"
-	"github.com/syakuis/pkg/eventmcp/scheduler"
-	"github.com/syakuis/pkg/eventmcp/server"
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/services/dooray-poll-mcp/internal/config"
+	"github.com/hive-ao/go-mcp-server/services/dooray-poll-mcp/internal/targets"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/notify"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/scheduler"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/server"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 func main() {

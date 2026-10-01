@@ -1,4 +1,4 @@
-module github.com/syakuis/pkg/climcp
+module github.com/hive-ao/go-mcp-server/pkg/climcp
 
 go 1.25.0
 
