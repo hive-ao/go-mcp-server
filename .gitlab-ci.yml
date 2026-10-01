@@ -16,8 +16,8 @@ build:
   tags:
     - "$TAGS"
   before_script:
-    - go env -w GOPRIVATE=gitlab.frefins.link/*
-    - git config --global url."https://${SDK_DEPLOY_TOKEN_USERNAME}:${SDK_DEPLOY_TOKEN}@gitlab.frefins.link/".insteadOf "https://gitlab.frefins.link/"
+    - go env -w GOPRIVATE=github.com/hive-ao/*
+    - git config --global url."https://x-access-token:${SDK_GITHUB_TOKEN}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
   script:
     - go version
     - for m in pkg/climcp pkg/eventmcp services/gitlab-mcp services/dooray-mcp services/git-mcp services/github-mcp services/grafana-mcp services/kafka-mcp services/slack-mcp services/gitlab-webhook-mcp services/dooray-webhook-mcp services/github-poll-mcp services/gitlab-poll-mcp services/dooray-poll-mcp services/slack-poll-mcp; do (cd "$m" && go vet ./... && go test ./... && go build ./...) || exit 1; done

@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"os"
 
-	sdkslack "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/slack"
+	sdkslack "github.com/hive-ao/go-integrations-sdk/pkg/slack"
 
 	"github.com/syakuis/pkg/eventmcp/scheduler"
 	"github.com/syakuis/slack-poll-mcp/internal/config"

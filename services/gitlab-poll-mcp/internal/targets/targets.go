@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"os"
 
-	sdkgitlab "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
+	sdkgitlab "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 
 	"github.com/syakuis/gitlab-poll-mcp/internal/config"
 	"github.com/syakuis/gitlab-poll-mcp/internal/poll"

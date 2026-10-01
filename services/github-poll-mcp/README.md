@@ -4,7 +4,7 @@ GitHub 저장소를 주기적으로 폴링해 이슈·PR·워크플로우 실행
 
 MCP 호스트(Claude Code 등)는 서버가 아니라 웹훅을 받을 수 없어, `gitlab-webhook-mcp`/`dooray-webhook-mcp`(수신형)와 달리 이 서비스는 폴링으로 GitHub 변경을 감지한다. 배경은 [`../../docs/work-github-poll-mcp-20260719.md`](../../docs/work-github-poll-mcp-20260719.md) 참고.
 
-GitHub API는 직접 호출하지 않고 [`go-integrations-sdk/pkg/github`](https://gitlab.frefins.link/sk.choi/go-integrations-sdk)를 경유한다.
+GitHub API는 직접 호출하지 않고 [`go-integrations-sdk/pkg/github`](https://github.com/hive-ao/go-integrations-sdk)를 경유한다.
 
 ## 동작 방식
 

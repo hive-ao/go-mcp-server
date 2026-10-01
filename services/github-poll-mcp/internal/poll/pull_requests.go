@@ -8,7 +8,7 @@ import (
 	"fmt"
 
 	"github.com/google/go-github/v69/github"
-	sdkgithub "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github"
+	sdkgithub "github.com/hive-ao/go-integrations-sdk/pkg/github"
 
 	"github.com/syakuis/pkg/eventmcp/scheduler"
 	"github.com/syakuis/pkg/eventmcp/store"

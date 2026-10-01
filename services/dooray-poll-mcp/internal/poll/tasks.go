@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"time"
 
-	sdkdooray "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	sdkdooray "github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 
 	"github.com/syakuis/pkg/eventmcp/scheduler"
 	"github.com/syakuis/pkg/eventmcp/store"
