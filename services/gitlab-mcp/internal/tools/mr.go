@@ -6,7 +6,7 @@ import (
 	"strconv"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/syakuis/pkg/climcp"
+	"github.com/hive-ao/go-mcp-server/pkg/climcp"
 )
 
 // MRListInput is the input for the mr_list tool.

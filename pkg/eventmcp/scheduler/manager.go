@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/syakuis/pkg/eventmcp/notify"
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/notify"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 // Target describes one poll job for Manager to run: an identifier (used as

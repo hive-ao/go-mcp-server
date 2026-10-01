@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
+	sdkgitlab "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 	"github.com/xanzy/go-gitlab"
-	sdkgitlab "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
 
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 // newTestGitLabClient returns a *gitlab.Client pointed at server — the SDK's

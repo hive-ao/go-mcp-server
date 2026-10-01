@@ -1,10 +1,10 @@
-module github.com/syakuis/kafka-mcp
+module github.com/hive-ao/go-mcp-server/services/kafka-mcp
 
 go 1.25.0
 
 require (
+	github.com/hive-ao/go-mcp-server/pkg/climcp v0.0.0
 	github.com/modelcontextprotocol/go-sdk v1.6.1
-	github.com/syakuis/pkg/climcp v0.0.0
 )
 
 require (
@@ -16,4 +16,4 @@ require (
 	golang.org/x/sys v0.47.0 // indirect
 )
 
-replace github.com/syakuis/pkg/climcp => ../../pkg/climcp
+replace github.com/hive-ao/go-mcp-server/pkg/climcp => ../../pkg/climcp

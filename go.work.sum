@@ -7,6 +7,10 @@ github.com/golang/protobuf v1.5.3/go.mod h1:XVQd3VNwM+JqD3oG2Ue2ip4fOMUkwXdXDdiu
 github.com/google/go-cmp v0.5.5/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/gNBxE=
 github.com/hashicorp/go-hclog v0.9.2/go.mod h1:5CU+agLiy3J7N7QjHK5d05KxGsuXiQLrjA0H7acj2lQ=
 github.com/hashicorp/go-retryablehttp v0.7.4/go.mod h1:Jy/gPYAdjqffZ/yFGCFV2doI5wjtH1ewM9u8iYVjtX8=
+github.com/hive-ao/go-integrations-sdk/pkg/dooray v0.6.0/go.mod h1:X2XkPsjhjWO0uJapEJFOv8uCVdsQvhkDgexIKP3AFFA=
+github.com/hive-ao/go-integrations-sdk/pkg/github v0.7.0/go.mod h1:2sPEtVIkFMhee8cW3PwBvfCmMGkwoQyPQ/lu5C4iLlk=
+github.com/hive-ao/go-integrations-sdk/pkg/gitlab v0.11.1/go.mod h1:8hbYgAxe5lKd5270nnp5bhbqx+SVBq9t0Le4UNP56TQ=
+github.com/hive-ao/go-integrations-sdk/pkg/slack v0.2.0/go.mod h1:4LZ4Ivw39rwfom4wgfx6+fKsxgAfnCZG51lTm8GOsIo=
 github.com/mattn/go-colorable v0.1.9/go.mod h1:u6P/XSegPjTcexA+o6vUJrdnUu04hMope9wVRipJSqc=
 github.com/mattn/go-colorable v0.1.12/go.mod h1:u5H1YNBxpqRaxsYJYSkiCWKzEfiAb1Gb520KVy5xxl4=
 github.com/mattn/go-isatty v0.0.12/go.mod h1:cbi8OIDigv2wuxKPP5vlRcQ1OAZbq2CE4Kysco4FUpU=

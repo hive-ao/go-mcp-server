@@ -1,11 +1,11 @@
-module github.com/syakuis/dooray-webhook-mcp
+module github.com/hive-ao/go-mcp-server/services/dooray-webhook-mcp
 
 go 1.25.0
 
 require (
+	github.com/hive-ao/go-integrations-sdk/pkg/dooray v0.6.0
+	github.com/hive-ao/go-mcp-server/pkg/eventmcp v0.0.0
 	github.com/modelcontextprotocol/go-sdk v1.6.1
-	github.com/syakuis/pkg/eventmcp v0.0.0
-	gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray v0.6.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -19,4 +19,4 @@ require (
 	golang.org/x/sys v0.47.0 // indirect
 )
 
-replace github.com/syakuis/pkg/eventmcp => ../../pkg/eventmcp
+replace github.com/hive-ao/go-mcp-server/pkg/eventmcp => ../../pkg/eventmcp

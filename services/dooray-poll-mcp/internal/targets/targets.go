@@ -13,11 +13,11 @@ import (
 	"fmt"
 	"os"
 
-	sdkdooray "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	sdkdooray "github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 
-	"github.com/syakuis/dooray-poll-mcp/internal/config"
-	"github.com/syakuis/dooray-poll-mcp/internal/poll"
-	"github.com/syakuis/pkg/eventmcp/scheduler"
+	"github.com/hive-ao/go-mcp-server/services/dooray-poll-mcp/internal/config"
+	"github.com/hive-ao/go-mcp-server/services/dooray-poll-mcp/internal/poll"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/scheduler"
 )
 
 // Build converts cfgTargets into scheduler.Target values, one
