@@ -3,9 +3,9 @@ module github.com/hive-ao/go-mcp-server/services/dooray-poll-mcp
 go 1.25.0
 
 require (
-	github.com/modelcontextprotocol/go-sdk v1.6.1
-	github.com/hive-ao/go-mcp-server/pkg/eventmcp v0.0.0
 	github.com/hive-ao/go-integrations-sdk/pkg/dooray v0.6.0
+	github.com/hive-ao/go-mcp-server/pkg/eventmcp v0.0.0
+	github.com/modelcontextprotocol/go-sdk v1.6.1
 	gopkg.in/yaml.v3 v3.0.1
 )
 

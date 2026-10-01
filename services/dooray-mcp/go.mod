@@ -3,8 +3,8 @@ module github.com/hive-ao/go-mcp-server/services/dooray-mcp
 go 1.25.0
 
 require (
-	github.com/modelcontextprotocol/go-sdk v1.6.1
 	github.com/hive-ao/go-mcp-server/pkg/climcp v0.0.0
+	github.com/modelcontextprotocol/go-sdk v1.6.1
 )
 
 require (
