@@ -31,21 +31,23 @@
 
 | 저장소 | 역할 | remote | 이 저장소의 버전 고정 위치 |
 |---|---|---|---|
-| `go-gitlab-cli` | `gitlab-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/frefins/go-gitlab-cli` (+ `github.com/syakuis/go-gitlab-cli` 미러) | `services/gitlab-mcp/GITLAB_CLI_VERSION` |
-| `go-dooray-cli` | `dooray-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/frefins/go-dooray-cli` | `services/dooray-mcp/DOORAY_CLI_VERSION` |
-| `go-git-cli` | `git-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/sk.choi/go-git-cli` | `services/git-mcp/GIT_CLI_VERSION` |
-| `go-github-cli` | `github-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/sk.choi/go-github-cli` | `services/github-mcp/GITHUB_CLI_VERSION` |
-| `go-grafana-cli` | `grafana-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/frefins/go-grafana-cli` | 없음 — 아직 git tag가 없어 Package Registry 다운로드 옵션이 없다(README 참고). 저장소를 직접 체크아웃해 `./build.sh`로 빌드해야 하므로 고정 파일 대신 항상 로컬 HEAD를 쓴다. |
-| `go-integrations-sdk` | `gitlab-webhook-mcp`/`gitlab-poll-mcp`/`dooray-webhook-mcp`/`dooray-poll-mcp`/`github-poll-mcp`가 의존하는 사설 SDK(`pkg/gitlab`/`pkg/dooray`/`pkg/github`) | `gitlab.frefins.link/sk.choi/go-integrations-sdk` | 각 서비스 `go.mod`의 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/*` require 버전 |
+| `go-gitlab-cli` | `gitlab-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-gitlab-cli` | `services/gitlab-mcp/GITLAB_CLI_VERSION` |
+| `go-dooray-cli` | `dooray-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-dooray-cli` | `services/dooray-mcp/DOORAY_CLI_VERSION` |
+| `go-git-cli` | `git-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/sk.choi/go-git-cli` (GitHub 이관 여부 미확인) | `services/git-mcp/GIT_CLI_VERSION` |
+| `go-github-cli` | `github-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-github-cli` | `services/github-mcp/GITHUB_CLI_VERSION` |
+| `go-grafana-cli` | `grafana-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-grafana-cli` | 없음 — 아직 git tag가 없어 Package Registry 다운로드 옵션이 없다(README 참고). 저장소를 직접 체크아웃해 `./build.sh`로 빌드해야 하므로 고정 파일 대신 항상 로컬 HEAD를 쓴다. |
+| `go-integrations-sdk` | `gitlab-webhook-mcp`/`gitlab-poll-mcp`/`dooray-webhook-mcp`/`dooray-poll-mcp`/`github-poll-mcp`/`slack-poll-mcp`가 의존하는 사설 SDK(`pkg/gitlab`/`pkg/dooray`/`pkg/github`/`pkg/slack`) | `github.com/hive-ao/go-integrations-sdk` | 각 서비스 `go.mod`의 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/*` require 버전 |
 
 CLI 4종은 소스를 체크아웃하지 않고도 `build.sh`가 GitLab Package Registry에서 고정 버전 바이너리를 받아 설치할 수 있다(`grafana-cli` 제외) — 이 방식 때문에 "고정 파일"이 `go.mod`가 아니라 별도 텍스트 파일로 분리되어 있다. 새 CLI/SDK 릴리스가 나왔다고 자동으로 반영되지 않으므로, CLI/SDK 쪽에서 기능이 추가되면 이 저장소 쪽 고정값도 사람이 직접 올려야 한다(예: `docs/work-20260809-mcp-dependency-version-check.md`).
+
+> **현황(2026-10-01)**: CLI 저장소들은 GitHub `hive-ao` 조직으로 이관됐고, 태그(`v*`) push 시 GitHub Release로 바이너리를 발행한다(`<cli>-darwin-arm64`·`<cli>-darwin-amd64`). 다만 이 저장소 `services/*/build.sh`는 아직 GitLab Package Registry(`GITLAB_PACKAGE_TOKEN`)에서 받도록 되어 있어, GitHub Release 기준으로 옮기는 작업이 남아 있다. 그 전까지 바이너리는 각 CLI 저장소에서 직접 빌드하거나 GitHub Release에서 받아 PATH(또는 `*_MCP_CLI_BIN`)에 둔다.
 
 ## 현재 구현 한계
 
 - `deployments/docker-compose.yml`은 아직 없다. `gitlab-mcp`/`dooray-mcp`는 mcp.json이 로컬 서브프로세스(stdio)로 구동하는 성격이라 Docker 배포와는 맞지 않는다 — 추후 HTTP 기반 서비스가 추가되면 그때 작성한다.
 - `Procfile`은 각 MCP 서버를 개별적으로 `go run`하는 참고용이다. stdio 기반 서버라 `goreman`으로 여러 개를 한 번에 띄워도 상호작용(표준입력)은 별도로 붙여야 한다.
-- CI/CD(GitLab CI)는 push 시 12개 모듈(`pkg/climcp`, `pkg/eventmcp`, `services/*`)을 순회하며 `go vet`/`go test`/`go build`를 검증하는 단일 `build` 스테이지까지만 구성했다(`.gitlab-ci.yml`). publish(S3)/deploy(CodeDeploy·systemd) 단계는 아직 없다 — 이 리포의 서비스들은 아직 상주 배포 인프라(`appspec.yml`, 배포 스크립트, systemd 유닛)가 없어 배포할 대상이 없다. 상주 배포가 실제로 구성되면 그때 `~/.claude/guidelines/go.md`의 CI/CD 섹션을 따라 확장한다.
-- `dooray-webhook-mcp`/`dooray-poll-mcp`는 `go-integrations-sdk/pkg/dooray`, `gitlab-webhook-mcp`/`gitlab-poll-mcp`는 `go-integrations-sdk/pkg/gitlab`, `github-poll-mcp`는 `go-integrations-sdk/pkg/github`(모두 private GitLab 모듈)에 의존한다. CI 러너에는 `gitlab.frefins.link` 인증 정보가 없어 기본 상태로는 이 의존성 fetch가 실패한다 — `build` job `before_script`에서 `GOPRIVATE=gitlab.frefins.link/*` + `git config url.insteadOf`로 `SDK_DEPLOY_TOKEN_USERNAME`/`SDK_DEPLOY_TOKEN` CI 변수를 주입해 인증한다(`go-dooray-cli`/`go-gitlab-cli`와 동일 패턴). 이 `before_script`는 모듈별이 아니라 `build` job 전체에 한 번 적용되므로 별도 CI 변경 없이 다섯 서비스 모두 커버된다. 이 두 변수는 프로젝트별로 GitLab Settings → CI/CD → Variables에 설정돼 있어야 한다.
+- CI는 GitHub Actions(`.github/workflows/ci.yml`)이며 `push`/`pull_request`마다 모듈 15개(`pkg/climcp`, `pkg/eventmcp`, `services/*`)를 순회하며 `go vet`/`go test`/`go build`를 검증한다. publish(S3)/deploy(CodeDeploy·systemd) 단계는 아직 없다 — 이 리포의 서비스들은 아직 상주 배포 인프라(`appspec.yml`, 배포 스크립트, systemd 유닛)가 없어 배포할 대상이 없다. 상주 배포가 실제로 구성되면 그때 `~/.claude/guidelines/go.md`의 CI/CD 섹션을 따라 확장한다. 기존 `.gitlab-ci.yml`은 GitLab 시절 설정이라 남아 있을 뿐 현재 CI는 아니다.
+- `dooray-webhook-mcp`/`dooray-poll-mcp`는 `github.com/hive-ao/go-integrations-sdk/pkg/dooray`, `gitlab-webhook-mcp`/`gitlab-poll-mcp`는 `.../pkg/gitlab`, `github-poll-mcp`는 `.../pkg/github`, `slack-poll-mcp`는 `.../pkg/slack`(모두 hive-ao 비공개 GitHub 모듈)에 의존한다. CI 러너에는 이 비공개 저장소 인증 정보가 기본으로 없어 fetch가 실패하므로, `build` job이 `GOPRIVATE=github.com/hive-ao/*`와 `git config url.insteadOf`로 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰, Actions 시크릿)을 주입해 인증한다. GitHub Actions 기본 `GITHUB_TOKEN`은 다른 private 저장소를 읽지 못해 별도 토큰이 필요하다. 이 설정은 job 전체에 한 번 적용되므로 모든 서비스 모듈을 커버한다. 로컬은 `gh auth login` 자격증명으로 충분하다.
 - MCP 서버 바이너리 자체의 자동 설치(`go install` 기반)는 미구현 — `docs/mcp-design.md`의 "현재 구현 한계" 참고.
 - `gitlab-webhook-mcp`/`dooray-webhook-mcp`/`github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp`는 구현 완료했으나 상주 배포(systemd/Docker)는 아직 없다 — 로컬 `go run ./cmd`/`goreman`까지가 범위. 웹훅 등록/폴링 대상 등록 자체도 수동이다. 상세는 `docs/event-mcp-design.md`의 "현재 구현 한계" 참고.
 
