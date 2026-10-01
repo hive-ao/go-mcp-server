@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 // Parse returns a ParseFunc that normalizes an incoming Dooray project

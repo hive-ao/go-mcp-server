@@ -4,7 +4,7 @@ package tools
 
 import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/syakuis/pkg/climcp"
+	"github.com/hive-ao/go-mcp-server/pkg/climcp"
 )
 
 // SearchInput is the input for the search_issues/search_mrs/search_commits/

@@ -15,9 +15,9 @@ import (
 
 	sdkgitlab "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 
-	"github.com/syakuis/gitlab-poll-mcp/internal/config"
-	"github.com/syakuis/gitlab-poll-mcp/internal/poll"
-	"github.com/syakuis/pkg/eventmcp/scheduler"
+	"github.com/hive-ao/go-mcp-server/services/gitlab-poll-mcp/internal/config"
+	"github.com/hive-ao/go-mcp-server/services/gitlab-poll-mcp/internal/poll"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/scheduler"
 )
 
 // clientTimeoutSeconds bounds each GitLab API call this service makes.

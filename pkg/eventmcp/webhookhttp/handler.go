@@ -12,8 +12,8 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/syakuis/pkg/eventmcp/notify"
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/notify"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 // VerifyFunc authenticates an incoming webhook request (e.g. comparing a

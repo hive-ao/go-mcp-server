@@ -10,7 +10,7 @@ import (
 
 	sdkslack "github.com/hive-ao/go-integrations-sdk/pkg/slack"
 
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 // fakeClient is a messagesClient that returns a canned response (or error)

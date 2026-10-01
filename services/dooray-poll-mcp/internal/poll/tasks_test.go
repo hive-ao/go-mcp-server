@@ -12,7 +12,7 @@ import (
 
 	sdkdooray "github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 func mustParseTime(t *testing.T, s string) time.Time {
