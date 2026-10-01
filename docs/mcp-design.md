@@ -617,6 +617,8 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 ### CLI 바이너리 배포 (GitLab Package Registry)
 
+> **현황(2026-10-01)**: CLI 저장소는 GitHub `hive-ao`로 이관됐고 태그 push 시 GitHub Release로 바이너리를 발행한다. 아래는 GitLab Package Registry 시절의 설계이며, 이 저장소 `build.sh`의 다운로드 경로를 GitHub Release 기준으로 옮기는 작업은 아직 남아 있다.
+
 각 MCP 서비스를 쓰려면 대응하는 CLI 바이너리가 필요한데, 지금까지는 원본 CLI 저장소를 직접 체크아웃해 빌드해야 했다. 저장소가 아직 비공개라 Homebrew tap 같은 공개 배포 경로는 못 쓴다(2026-07-13 `github-cli`로 먼저 검토·적용, `docs/idea-` 문서 없이 대화로 결정 후 바로 채택 — 아래 대안 비교 참고). 같은 날 나머지 세 CLI(`gitlab-cli`/`dooray-cli`/`git-cli`)에도 동일 패턴을 확장했다.
 
 검토한 대안:
