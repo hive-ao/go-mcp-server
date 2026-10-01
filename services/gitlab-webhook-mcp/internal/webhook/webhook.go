@@ -19,9 +19,9 @@ import (
 	"net/http"
 	"time"
 
+	sdkgitlab "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 	"github.com/syakuis/pkg/eventmcp/store"
 	"github.com/xanzy/go-gitlab"
-	sdkgitlab "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
 )
 
 // VerifySecret returns a VerifyFunc that compares the request's

@@ -4,7 +4,7 @@ Dooray 프로젝트를 주기적으로 폴링해 업무(post/task) 변경을 이
 
 `dooray-webhook-mcp`(수신형)가 이미 있지만, 웹훅을 받을 수 없는 네트워크 환경에서는 폴링이 대안이 된다. 배경은 [`../../docs/work-dooray-poll-mcp-20260719.md`](../../docs/work-dooray-poll-mcp-20260719.md) 참고.
 
-Dooray API는 직접 호출하지 않고 [`go-integrations-sdk/pkg/dooray`](https://gitlab.frefins.link/sk.choi/go-integrations-sdk)(`Client.FetchTasks`)를 경유한다.
+Dooray API는 직접 호출하지 않고 [`go-integrations-sdk/pkg/dooray`](https://github.com/hive-ao/go-integrations-sdk)(`Client.FetchTasks`)를 경유한다.
 
 ## 동작 방식
 

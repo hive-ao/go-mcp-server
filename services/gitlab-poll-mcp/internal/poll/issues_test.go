@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
+	sdkgitlab "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 	"github.com/xanzy/go-gitlab"
-	sdkgitlab "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
 
 	"github.com/syakuis/pkg/eventmcp/store"
 )

@@ -4,7 +4,7 @@ Slack 채널을 주기적으로 폴링해 새 메시지를 이벤트로 수집�
 
 MCP 호스트(Claude Code 등)는 서버가 아니라 웹훅을 받을 수 없다. Slack에는 이 문제를 위한 전용 메커니즘(Socket Mode)이 있지만, `gitlab-webhook-mcp`/`dooray-webhook-mcp`(수신형)와 `github-poll-mcp`/`gitlab-poll-mcp`/`dooray-poll-mcp`(폴링형)가 이미 갖춘 균일한 MCP tool 표면(`pkg/eventmcp`)을 그대로 재사용하기 위해 이 서비스도 폴링을 택했다. 배경은 [`../../docs/work-slack-poll-mcp-20260823.md`](../../docs/work-slack-poll-mcp-20260823.md) 참고.
 
-Slack API는 직접 호출하지 않고 [`go-integrations-sdk/pkg/slack`](https://gitlab.frefins.link/sk.choi/go-integrations-sdk)를 경유한다.
+Slack API는 직접 호출하지 않고 [`go-integrations-sdk/pkg/slack`](https://github.com/hive-ao/go-integrations-sdk)를 경유한다.
 
 ## 동작 방식
 

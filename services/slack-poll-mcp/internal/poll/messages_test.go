@@ -8,7 +8,7 @@ import (
 	"errors"
 	"testing"
 
-	sdkslack "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/slack"
+	sdkslack "github.com/hive-ao/go-integrations-sdk/pkg/slack"
 
 	"github.com/syakuis/pkg/eventmcp/store"
 )

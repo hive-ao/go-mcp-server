@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"os"
 
-	sdkgithub "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github"
+	sdkgithub "github.com/hive-ao/go-integrations-sdk/pkg/github"
 
 	"github.com/syakuis/github-poll-mcp/internal/config"
 	"github.com/syakuis/github-poll-mcp/internal/poll"
