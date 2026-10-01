@@ -7,9 +7,9 @@ import (
 	"log"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/syakuis/pkg/climcp"
+	"github.com/hive-ao/go-mcp-server/pkg/climcp"
 
-	"github.com/syakuis/gitlab-mcp/internal/tools"
+	"github.com/hive-ao/go-mcp-server/services/gitlab-mcp/internal/tools"
 )
 
 func main() {

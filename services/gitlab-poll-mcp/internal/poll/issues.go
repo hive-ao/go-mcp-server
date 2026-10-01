@@ -11,8 +11,8 @@ import (
 	sdkgitlab "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 	"github.com/xanzy/go-gitlab"
 
-	"github.com/syakuis/pkg/eventmcp/scheduler"
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/scheduler"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 // NewIssuesPoll returns a scheduler.PollFunc that polls projectPath's

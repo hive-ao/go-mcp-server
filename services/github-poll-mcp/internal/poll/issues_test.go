@@ -14,7 +14,7 @@ import (
 
 	"github.com/google/go-github/v69/github"
 
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 )
 
 // newTestGitHubClient returns a *github.Client whose BaseURL points at

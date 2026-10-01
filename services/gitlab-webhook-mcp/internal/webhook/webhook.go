@@ -20,7 +20,7 @@ import (
 	"time"
 
 	sdkgitlab "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
-	"github.com/syakuis/pkg/eventmcp/store"
+	"github.com/hive-ao/go-mcp-server/pkg/eventmcp/store"
 	"github.com/xanzy/go-gitlab"
 )
 

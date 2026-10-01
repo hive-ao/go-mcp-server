@@ -1,4 +1,4 @@
-module github.com/syakuis/pkg/eventmcp
+module github.com/hive-ao/go-mcp-server/pkg/eventmcp
 
 go 1.25.0
 
