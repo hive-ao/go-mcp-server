@@ -3,7 +3,7 @@ set -e
 
 # 저장소 루트의 .env가 있으면 로드한다 (이미 shell에 export된 값이 우선).
 ENV_FILE="$(dirname "$0")/../../.env"
-if [ -z "${GITLAB_PACKAGE_TOKEN:-}" ] && [ -f "$ENV_FILE" ]; then
+if [ -z "${GH_TOKEN:-}" ] && [ -f "$ENV_FILE" ]; then
   set -a
   # shellcheck disable=SC1090
   source "$ENV_FILE"
@@ -34,28 +34,31 @@ cp "$SRC" "$INSTALL_DIR/${APP_NAME}"
 echo ""
 echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"
 
-# gitlab-cli 바이너리: go-gitlab-cli 소스 체크아웃 없이 GitLab Package Registry에서 받는다.
-# GITLAB_CLI_GITLAB_PROJECT/GITLAB_API_URL 환경변수로 오버라이드 가능 (기본값은 이 프로젝트 기준).
+# gitlab-cli 바이너리: go-gitlab-cli 소스 체크아웃 없이 GitHub Release에서 받는다.
+# 비공개 저장소라 `gh` CLI 인증이 필요하다 (`gh auth login` 또는 GH_TOKEN 환경변수).
+# GITLAB_CLI_GITHUB_REPO 환경변수로 저장소를 오버라이드할 수 있다 (기본값은 hive-ao/go-gitlab-cli).
 GITLAB_CLI_BIN="$INSTALL_DIR/gitlab-cli"
-GITLAB_CLI_GITLAB_PROJECT="${GITLAB_CLI_GITLAB_PROJECT:-frefins/go-gitlab-cli}"
-GITLAB_PROJECT_PATH="${GITLAB_CLI_GITLAB_PROJECT//\//%2F}"
-GITLAB_API_URL="${GITLAB_API_URL:-https://gitlab.frefins.link/api/v4}"
+GITLAB_CLI_GITHUB_REPO="${GITLAB_CLI_GITHUB_REPO:-hive-ao/go-gitlab-cli}"
 
 if [ -x "$GITLAB_CLI_BIN" ]; then
   echo ""
   echo "gitlab-cli 이미 설치되어 있어 건너뜁니다: $GITLAB_CLI_BIN"
-elif [ -z "$GITLAB_PACKAGE_TOKEN" ]; then
+elif ! command -v gh >/dev/null 2>&1 || ! gh auth status >/dev/null 2>&1; then
   echo ""
-  echo "gitlab-cli가 설치되어 있지 않습니다."
-  echo "GITLAB_PACKAGE_TOKEN 환경변수(scope: read_api)를 설정하면 go-gitlab-cli 소스 없이"
-  echo "GitLab Package Registry에서 바이너리를 받아 함께 설치합니다."
+  echo "gitlab-cli가 설치되어 있지 않고 gh(GitHub CLI)가 없거나 인증되어 있지 않습니다."
+  echo "gh를 설치하고 인증(gh auth login 또는 GH_TOKEN)하면 go-gitlab-cli 소스 없이"
+  echo "GitHub Release에서 바이너리를 받아 함께 설치합니다."
   echo "직접 빌드하려면 go-gitlab-cli 저장소의 build.sh를 실행하세요."
 else
   GITLAB_CLI_VERSION="$(cat "$(dirname "$0")/GITLAB_CLI_VERSION")"
-  URL="${GITLAB_API_URL}/projects/${GITLAB_PROJECT_PATH}/packages/generic/gitlab-cli/${GITLAB_CLI_VERSION}/gitlab-cli-${SUFFIX}"
+  ASSET="gitlab-cli-${SUFFIX}"
   echo ""
-  echo "gitlab-cli ${GITLAB_CLI_VERSION} 다운로드 중: $URL"
-  curl --fail --header "PRIVATE-TOKEN: ${GITLAB_PACKAGE_TOKEN}" -o "$GITLAB_CLI_BIN" "$URL"
+  echo "gitlab-cli $GITLAB_CLI_VERSION 다운로드 중: $GITLAB_CLI_GITHUB_REPO ($ASSET)"
+  if ! gh release download "$GITLAB_CLI_VERSION" --repo "$GITLAB_CLI_GITHUB_REPO" --pattern "$ASSET" --output "$GITLAB_CLI_BIN" --clobber; then
+    echo "다운로드 실패: $GITLAB_CLI_GITHUB_REPO 의 Release $GITLAB_CLI_VERSION 에 $ASSET 이 없거나 접근 권한이 없습니다." >&2
+    echo "gh auth status 를 확인하고, GITLAB_CLI_VERSION 파일의 버전에 GitHub Release가 발행되어 있는지 확인하세요." >&2
+    exit 1
+  fi
   chmod +x "$GITLAB_CLI_BIN"
-  echo "Installed: $GITLAB_CLI_BIN (gitlab-cli ${GITLAB_CLI_VERSION})"
+  echo "Installed: $GITLAB_CLI_BIN (gitlab-cli $GITLAB_CLI_VERSION)"
 fi

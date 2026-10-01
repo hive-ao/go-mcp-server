@@ -38,9 +38,9 @@
 | `go-grafana-cli` | `grafana-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-grafana-cli` | 없음 — 아직 git tag가 없어 Package Registry 다운로드 옵션이 없다(README 참고). 저장소를 직접 체크아웃해 `./build.sh`로 빌드해야 하므로 고정 파일 대신 항상 로컬 HEAD를 쓴다. |
 | `go-integrations-sdk` | `gitlab-webhook-mcp`/`gitlab-poll-mcp`/`dooray-webhook-mcp`/`dooray-poll-mcp`/`github-poll-mcp`/`slack-poll-mcp`가 의존하는 사설 SDK(`pkg/gitlab`/`pkg/dooray`/`pkg/github`/`pkg/slack`) | `github.com/hive-ao/go-integrations-sdk` | 각 서비스 `go.mod`의 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/*` require 버전 |
 
-CLI 4종은 소스를 체크아웃하지 않고도 `build.sh`가 GitLab Package Registry에서 고정 버전 바이너리를 받아 설치할 수 있다(`grafana-cli` 제외) — 이 방식 때문에 "고정 파일"이 `go.mod`가 아니라 별도 텍스트 파일로 분리되어 있다. 새 CLI/SDK 릴리스가 나왔다고 자동으로 반영되지 않으므로, CLI/SDK 쪽에서 기능이 추가되면 이 저장소 쪽 고정값도 사람이 직접 올려야 한다(예: `docs/work-20260809-mcp-dependency-version-check.md`).
+CLI 중 `gitlab-cli`/`dooray-cli`/`github-cli`는 소스를 체크아웃하지 않고도 `build.sh`가 GitHub Release에서 고정 버전 바이너리를 받아 설치할 수 있다(`git-cli`는 아직 GitLab Package Registry, `grafana-cli`/`kafka-cli`/`slack-cli`는 해당 없음) — 이 방식 때문에 "고정 파일"이 `go.mod`가 아니라 별도 텍스트 파일로 분리되어 있다. 새 CLI/SDK 릴리스가 나왔다고 자동으로 반영되지 않으므로, CLI/SDK 쪽에서 기능이 추가되면 이 저장소 쪽 고정값도 사람이 직접 올려야 한다(예: `docs/work-20260809-mcp-dependency-version-check.md`).
 
-> **현황(2026-10-01)**: CLI 저장소들은 GitHub `hive-ao` 조직으로 이관됐고, 태그(`v*`) push 시 GitHub Release로 바이너리를 발행한다(`<cli>-darwin-arm64`·`<cli>-darwin-amd64`). 다만 이 저장소 `services/*/build.sh`는 아직 GitLab Package Registry(`GITLAB_PACKAGE_TOKEN`)에서 받도록 되어 있어, GitHub Release 기준으로 옮기는 작업이 남아 있다. 그 전까지 바이너리는 각 CLI 저장소에서 직접 빌드하거나 GitHub Release에서 받아 PATH(또는 `*_MCP_CLI_BIN`)에 둔다.
+> **현황(2026-10-01)**: CLI 저장소들은 GitHub `hive-ao` 조직으로 이관됐고, 태그(`v*`) push 시 GitHub Release로 바이너리를 발행한다(`<cli>-darwin-arm64`·`<cli>-darwin-amd64`). `gitlab-mcp`/`dooray-mcp`/`github-mcp`의 `build.sh`는 `gh release download`로 이 Release에서 받는다(`gh` 인증 필요). 단 `*_CLI_VERSION` 파일의 고정 버전은 GitLab 시절 태그라 GitHub Release가 없을 수 있다 — 각 CLI에서 새 태그로 Release를 발행한 뒤 고정 파일을 그 버전으로 올려야 한다. `git-mcp`는 `go-git-cli`의 GitHub 이관 여부가 확인되지 않아 GitLab Package Registry 방식 그대로다.
 
 ## 현재 구현 한계
 

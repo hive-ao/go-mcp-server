@@ -21,7 +21,7 @@
 
 현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin/dooray-mcp`에 설치한다 (sudo 불필요). arm64/amd64 산출물은 `./dist/`에 남는다.
 
-`dooray-cli`가 아직 설치되어 있지 않고 `GITLAB_PACKAGE_TOKEN` 환경변수(GitLab PAT, scope: `read_api`)가 설정되어 있으면, `go-dooray-cli` 소스 체크아웃 없이 GitLab Package Registry에서 `DOORAY_CLI_VERSION` 파일에 고정된 버전의 바이너리를 받아 `~/.local/bin/dooray-cli`에 함께 설치한다. 토큰이 없으면 이 단계를 건너뛰고 안내 메시지만 출력한다.
+`dooray-cli`가 아직 설치되어 있지 않고 `gh`(GitHub CLI)가 인증되어 있으면(`gh auth login` 또는 `GH_TOKEN` 환경변수), `go-dooray-cli` 소스 체크아웃 없이 GitHub Release(`hive-ao/go-dooray-cli`)에서 `DOORAY_CLI_VERSION` 파일에 고정된 버전의 바이너리(`dooray-cli-darwin-arm64`/`dooray-cli-darwin-amd64`)를 받아 `~/.local/bin/dooray-cli`에 함께 설치한다. `gh`가 없거나 인증되어 있지 않으면 이 단계를 건너뛰고 안내 메시지만 출력한다 — 이 경우 `go-dooray-cli` 저장소를 직접 체크아웃해 `build.sh`로 빌드해야 한다. 다운로드에 실패하면(해당 버전의 Release가 없거나 권한이 없으면) 오류를 출력하고 종료한다. 저장소는 `DOORAY_CLI_GITHUB_REPO` 환경변수로 바꿀 수 있다. `dooray-cli`가 이미 설치되어 있으면 버전과 무관하게 건너뛴다.
 
 ## mcp.json 연결 (Claude Code, Codex 등)
 
