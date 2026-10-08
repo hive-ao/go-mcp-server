@@ -69,4 +69,5 @@
 - [x] 1. SDK — #6864a440, go-integrations-sdk `83396dc`(feat/slack-thread-reading). `ListThreadRepliesLatest`는 전 페이지를 읽고 최근 N개만 남김, total=부모 reply_count, `Latest`는 배타
 - [x] 2. CLI — #9820c62f, go-slack-cli `e570600`(feat/slack-thread-reading). 작성자 이름 기본 켬, `thread view` 잘림 안내는 stderr
 - [ ] 2-1. 실측 미수행 — 이 기계에 Slack 봇 토큰이 없다(`~/.slack-cli/config.yaml` 없음, `SLACK_CLI_*` 없음). 사람이 설정한 뒤 읽기 전용으로: 이름으로 채널 지정, `--threads-only`, `--query`, `thread view --limit 3`, 봇이 없는 채널의 오류 문구. 필요한 봇 권한: `channels:read`·`groups:read`·`channels:history`·`groups:history`·`users:read`·`chat:write`
-- [ ] 3. MCP
+- [x] 3. MCP — #8d83321d, `ad5360d`. `max_chars` 생략 시 500, `thread_view` `limit` 생략 시 CLI 기본 20
+- [ ] 실측 할일 #5f5d4b47(backlog) — 사람이 `~/.slack-cli/config.yaml`에 봇 토큰을 설정하면 todo로 올린다(사용자 결정 2026-10-08)
