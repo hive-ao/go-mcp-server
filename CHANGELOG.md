@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-10-08 (slack-mcp)
+
+- `slack-mcp` 읽기 범위 제한 — `message_list`에 `oldest`·`latest`·`query`·`threads_only`·`max_chars`(기본 500), `thread_view`에 `limit`(기본 20, 부모 + 최근 답글)·`latest`·`max_chars`, `channel_list`에 `query`·`limit`, 모든 `channel` 입력은 ID 또는 이름. 동작에는 해당 플래그가 든 `go-slack-cli` 릴리스가 필요하다. 상세는 `changelog/20261008.md`.
 ## 2026-10-08
 
 - `dooray-mcp`에 `member_search` 추가(58개 → 59개 툴), `messenger_channel_list`에 `with_names` 입력, `messenger_dm`·`messenger_channel_members` 설명 보강 — 이름만 알 때 `member_search`로 organizationMemberId를 찾아 DM을 보낼 수 있게 한다. 동작에는 `go-dooray-cli`에 `member search`가 든 릴리스와 `DOORAY_CLI_VERSION` 갱신이 필요하다. 상세는 `changelog/20261008.md`.
