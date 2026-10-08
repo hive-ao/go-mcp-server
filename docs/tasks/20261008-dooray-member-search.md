@@ -70,4 +70,5 @@
 - [x] 1. SDK — #30f05274, go-integrations-sdk `df7c86b`(브랜치 feat/dooray-member-search). messenger.go 변경 없음(participants가 이미 ID), 부서는 CLI 실측 전까지 비움
 - [x] 2. CLI — #ea6267ec, go-dooray-cli `d562e4d`(go.work 오버레이). 실측: `--name` 부분 일치 O(전체 이름·성·이름 모두 매칭), `--email` 동일 이메일이면 여러 명, 부서 없음(결정 4대로 미표시)
 - [x] 3. MCP — #19eee27b, `025d698`. 설명에 "이름 부분 일치" 기재
-- [ ] 사람 — 푸시·태그·버전 갱신 후 실 MCP로 "이름으로 DM" 종단 확인
+- [x] 배포 — SDK PR #3 → `pkg/dooray/v0.8.0`, CLI PR #3 → `v0.3.0`(GitHub Release), MCP PR #4(`DOORAY_CLI_VERSION` v0.3.0) 병합(사용자 승인 2026-10-08)
+- [ ] 사람 — 로컬 `dooray-cli`·`dooray-mcp` 재설치 후 실 MCP로 "이름으로 DM" 종단 확인. `services/dooray-mcp/build.sh`는 dooray-cli를 옛 GitLab 패키지 레지스트리에서 받고 이미 설치돼 있으면 건너뛰므로, `go-dooray-cli/build.sh`로 직접 설치한다
