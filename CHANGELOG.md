@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-10-08
+
+- `dooray-mcp`에 `member_search` 추가(58개 → 59개 툴), `messenger_channel_list`에 `with_names` 입력, `messenger_dm`·`messenger_channel_members` 설명 보강 — 이름만 알 때 `member_search`로 organizationMemberId를 찾아 DM을 보낼 수 있게 한다. 동작에는 `go-dooray-cli`에 `member search`가 든 릴리스와 `DOORAY_CLI_VERSION` 갱신이 필요하다. 상세는 `changelog/20261008.md`.
+
 ## 2026-09-10
 
 - `gitlab-mcp`에 `pipeline_job_play` 추가(79개 → 80개 툴, 이전에 미반영이던 `mr_merge` 포함 개수로 정정) — SDK(`pkg/gitlab.PlayJob`, 2026-08-09 추가)에는 있었는데 `gitlab-cli`가 옮기지 않아 방치돼 있던 걸 발견해 `gitlab-cli`(`pipeline job play`)와 이 서비스에 함께 배선했다. `pipeline_job_retry`/`pipeline_job_cancel`과 같은 등급(되돌릴 수 있는 쓰기)이라 별도 논의 없이 포함.

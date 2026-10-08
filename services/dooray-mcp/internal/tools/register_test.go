@@ -31,6 +31,8 @@ func newFakeDoorayCLI(t *testing.T) string {
 	script := `#!/bin/sh
 case "$1 $2 $3" in
   "post get 1") echo '{"status":"success","data":{"taskNumber":"1","subject":"hello"}}' ;;
+  "member search --name") echo "{\"status\":\"success\",\"data\":{\"args\":\"$*\"}}" ;;
+  "messenger channel list") echo "{\"status\":\"success\",\"data\":{\"args\":\"$*\"}}" ;;
   "drive file upload")
     last=""
     for arg in "$@"; do
@@ -103,7 +105,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 58
+		const wantCount = 59
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -199,6 +201,38 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		}
 		if !strings.Contains(string(data.Meta), `"fileId":"f1"`) {
 			t.Errorf("CallTool() meta = %s, want it to contain the CLI's fileId", data.Meta)
+		}
+	})
+
+	t.Run("member_search passes only the given filters", func(t *testing.T) {
+		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name:      "member_search",
+			Arguments: map[string]any{"name": "양진혁"},
+		})
+		if err != nil {
+			t.Fatalf("CallTool() error: %v", err)
+		}
+		text := firstText(t, callResult)
+		if !strings.Contains(text, "member search --name 양진혁") || strings.Contains(text, "--email") {
+			t.Errorf("CallTool() data = %s, want only --name to be passed", text)
+		}
+	})
+
+	t.Run("messenger_channel_list adds --with-names only when asked", func(t *testing.T) {
+		for _, tc := range []struct {
+			args map[string]any
+			want string
+		}{
+			{map[string]any{}, `"args":"messenger channel list --agent --json"`},
+			{map[string]any{"with_names": true}, "--with-names"},
+		} {
+			callResult, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "messenger_channel_list", Arguments: tc.args})
+			if err != nil {
+				t.Fatalf("CallTool() error: %v", err)
+			}
+			if text := firstText(t, callResult); !strings.Contains(text, tc.want) {
+				t.Errorf("args %v: data = %s, want it to contain %q", tc.args, text, tc.want)
+			}
 		}
 	})
 
