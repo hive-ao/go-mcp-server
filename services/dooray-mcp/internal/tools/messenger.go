@@ -24,6 +24,11 @@ type MessengerChannelMembersInput struct {
 	ChannelID string `json:"channel_id" jsonschema:"messenger channel ID"`
 }
 
+// MessengerChannelListInput is the input for the messenger_channel_list tool.
+type MessengerChannelListInput struct {
+	WithNames bool `json:"with_names,omitempty" jsonschema:"attach the counterpart's name to direct channels (one extra lookup per channel)"`
+}
+
 func registerMessenger(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "messenger_send",
@@ -34,21 +39,25 @@ func registerMessenger(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "messenger_dm",
-		Description: "Send a 1:1 direct message via Dooray messenger",
+		Description: "Send a 1:1 direct message via Dooray messenger. `to` is an organizationMemberId, not a name: if only the name is known, call member_search first to get the id (confirm with the user when several members match)",
 	}, bin, func(in MessengerDMInput) []string {
 		return []string{"messenger", "dm", "--to", in.To, "--text", in.Text}
 	})
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "messenger_channel_list",
-		Description: "List the caller's Dooray messenger channels",
-	}, bin, func(in struct{}) []string {
-		return []string{"messenger", "channel", "list"}
+		Description: "List the caller's Dooray messenger channels. Direct channels carry only participant ids; set with_names=true to get the counterpart's name",
+	}, bin, func(in MessengerChannelListInput) []string {
+		args := []string{"messenger", "channel", "list"}
+		if in.WithNames {
+			args = append(args, "--with-names")
+		}
+		return args
 	})
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "messenger_channel_members",
-		Description: "List participants of a Dooray messenger channel",
+		Description: "List participants of a Dooray messenger channel with their organizationMemberId, name and email",
 	}, bin, func(in MessengerChannelMembersInput) []string {
 		return []string{"messenger", "channel", "members", in.ChannelID}
 	})

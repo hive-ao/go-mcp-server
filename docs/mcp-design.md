@@ -94,7 +94,7 @@ go-mcp-server/
 │           ├── wiki_comment.go            wiki_comment_list/create
 │           ├── messenger.go               messenger_send/dm/channel_list/channel_members
 │           ├── project.go                 project_list/get
-│           ├── member.go                  member_me/project_list
+│           ├── member.go                  member_me/search/project_list
 │           ├── tag.go                     tag_list/get/create/group_update, post_tag_set
 │           ├── workflow.go                workflow_list
 │           ├── milestone.go               milestone_list/get/create/update
@@ -399,6 +399,7 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `messenger_channel_members` | `messenger channel members` | 읽기 |
 | `member_me` | `member me` | 읽기 (일반 토큰, Admin API 불필요) |
 | `member_project_list` | `member project-list` | 읽기 (담당자·참조자 ID 탐색) |
+| `member_search` | `member search` | 읽기 (일반 토큰, 이름 부분 일치·이메일·사용자 ID로 organizationMemberId 탐색 — 메신저 DM 대상 찾기) |
 | `tag_list` | `tag list` | 읽기 (태그/그룹 ID 조회 경로 — `post_tag_set`/`tag_get`/`tag_group_update`가 필요로 함) |
 | `tag_get` | `tag get` | 읽기 |
 | `tag_create` | `tag create` | 쓰기 |
@@ -436,6 +437,8 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 `project_list`/`project_get`, `post_comment_get`, `wiki_comment_get`, `member_me`는 최초 화이트리스트에서 빠졌던 읽기 전용 명령이다 — 사용자가 실제 사용 중 "왜 읽기가 없냐"고 지적해 `go-dooray-cli/README.md`의 전체 커맨드 표를 다시 대조해 추가했다 (2026-07-08). `member_me`는 `member` 카테고리를 통째로 "관리자 권한"이라 제외했던 기존 사유가 잘못 적용된 사례였다 — README에 "Admin API 불필요"라고 명시돼 있다.
 
 **`tag list`/`get`/`create`/`group update`, `post tag set`를 뒤늦게 추가함(2026-07-16)**: 최초 화이트리스트 확정 때 "별도 논의 없었다"는 이유만으로 범위 밖에 뒀는데, 실사용 중 `post_list`/`post_get`이 `tags` 필터·워크플로 이름은 보여주면서 정작 그 값을 조회할 방법이 없다는 게 드러나 뒤늦게 채워 넣었다(`member_me`가 잘못된 사유로 빠졌던 것과 같은 종류의 공백 — 사용자 확인). SDK(`go-integrations-sdk/pkg/dooray/tag.go`)와 `go-dooray-cli`(`internal/cli/tag/`, `internal/cli/post/tag.go`)엔 이미 구현돼 있어 `dooray-mcp`에 툴 등록만 추가하면 됐다. `tag update`(이름/색상 변경)는 CLI 자체가 API 미지원으로 항상 거부하는 스텁이라 `project update`와 동일하게 노출하지 않았다 — "삭제가 아닌 항상-거부 CLI 스텁"은 `RegisterRefusedTool`로 노출하지 않는 기존 판단(project update/tag update 제외 근거)을 그대로 유지한다.
+
+**`member_search`를 추가함(2026-10-08)**: 메신저 DM이 organizationMemberId만 받는데 이름으로 찾을 길이 없어 "이름으로 보내"가 막혔다. Admin API 없이 일반 토큰의 `GET /common/v1/members`(필터 필수)로 SDK `SearchMembers` → CLI `member search` → 이 툴 순서로 채웠다. 같은 김에 `messenger_channel_members`는 이름·이메일을 기본으로 싣고, `messenger_channel_list`는 `with_names`일 때만 direct 채널 상대 이름을 붙인다(채널 수만큼 조회가 늘어서). 부서는 일반 API로 얻지 않는다. 경위는 `docs/tasks/20261008-dooray-member-search.md`.
 
 제외: `member list`/`member get`·`organization list`(Admin API 필요), `cache clear`, `project create`, `project update`/`tag update`(CLI가 항상 거부, 삭제류가 아니므로 굳이 노출하지 않음) — 관리자 권한 또는 API 미지원 스텁. `messenger`·`project_list`/`get`·`*_comment_get`·`member_me`는 애초 화이트리스트 확정 시 범위 밖이었다가 이후 사용자 지적으로 추가했다. 삭제류(`post_delete` 등)는 제외가 아니라 항상-거부 툴로 등록한다.
 
