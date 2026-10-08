@@ -66,6 +66,6 @@
 
 ## 진행 상태
 
-- [ ] 1. SDK
+- [x] 1. SDK — #6864a440, go-integrations-sdk `83396dc`(feat/slack-thread-reading). `ListThreadRepliesLatest`는 전 페이지를 읽고 최근 N개만 남김, total=부모 reply_count, `Latest`는 배타
 - [ ] 2. CLI (실측 포함)
 - [ ] 3. MCP
