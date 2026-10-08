@@ -35,7 +35,7 @@ tools로 다룬다.
 - 드라이브 공유링크: `drive_shared_link_create`, `drive_shared_link_list`,
   `drive_shared_link_get`, `drive_shared_link_update`
 - 메신저·사용자: `messenger_send`, `messenger_dm`,
-  `messenger_channel_list`, `messenger_channel_members`, `member_me`
+  `messenger_channel_list`, `messenger_channel_members`, `member_me`, `member_search`
 
 ## 대표 워크플로우
 
