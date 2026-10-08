@@ -67,7 +67,7 @@
 
 ## 진행 상태
 
-- [ ] 1. SDK
+- [x] 1. SDK — #30f05274, go-integrations-sdk `df7c86b`(브랜치 feat/dooray-member-search). messenger.go 변경 없음(participants가 이미 ID), 부서는 CLI 실측 전까지 비움
 - [ ] 2. CLI (실측 포함)
 - [ ] 3. MCP
 - [ ] 사람 — 푸시·태그·버전 갱신 후 실 MCP로 "이름으로 DM" 종단 확인
