@@ -11,7 +11,7 @@
 1. **읽기만 한다.** 보고서는 프로젝트 빌드가 만든다(`./gradlew test jacocoTestReport`, `go test -coverprofile=cover.out ./...`, `vitest --coverage` 등). 이 도구는 테스트를 실행하지 않는다 — AI가 셸에서 기존 방식대로 돌리고, 이 도구로 결과를 읽는다.
 2. **형식 4개**: JaCoCo XML, Cobertura XML, lcov(`lcov.info`), Go coverprofile. 파일 내용으로 자동 판별(`--format`으로 강제 가능).
 3. **공통 모델**: 파일(저장소 루트 기준 상대 경로) → 줄 번호 → 실행 여부(+ 분기 정보가 있으면 놓친 분기 수). 보고서마다 경로 기준이 달라(JaCoCo는 패키지/소스파일, Go는 모듈 경로, lcov는 절대 경로일 수 있음) 저장소 루트·`go.mod` 모듈 경로·소스 루트(`src/main/java` 등)로 맞춘다.
-4. **바뀐 줄 계산**: `git diff --unified=0 <기준>...HEAD`(기준 기본 `origin/main`, `--base`로 변경) + 작업 폴더의 미커밋 변경. 추가·변경된 줄 ∩ 실행 가능한 줄 중 실행 안 된 줄을 돌려준다. 실행 불가능한 줄(주석·선언)은 보고서에 없으므로 자연히 빠진다.
+4. **바뀐 줄 계산**: `git diff --unified=0 $(git merge-base <기준> HEAD)` **한 번**으로 커밋된 변경과 미커밋 변경을 함께 얻는다(기준 기본 `origin/main`, `--base`로 변경). diff 두 개(`<기준>...HEAD` + 미커밋)를 합치면 줄 번호가 어긋난다(SDK 작업자 지적, #afc37570). 아직 추적되지 않은 새 파일(`git ls-files --others --exclude-standard`)은 diff에 안 나오므로 파일 전체를 바뀐 줄로 본다. 추가·변경된 줄 ∩ 실행 가능한 줄 중 실행 안 된 줄을 돌려준다. 실행 불가능한 줄(주석·선언)은 보고서에 없으므로 자연히 빠진다.
 5. **토큰 절약**: 출력은 파일별 줄 범위로 묶는다(`Foo.java: 12-15, 40`). 기본 최대 50개 파일. 소스 본문은 싣지 않는다 — AI가 로컬 파일을 직접 연다.
 6. **보고서 위치**: `--report <경로>`(여러 개 가능), 비면 흔한 위치를 찾는다(`build/reports/jacoco/test/jacocoTestReport.xml`, `**/target/site/jacoco/jacoco.xml`, `coverage/lcov.info`, `coverage/cobertura-coverage.xml`, `cover.out`·`coverage.out`). 못 찾으면 "보고서를 먼저 만들어라 — 예: …" 오류.
 7. 회사에 의존하지 않는다(`CLAUDE.md` 「회사에 의존하지 않는다」).
@@ -48,6 +48,6 @@
 
 ## 진행 상태
 
-- [ ] 1. SDK
+- [x] 1. SDK — #afc37570, go-integrations-sdk `340bccb`(feat/sdk-sonar-cloudflare-aws). JaCoCo 소스 루트는 경로 끝 일치·`git ls-files` 기준 재배치로 해소
 - [ ] 2. CLI
 - [ ] 3. MCP
