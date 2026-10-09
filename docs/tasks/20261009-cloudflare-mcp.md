@@ -56,3 +56,4 @@ DNS 레코드 수정, 캐시 퍼지(URL 단위), R2 버킷·객체 조회, Worke
 - 할일 재등록(선행 정정): CLI #067bd0ac, MCP #ff662c25
 - [x] 2. CLI — #067bd0ac, go-cloudflare-cli `e0b10aa`(main). 명령 7개+`config init`, 오류 코드 `conflict`(exit 7) 추가. `go.mod`는 `pkg/cloudflare` v0.1.0을 require — 태그 전엔 go.work 오버레이. 가짜 토큰 → `auth`(exit 2)
 - [x] 3. MCP — #ff662c25, `0dd94d7`. 툴 7개 + 거부 `dns_record_delete`, 모든 툴 `profile` 입력
+- [x] 배포(사용자 승인 2026-10-09) — SDK PR #6 병합 → `pkg/cloudflare/v0.1.0`, `hive-ao/go-cloudflare-cli`(비공개) 생성·`main` 푸시·`v0.1.0` 태그, go-mcp-server PR #6 병합
