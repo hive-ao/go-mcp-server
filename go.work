@@ -3,6 +3,7 @@ go 1.26.2
 use (
 	./pkg/climcp
 	./pkg/eventmcp
+	./services/cloudflare-mcp
 	./services/dooray-mcp
 	./services/dooray-poll-mcp
 	./services/dooray-webhook-mcp

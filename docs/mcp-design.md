@@ -22,6 +22,7 @@
 `kafka-cli`(`/Users/sk.choi/develop/devtools/go-kafka-cli`) → `services/kafka-mcp`(9개 툴)도 동일 패턴으로 추가했다(2026-08-23). `kafka-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/kafka`)도 조회 전용이지만, grafana-mcp와 달리 `internal/tools/delete.go`(`topic_delete` 항상-거부 스텁 1개)가 있다 — 자세한 내용은 아래 "kafka-mcp" 절 참고.
 
 `ga4-cli`(`go-ga4-cli`) → `services/ga4-mcp`(6개 툴)도 동일 패턴으로 추가했다(2026-10-09). 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이고 항상-거부 스텁이 없다 — 아래 "ga4-mcp" 절 참고.
+`cloudflare-cli`(`go-cloudflare-cli`) → `services/cloudflare-mcp`(툴 7개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "cloudflare-mcp" 절 참고.
 
 `slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`) → `services/slack-mcp`(12개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
 
@@ -613,6 +614,23 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `compatibility_check` | `report compatibility` | 읽기 |
 
 제외: `config init` — 키 경로·기본 속성을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다.
+
+### cloudflare-mcp
+
+`cloudflare-cli`(`go-cloudflare-cli`, SDK `go-integrations-sdk/pkg/cloudflare`는 공식 `cloudflare-go/v4` 래퍼)는 조회와 **DNS 레코드 추가 하나**만 한다. 추가는 기존 것을 바꾸거나 없애지 않고 같은 타입·이름이 있으면 `conflict`로 만들지 않으므로 "위험하지 않은 생성"으로 노출한다. 레코드 수정·삭제는 CLI에 없고, `dns_record_delete`는 항상-거부 스텁이다. 인증(API 토큰)은 CLI 프로필이 소유하고 MCP는 모른다. 모든 툴은 `profile`(CLI 프로필=계정)을 받고 생략하면 기본 프로필이다. 설계 근거: `docs/tasks/20261009-cloudflare-mcp.md`.
+
+| 툴 | cloudflare-cli 호출 | 비고 |
+|---|---|---|
+| `zone_list` | `zone list [--name] [--limit]` | 읽기 |
+| `zone_view` | `zone view <zone>` | 읽기 |
+| `dns_record_list` | `dns list <zone> [--type] [--name] [--limit]` | 읽기 |
+| `dns_record_create` | `dns create <zone> --type --name --content [--ttl] [--proxied] [--comment]` | 쓰기(추가 전용) |
+| `worker_list` | `worker list` | 읽기 |
+| `pages_project_list` | `pages list` | 읽기 |
+| `pages_deployment_list` | `pages deployments <project> [--limit]` | 읽기 |
+| `dns_record_delete` | — | 항상 거부 — Cloudflare 대시보드에서 사람이 직접 |
+
+제외: `config init` — 토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다.
 
 ### slack-mcp
 
