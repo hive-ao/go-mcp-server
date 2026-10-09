@@ -55,6 +55,15 @@ go-mcp-server/
   - 매번 `export`하지 않으려면 저장소 루트에 `.env`(`.env.example` 복사)를 두면 각 서비스의 `build.sh`가 자동으로 읽는다. `.env`는 커밋하지 않는다(`.gitignore`). shell에 이미 `export`된 값이 있으면 `.env`보다 우선한다.
   - GitLab 호스트(`GITLAB_API_URL`)와 프로젝트 경로(`GITHUB_CLI_GITLAB_PROJECT` 등, 서비스별)도 환경변수/`.env`로 오버라이드할 수 있다 — 기본값이 이 프로젝트 기준으로 내장돼 있어 평소엔 비워둬도 된다. 자세한 옵션은 `.env.example` 참고.
 
+### Release에서 받기
+
+저장소 태그(`vX.Y.Z`)를 푸시하면 CI가 stdio MCP 12개(`gitlab-mcp`·`dooray-mcp`·`git-mcp`·`github-mcp`·`grafana-mcp`·`kafka-mcp`·`slack-mcp`·`ga4-mcp`·`cloudflare-mcp`·`aws-mcp`·`quality-mcp`·`youtube-mcp`)의 실행 파일을 GitHub Release 자산 `<서비스>-darwin-arm64`·`<서비스>-darwin-amd64`로 올린다. 직접 빌드하지 않고 받으려면 아키텍처에 맞는 자산을 내려받아 `~/.local/bin`에 두고 실행 권한을 준다. 감싸는 CLI는 각 CLI 저장소 Release에서 따로 받는다. webhook·poll형 daemon은 Release 대상이 아니다.
+
+```bash
+gh release download --repo hive-ao/go-mcp-server --pattern 'gitlab-mcp-darwin-arm64' --output ~/.local/bin/gitlab-mcp
+chmod +x ~/.local/bin/gitlab-mcp
+```
+
 ### 2. gitlab-mcp / dooray-mcp / git-mcp / github-mcp / grafana-mcp / kafka-mcp / slack-mcp 빌드 및 설치
 
 각 서비스의 `build.sh`가 현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin`에 설치한다 (sudo 불필요).

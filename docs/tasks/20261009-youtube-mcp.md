@@ -61,3 +61,4 @@
 - [x] 1. SDK — #c5d8b041, go-integrations-sdk `a85dcf6`(feat/youtube-sdk). 8MiB보다 작은 파일은 라이브러리가 multipart 한 번으로 보내 진행률 콜백이 없다(큰 파일만 재개 가능 업로드+진행률)
 - [x] 2. CLI — #53497ff0, go-youtube-cli `1428b58`(main). 상태 디렉터리는 `YOUTUBE_CLI_HOME`(기본 `~/.youtube-cli`), `forbidden`은 종료 코드 7. 자격증명 없음 → `auth`(2)+안내. `go.mod`는 `pkg/youtube` v0.1.0 — 태그 전엔 go.work replace
 - [x] 3. MCP — #2a52ad30, `35ba552`. 툴 22개(조회 9·쓰기 8·거부 5), 업로드·재생목록 생성 기본 private, 모든 툴 `profile`
+- [x] 배포(사용자 승인 2026-10-09) — SDK PR #7 → `pkg/youtube/v0.1.0`, `hive-ao/go-youtube-cli`(비공개) `main`(`60e88e9`)·`v0.1.0`, go-mcp-server PR #8 병합
