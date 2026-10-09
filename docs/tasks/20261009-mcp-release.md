@@ -24,9 +24,25 @@
 - `on.push.tags: ["v*"]` 추가, `release` job: build job 뒤, 결정 1의 서비스마다 `GOOS=darwin GOARCH=arm64|amd64 go build -ldflags="-s -w" -o <서비스>-darwin-<arch> ./cmd/`(서비스 디렉터리에서), `gh release create "${{ github.ref_name }}" <자산들> --generate-notes`. go-ga4-cli의 `release` job을 참고 구조로 쓴다(`permissions: contents: write`, `GH_TOKEN`).
 - 완료 기준: 워크플로 YAML 문법 검증(`actionlint`가 있으면, 없으면 Python `yaml.safe_load`), 각 서비스의 darwin 크로스 빌드가 로컬에서 성공, 커밋 `ci: 태그에서 MCP 실행 파일을 GitHub Release로 올린다`.
 
+## `SDK_GITHUB_TOKEN` — 무엇을 받아 어디에 넣나 (사람)
+
+CLI 저장소·go-mcp-server의 GitHub Actions가 비공개 `hive-ao/go-integrations-sdk`를 `go` 명령으로 받을 때 쓴다(`.github/workflows/ci.yml`의 「private module 인증」 단계 — `https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/`).
+
+- **받을 토큰**: GitHub **fine-grained personal access token**
+  - Resource owner: `hive-ao`
+  - Repository access: Only select repositories → `hive-ao/go-integrations-sdk` 하나
+  - Permissions: Repository › **Contents: Read-only**(Metadata: Read-only는 자동으로 붙는다). 그 밖은 주지 않는다
+  - 만료일을 정하고(예: 1년) 그 날짜를 이 문서에 적는다 — 값은 어디에도 적지 않는다
+  - 조직이 fine-grained 토큰 승인을 요구하면 조직 소유자가 승인해야 쓸 수 있다
+- **넣을 곳**: `hive-ao` 조직 › Settings › Secrets and variables › Actions › New organization secret
+  - 이름 `SDK_GITHUB_TOKEN`, Repository access는 이 시크릿을 쓰는 저장소(`go-*-cli`들·`go-mcp-server`)를 고른다
+  - 확인 필요: 조직이 GitHub Free면 조직 시크릿을 비공개 저장소에서 못 쓸 수 있다 — 그때는 저장소마다 같은 이름의 Repository secret으로 넣는다
+- **하이브 설정이나 `~/.github-cli`가 아닌 이유**: CI는 GitHub 서버에서 돌아 이 맥의 파일·하이브 DB를 읽지 못한다. Actions 기본 `GITHUB_TOKEN`은 자기 저장소만 읽어 다른 비공개 저장소(SDK)를 못 받는다. 하이브 설정 › 할일의 GitHub 이슈 연동은 `github` MCP 서버(`~/.github-cli/config.yaml`의 토큰)를 쓰는 별개 경로다.
+- 로컬 개발은 `gh auth login` 자격증명으로 충분하다(이 토큰이 필요 없다).
+
 ## 범위 밖
 
-- 사람 — 시크릿 `SDK_GITHUB_TOKEN`을 새 CLI 저장소 다섯 개에 넣기(또는 조직 시크릿으로), 그 뒤 각 `v0.1.0` 태그 워크플로 재실행. go-mcp-server 태그(`v0.1.0`) 푸시.
+- 사람 — 시크릿 `SDK_GITHUB_TOKEN`을 새 CLI 저장소 다섯 개에 넣기(또는 조직 시크릿으로, 위 절대로), 그 뒤 각 `v0.1.0` 태그 워크플로 재실행. go-mcp-server 태그(`v0.1.0`) 푸시.
 - 하이브의 설치 기능 — 하이브 계획자.
 
 ## 진행 상태
