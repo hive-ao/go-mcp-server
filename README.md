@@ -25,6 +25,9 @@ go-mcp-server/
 | [`services/git-mcp`](./services/git-mcp) | `git-cli` (서브프로세스) | 여러 git 저장소의 status/log/diff/pull/fetch/checkout/clone을 MCP 툴로 노출 |
 | [`services/github-mcp`](./services/github-mcp) | `github-cli` (서브프로세스) | GitHub 저장소·이슈·PR·라벨·webhook·Actions를 MCP 툴로 노출 |
 | [`services/grafana-mcp`](./services/grafana-mcp) | `grafana-cli` (서브프로세스) | Grafana 대시보드·폴더·데이터소스, Loki 로그, Prometheus 메트릭, 알림·annotation·Tempo 트레이스 조회를 MCP 툴로 노출 (읽기 전용) |
+| [`services/quality-mcp`](./services/quality-mcp) | `quality-cli` (서브프로세스) | 테스트 커버리지 보고서(JaCoCo·Cobertura·lcov·Go) 요약과 바뀐 줄 중 테스트가 안 지나간 줄 조회를 MCP 툴 2개로 노출 (전부 읽기 전용) |
+| [`services/aws-mcp`](./services/aws-mcp) | `aws-ro-cli` (서브프로세스) | AWS 계정 확인·EC2·ECS·CloudWatch Logs·S3·RDS·SSM 조회를 MCP 툴 8개로 노출 (전부 읽기 전용, 삭제는 항상-거부 스텁) |
+| [`services/cloudflare-mcp`](./services/cloudflare-mcp) | `cloudflare-cli` (서브프로세스) | Cloudflare 존·DNS 레코드·Workers·Pages 조회와 DNS 레코드 추가(추가 전용)를 MCP 툴 7개로 노출 (삭제는 항상-거부 스텁) |
 | [`services/ga4-mcp`](./services/ga4-mcp) | `ga4-cli` (서브프로세스) | Google Analytics(GA4) 계정·속성·차원/측정항목·보고서·실시간 보고서 조회를 MCP 툴 6개로 노출 (전부 읽기 전용) |
 | [`services/kafka-mcp`](./services/kafka-mcp) | `kafka-cli` (서브프로세스) | Kafka 클러스터·토픽·컨슈머 그룹 조회와 그룹 미가입 메시지 조회를 MCP 툴로 노출 (거의 전부 읽기 전용, `topic_delete`만 항상-거부 스텁) |
 | [`services/slack-mcp`](./services/slack-mcp) | `slack-cli` (서브프로세스) | Slack 채널·스레드·사용자 조회와 메시지 송신(전송·답글·DM)을 MCP 툴로 노출 (`message_delete`만 항상-거부 스텁) |
@@ -63,6 +66,9 @@ go-mcp-server/
 ./services/grafana-mcp/build.sh
 ./services/kafka-mcp/build.sh
 ./services/ga4-mcp/build.sh
+./services/cloudflare-mcp/build.sh
+./services/aws-mcp/build.sh
+./services/quality-mcp/build.sh
 ./services/slack-mcp/build.sh
 ```
 
@@ -83,6 +89,9 @@ go-mcp-server/
     "github": { "command": "github-mcp" },
     "grafana": { "command": "grafana-mcp" },
     "ga4": { "command": "ga4-mcp" },
+    "cloudflare": { "command": "cloudflare-mcp" },
+    "aws": { "command": "aws-mcp" },
+    "quality": { "command": "quality-mcp" },
     "kafka": { "command": "kafka-mcp" },
     "slack": { "command": "slack-mcp" }
   }
@@ -101,6 +110,9 @@ claude mcp add github -- github-mcp
 claude mcp add grafana -- grafana-mcp
 claude mcp add kafka -- kafka-mcp
 claude mcp add ga4 -- ga4-mcp
+claude mcp add cloudflare -- cloudflare-mcp
+claude mcp add aws -- aws-mcp
+claude mcp add quality -- quality-mcp
 claude mcp add slack -- slack-mcp
 ```
 
@@ -130,6 +142,15 @@ command = "kafka-mcp"
 [mcp_servers.ga4]
 command = "ga4-mcp"
 
+[mcp_servers.cloudflare]
+command = "cloudflare-mcp"
+
+[mcp_servers.aws]
+command = "aws-mcp"
+
+[mcp_servers.quality]
+command = "quality-mcp"
+
 [mcp_servers.slack]
 command = "slack-mcp"
 ```
@@ -153,6 +174,9 @@ tool 수가 많고 다단계 워크플로우가 필요한 stdio MCP 서버는
 - `skills/github-mcp`
 - `skills/grafana-mcp`
 - `skills/ga4-mcp`
+- `skills/cloudflare-mcp`
+- `skills/aws-mcp`
+- `skills/quality-mcp`
 - `skills/kafka-mcp`
 - `skills/slack-mcp`
 
@@ -198,7 +222,7 @@ make run   # Procfile 기준 goreman으로 등록된 서비스 모두 로컬 실
 
 ## 현재 상태
 
-`pkg/climcp`(공유 어댑터), `services/gitlab-mcp`, `services/dooray-mcp`, `services/git-mcp`, `services/github-mcp`, `services/grafana-mcp`, `services/kafka-mcp`, `services/ga4-mcp`, `services/slack-mcp` 구현 완료. `pkg/eventmcp`(공유 이벤트 수집 배관), `services/gitlab-webhook-mcp`, `services/dooray-webhook-mcp`, `services/github-poll-mcp`, `services/gitlab-poll-mcp`, `services/dooray-poll-mcp` 구현 완료(`go build`/`go vet`/`go test` 통과 — 실제 저장소·프로젝트 대상 폴링 동작 검증은 아직 진행 중). `services/slack-poll-mcp`는 실 봇 토큰으로 실제 채널 대상 폴링까지 검증 완료. GitLab CI 빌드 검증 파이프라인에 반영됐고 publish/deploy(Docker/systemd)는 아직 구성하지 않았다.
+`pkg/climcp`(공유 어댑터), `services/gitlab-mcp`, `services/dooray-mcp`, `services/git-mcp`, `services/github-mcp`, `services/grafana-mcp`, `services/kafka-mcp`, `services/ga4-mcp`, `services/cloudflare-mcp`, `services/aws-mcp`, `services/quality-mcp`, `services/slack-mcp` 구현 완료. `pkg/eventmcp`(공유 이벤트 수집 배관), `services/gitlab-webhook-mcp`, `services/dooray-webhook-mcp`, `services/github-poll-mcp`, `services/gitlab-poll-mcp`, `services/dooray-poll-mcp` 구현 완료(`go build`/`go vet`/`go test` 통과 — 실제 저장소·프로젝트 대상 폴링 동작 검증은 아직 진행 중). `services/slack-poll-mcp`는 실 봇 토큰으로 실제 채널 대상 폴링까지 검증 완료. GitLab CI 빌드 검증 파이프라인에 반영됐고 publish/deploy(Docker/systemd)는 아직 구성하지 않았다.
 
 ## 개발
 
