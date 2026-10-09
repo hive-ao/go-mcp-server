@@ -24,6 +24,7 @@
 `ga4-cli`(`go-ga4-cli`) → `services/ga4-mcp`(6개 툴)도 동일 패턴으로 추가했다(2026-10-09). 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이고 항상-거부 스텁이 없다 — 아래 "ga4-mcp" 절 참고.
 `cloudflare-cli`(`go-cloudflare-cli`) → `services/cloudflare-mcp`(툴 7개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "cloudflare-mcp" 절 참고.
 `aws-ro-cli`(`go-aws-cli`) → `services/aws-mcp`(툴 8개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "aws-mcp" 절 참고.
+`quality-cli`(`go-quality-cli`, SDK `go-integrations-sdk/pkg/coverage`) → `services/quality-mcp`(툴 2개)도 같은 패턴이다(2026-10-09) — 아래 "quality-mcp" 절 참고.
 
 `slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`) → `services/slack-mcp`(12개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
 
@@ -648,6 +649,15 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `rds_instance_list` | `rds list [--limit]` | 읽기 |
 | `ssm_parameter_list` | `ssm list [--path] [--limit]` | 읽기 (값 없음) |
 | `s3_object_delete` | — | 항상 거부 — 사람이 직접 |
+
+### quality-mcp
+
+`quality-cli`는 프로젝트 빌드가 이미 만든 커버리지 보고서(JaCoCo XML·Cobertura XML·lcov·Go coverprofile)를 **읽기만** 한다 — 테스트를 실행하지 않고 쓰기·삭제 명령이 없어 거부 스텁도 두지 않는다. AI의 흐름은 "셸에서 보고서 생성 → `coverage_uncovered_changes` → 그 줄을 지나는 테스트 작성 → 다시 생성·확인"이다. 바뀐 줄은 CLI가 `git diff --unified=0 $(git merge-base <base> HEAD)` 한 번으로 계산해 커밋·미커밋·추적 전 새 파일을 함께 본다. 소스 본문은 응답에 싣지 않고 파일별 줄 범위만 돌려준다. MCP 서버의 작업 디렉터리가 대상 저장소라는 보장이 없어 `path`를 필수로 받는다. 설계 근거: `docs/tasks/20261009-quality-mcp.md`.
+
+| 툴 | quality-cli 호출 | 비고 |
+|---|---|---|
+| `coverage_summary` | `coverage summary --path [--report]… [--format] [--limit]` | 읽기 — 파일별 줄 커버리지, 낮은 순 |
+| `coverage_uncovered_changes` | `coverage uncovered --path [--report]… [--format] [--limit] [--base]` | 읽기 — 바뀐 줄 중 실행 안 된 줄 범위 |
 
 ### slack-mcp
 
