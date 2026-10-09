@@ -49,5 +49,5 @@
 ## 진행 상태
 
 - [x] 1. SDK — #afc37570, go-integrations-sdk `340bccb`(feat/sdk-sonar-cloudflare-aws). JaCoCo 소스 루트는 경로 끝 일치·`git ls-files` 기준 재배치로 해소
-- [ ] 2. CLI
-- [ ] 3. MCP
+- [x] 2. CLI — #f00e7004, go-quality-cli `ddfc547`(main). 실측: go-integrations-sdk의 cover.out으로 summary 92.2%, `uncovered --base HEAD~1`이 미실행 25줄을 파일별 범위로 출력
+- [x] 3. MCP — #4e037c99, `443293f`. CI 모듈 목록 추가 #36addc7e `99eb1ca`(ga4·cloudflare·aws·quality)
