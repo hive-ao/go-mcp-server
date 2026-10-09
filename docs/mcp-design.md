@@ -25,6 +25,7 @@
 `cloudflare-cli`(`go-cloudflare-cli`) → `services/cloudflare-mcp`(툴 7개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "cloudflare-mcp" 절 참고.
 `aws-ro-cli`(`go-aws-cli`) → `services/aws-mcp`(툴 8개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "aws-mcp" 절 참고.
 `quality-cli`(`go-quality-cli`, SDK `go-integrations-sdk/pkg/coverage`) → `services/quality-mcp`(툴 2개)도 같은 패턴이다(2026-10-09) — 아래 "quality-mcp" 절 참고.
+`youtube-cli`(`go-youtube-cli`, SDK `go-integrations-sdk/pkg/youtube`) → `services/youtube-mcp`(툴 17개 + 거부 5개)도 같은 패턴이다(2026-10-09) — 아래 "youtube-mcp" 절 참고.
 
 `slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`) → `services/slack-mcp`(12개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
 
@@ -658,6 +659,27 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 |---|---|---|
 | `coverage_summary` | `coverage summary --path [--report]… [--format] [--limit]` | 읽기 — 파일별 줄 커버리지, 낮은 순 |
 | `coverage_uncovered_changes` | `coverage uncovered --path [--report]… [--format] [--limit] [--base]` | 읽기 — 바뀐 줄 중 실행 안 된 줄 범위 |
+
+### youtube-mcp
+
+`youtube-cli`는 YouTube Data API v3(채널·영상·재생목록·댓글·자막)와 Analytics API v2(통계)를 감싼다. 인증은 서비스 계정이 아니라 **OAuth 사용자 동의**다(업로드·통계가 채널 소유자 권한을 요구). 클라이언트 JSON·리프레시 토큰은 CLI가 `~/.youtube-cli/`에 두고, `auth login`은 브라우저가 필요해 MCP 툴로 노출하지 않는다 — `auth` 오류면 사람이 터미널에서 `youtube-cli auth login`을 실행한다. 쓰기 툴은 업로드·수정·재생목록·답글·자막 업로드이고 모두 추가·변경만 한다. 삭제류 5개(`video_delete`·`playlist_delete`·`playlist_item_remove`·`comment_delete`·`caption_delete`)는 항상-거부 스텁이다. 업로드·재생목록 생성의 기본 공개 상태는 `private`이며(MCP가 `--privacy private`를 명시해 넘긴다), `public`은 사용자가 명시했을 때만 쓰도록 툴 설명에 적었다. 파일은 base64가 아니라 로컬 **경로**로 받는다(MCP가 사용자 PC에서 돈다). 모든 툴은 `profile`(채널)을 받는다. 설계 근거: `docs/tasks/20261009-youtube-mcp.md`.
+
+| 툴 | youtube-cli 호출 | 비고 |
+|---|---|---|
+| `channel_view` | `channel view [channelId]` | 읽기 |
+| `video_list`·`video_view` | `video list [--playlist] [--limit]` · `video view <id>` | 읽기 (설명은 목록에서 200자) |
+| `search` | `search <query> [--channel] [--type] [--limit]` | 읽기 (호출당 쿼터 100) |
+| `video_upload` | `video upload <파일> --title … --privacy private` | 쓰기 (쿼터 약 1,600) |
+| `video_update` | `video update <id> [--title] [--description] [--tags] [--privacy] [--publish-at]` | 쓰기 — `description`·`tags`는 생략=유지, 빈 값=비움 |
+| `video_thumbnail_set` | `video thumbnail <id> <이미지>` | 쓰기 |
+| `playlist_list`·`playlist_view` | `playlist list` · `playlist view <id>` | 읽기 |
+| `playlist_create`·`playlist_update`·`playlist_item_add` | `playlist create`·`update`·`add` | 쓰기 (생성 기본 private) |
+| `comment_list`·`comment_reply` | `comment list <video>` · `comment reply <id> --text` | 읽기 · 쓰기(공개 답글) |
+| `caption_list`·`caption_upload` | `caption list <video>` · `caption upload <video> <파일> --language` | 읽기 · 쓰기 |
+| `analytics_report` | `analytics report --metrics … [--dimensions] [--start] [--end] [--video] [--filters] [--sort] [--limit]` | 읽기 (API 지표·차원 이름 그대로) |
+| 삭제류 5개 | — | 항상 거부 — YouTube Studio에서 사람이 직접 |
+
+제외: `config init`·`auth login|status|logout` — 클라이언트 파일 경로·로그인은 사람이 로컬에서 직접 해야 한다.
 
 ### slack-mcp
 
