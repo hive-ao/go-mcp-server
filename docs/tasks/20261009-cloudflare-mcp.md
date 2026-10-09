@@ -54,5 +54,5 @@ DNS 레코드 수정, 캐시 퍼지(URL 단위), R2 버킷·객체 조회, Worke
 
 - [x] 1. SDK — #3e2e76dc, go-integrations-sdk `042c93f`(feat/sdk-sonar-cloudflare-aws). cloudflare-go v4.6.0의 `client.Get/Post` + 자체 응답 타입(생성 서비스의 Pages 목록 타입 오류·DNS union 때문)
 - 할일 재등록(선행 정정): CLI #067bd0ac, MCP #ff662c25
-- [ ] 2. CLI
+- [x] 2. CLI — #067bd0ac, go-cloudflare-cli `e0b10aa`(main). 명령 7개+`config init`, 오류 코드 `conflict`(exit 7) 추가. `go.mod`는 `pkg/cloudflare` v0.1.0을 require — 태그 전엔 go.work 오버레이. 가짜 토큰 → `auth`(exit 2)
 - [ ] 3. MCP
