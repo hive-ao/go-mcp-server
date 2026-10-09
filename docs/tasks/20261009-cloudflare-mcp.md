@@ -52,6 +52,7 @@ DNS 레코드 수정, 캐시 퍼지(URL 단위), R2 버킷·객체 조회, Worke
 
 ## 진행 상태
 
-- [ ] 1. SDK
+- [x] 1. SDK — #3e2e76dc, go-integrations-sdk `042c93f`(feat/sdk-sonar-cloudflare-aws). cloudflare-go v4.6.0의 `client.Get/Post` + 자체 응답 타입(생성 서비스의 Pages 목록 타입 오류·DNS union 때문)
+- 할일 재등록(선행 정정): CLI #067bd0ac, MCP #ff662c25
 - [ ] 2. CLI
 - [ ] 3. MCP
