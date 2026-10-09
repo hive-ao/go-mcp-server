@@ -58,6 +58,6 @@
 
 ## 진행 상태
 
-- [ ] 1. SDK
+- [x] 1. SDK — #c5d8b041, go-integrations-sdk `a85dcf6`(feat/youtube-sdk). 8MiB보다 작은 파일은 라이브러리가 multipart 한 번으로 보내 진행률 콜백이 없다(큰 파일만 재개 가능 업로드+진행률)
 - [ ] 2. CLI
 - [ ] 3. MCP
