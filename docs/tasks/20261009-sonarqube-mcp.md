@@ -73,3 +73,4 @@
 - [x] 2. CLI — #ed2e5018, go-sonar-cli `67daaf9`(main). 필터는 명시한 것만(새 코드·HIGH 기본값은 MCP 층), 토큰 플래그 없음(설정·환경변수만), 프로필 `default`+`profiles`. 가짜 토큰 401 → `auth`, cloud에 organization 없음 → `invalid_argument`(요청 전)
 - [x] 3. MCP — #75821bc6, `af482f3`(feat/sonarqube-mcp). 툴 7개, 모든 툴 `profile`, `issue_list` 기본 새 코드+HIGH·BLOCKER·CRITICAL+50(`ALL`·`new_code=false`로 해제). CI 모듈 목록·release job에 추가(release 13개)
 - [ ] 실측 — 사람이 인스턴스·토큰을 준비한 뒤
+- [x] 배포(사용자 승인 2026-10-10) — `pkg/sonarqube/v0.1.0`, `hive-ao/go-sonar-cli`(비공개) `main`(`29bca78`)·`v0.1.0`, go-mcp-server PR #10 병합·`v0.2.0`(Release job 성공), 하이브 기본 카탈로그 sonarqube(hive `7171c11b`, 하이브 배포 뒤 `hivectl seed sync`)
