@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-10-09
+- `quality-mcp` 신설(커버리지 툴 2개, 읽기 전용). 상세는 `changelog/20261009.md`.
 - `aws-mcp` 신설(조회 8개 + 삭제 거부 스텁). 상세는 `changelog/20261009.md`.
 - `cloudflare-mcp` 신설(조회 6개 + DNS 레코드 추가 1개 + 삭제 거부 스텁). 상세는 `changelog/20261009.md`.
 
