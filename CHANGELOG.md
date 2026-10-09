@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-10-09
+- `aws-mcp` 신설(조회 8개 + 삭제 거부 스텁). 상세는 `changelog/20261009.md`.
 - `cloudflare-mcp` 신설(조회 6개 + DNS 레코드 추가 1개 + 삭제 거부 스텁). 상세는 `changelog/20261009.md`.
 
 - `ga4-mcp` 신설(툴 6개, 전부 읽기 전용) — `go-integrations-sdk/pkg/ga4` → `go-ga4-cli` → `services/ga4-mcp` 3계층으로 Google Analytics(GA4) 계정·속성·메타데이터·보고서·실시간 보고서·조합 호환성 조회를 노출했다. 상세는 `changelog/20261009.md`.
