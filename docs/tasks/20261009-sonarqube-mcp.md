@@ -70,6 +70,6 @@
 
 - [x] 1. SDK — #e1ed3b00, go-integrations-sdk `493738e`(feat/sdk-sonar-cloudflare-aws)
 - 보류(사용자 결정 2026-10-09): CLI #ed2e5018·MCP #75821bc6는 쓸 SonarQube 서버가 생길 때까지 백로그
-- [ ] 2. CLI
+- [x] 2. CLI — #ed2e5018, go-sonar-cli `67daaf9`(main). 필터는 명시한 것만(새 코드·HIGH 기본값은 MCP 층), 토큰 플래그 없음(설정·환경변수만), 프로필 `default`+`profiles`. 가짜 토큰 401 → `auth`, cloud에 organization 없음 → `invalid_argument`(요청 전)
 - [ ] 3. MCP
 - [ ] 실측 — 사람이 인스턴스·토큰을 준비한 뒤
