@@ -42,7 +42,7 @@ CLI 저장소·go-mcp-server의 GitHub Actions가 비공개 `hive-ao/go-integrat
 
 ## 범위 밖
 
-- 사람 — 시크릿 `SDK_GITHUB_TOKEN`을 새 CLI 저장소 다섯 개에 넣기(또는 조직 시크릿으로, 위 절대로), 그 뒤 각 `v0.1.0` 태그 워크플로 재실행. go-mcp-server 태그(`v0.1.0`) 푸시.
+- 사람 — 시크릿 `SDK_GITHUB_TOKEN`을 새 CLI 저장소 다섯 개에 넣기(또는 조직 시크릿으로 — 위 「SDK_GITHUB_TOKEN」 절 참고), 그 뒤 각 `v0.1.0` 태그 워크플로 재실행. go-mcp-server 태그(`v0.1.0`) 푸시.
 - 하이브의 설치 기능 — 하이브 계획자.
 
 ## 진행 상태
