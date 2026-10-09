@@ -23,6 +23,7 @@
 
 `ga4-cli`(`go-ga4-cli`) → `services/ga4-mcp`(6개 툴)도 동일 패턴으로 추가했다(2026-10-09). 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이고 항상-거부 스텁이 없다 — 아래 "ga4-mcp" 절 참고.
 `cloudflare-cli`(`go-cloudflare-cli`) → `services/cloudflare-mcp`(툴 7개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "cloudflare-mcp" 절 참고.
+`aws-ro-cli`(`go-aws-cli`) → `services/aws-mcp`(툴 8개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "aws-mcp" 절 참고.
 
 `slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`) → `services/slack-mcp`(12개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
 
@@ -631,6 +632,22 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `dns_record_delete` | — | 항상 거부 — Cloudflare 대시보드에서 사람이 직접 |
 
 제외: `config init` — 토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다.
+
+### aws-mcp
+
+`aws-ro-cli`(`go-aws-cli`, SDK `go-integrations-sdk/pkg/aws`는 공식 `aws-sdk-go-v2` 래퍼)는 이름 그대로 **조회 전용**이라 쓰기 툴이 없다. AWS의 "위험하지 않은 생성·수정"은 서비스마다 갈리고 비용·보안 영향이 있어 1차에 넣지 않았다. `s3_object_delete`는 항상-거부 스텁이다. 비밀 값은 돌려주지 않는다 — SSM은 이름·타입·수정 시각만, S3는 객체 본문을 읽지 않는다. 인증은 표준 자격증명 체인이고 MCP는 자격증명을 모른다. 모든 툴은 `profile`·`region`을 받는다(생략하면 기본 체인). 이 서버를 AI 세션에 등록하면 해당 프로필의 조회 권한에 닿으므로 읽기 전용 IAM 프로필을 쓰는 것을 권한다. 설계 근거: `docs/tasks/20261009-aws-mcp.md`.
+
+| 툴 | aws-ro-cli 호출 | 비고 |
+|---|---|---|
+| `caller_identity` | `whoami` | 읽기 — 어느 계정·역할인지 |
+| `ec2_instance_list` | `ec2 list [--state] [--tag k=v] [--limit]` | 읽기 |
+| `ecs_service_list` | `ecs services <cluster> [--limit]` | 읽기 |
+| `ecs_task_list` | `ecs tasks <cluster> [--service] [--limit]` | 읽기 |
+| `logs_tail` | `logs tail <group> [--since] [--filter] [--limit]` | 읽기 (기본 최근 15분·100줄) |
+| `s3_object_list` | `s3 ls <bucket> [--prefix] [--limit]` | 읽기 (본문 없음) |
+| `rds_instance_list` | `rds list [--limit]` | 읽기 |
+| `ssm_parameter_list` | `ssm list [--path] [--limit]` | 읽기 (값 없음) |
+| `s3_object_delete` | — | 항상 거부 — 사람이 직접 |
 
 ### slack-mcp
 
