@@ -69,7 +69,7 @@
 ## 진행 상태
 
 - [x] 1. SDK — #e1ed3b00, go-integrations-sdk `493738e`(feat/sdk-sonar-cloudflare-aws)
-- 보류(사용자 결정 2026-10-09): CLI #ed2e5018·MCP #75821bc6는 쓸 SonarQube 서버가 생길 때까지 백로그
+- 재개(사용자 2026-10-10): CLI #ed2e5018·MCP #75821bc6를 할일로 올림. 실측용 서버는 테스트베드(회사 SonarQube 서버)가 있다 — 코드·기본값에는 넣지 않고 실측에만 쓴다(사람이 토큰 준비 뒤 별도 할일)
 - [ ] 2. CLI
 - [ ] 3. MCP
 - [ ] 실측 — 사람이 인스턴스·토큰을 준비한 뒤
