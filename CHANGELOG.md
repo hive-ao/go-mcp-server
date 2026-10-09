@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-10-09
+- CI에 태그(`v*`) 트리거와 `release` job 추가 — stdio MCP 12개를 darwin arm64/amd64 실행 파일로 GitHub Release에 올린다. 상세는 `changelog/20261009.md`.
 - `youtube-mcp` 신설(조회 9개·쓰기 8개·삭제 거부 스텁 5개, 업로드 기본 private). 상세는 `changelog/20261009.md`.
 - `quality-mcp` 신설(커버리지 툴 2개, 읽기 전용). 상세는 `changelog/20261009.md`.
 - `aws-mcp` 신설(조회 8개 + 삭제 거부 스텁). 상세는 `changelog/20261009.md`.

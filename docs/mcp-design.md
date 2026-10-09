@@ -702,6 +702,10 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 제외: `config init` — 봇 토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 서비스의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙).
 
+### MCP 실행 파일 배포 (GitHub Release)
+
+`.github/workflows/ci.yml`의 `release` job이 `v*` 태그에서 stdio MCP 12개(gitlab·dooray·git·github·grafana·kafka·slack·ga4·cloudflare·aws·quality·youtube)를 darwin arm64/amd64로 빌드해 한 Release에 `<서비스>-darwin-<arch>` 자산으로 올린다. 저장소 태그 하나가 전 서비스의 버전이다. webhook·poll형 상시 daemon은 대상이 아니다. 하이브 같은 소비자는 이 자산과, 그 MCP가 감싸는 CLI 저장소의 `<cli>-darwin-<arch>` 자산을 최신 Release에서 받아 `~/.local/bin`에 실행 권한과 함께 설치한다.
+
 ### CLI 바이너리 배포 (GitLab Package Registry)
 
 > **현황(2026-10-01)**: CLI 저장소는 GitHub `hive-ao`로 이관됐고 태그 push 시 GitHub Release로 바이너리를 발행한다. 아래는 GitLab Package Registry 시절의 설계이며, 이 저장소 `build.sh`의 다운로드 경로를 GitHub Release 기준으로 옮기는 작업은 아직 남아 있다.
