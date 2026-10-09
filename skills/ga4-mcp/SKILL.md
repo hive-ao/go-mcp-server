@@ -1,0 +1,33 @@
+---
+name: ga4-mcp
+description: Use when the user wants to look at Google Analytics (GA4) data through the ga4 MCP server — sessions, active users, events, conversions by country/page/source over a date range, or realtime activity. The server is read-only; it cannot create or change properties or conversion events.
+---
+
+# ga4-mcp
+
+Google Analytics(GA4) 지표를 조회 전용 MCP tools로 본다.
+
+## 사전 확인
+
+`ga4` MCP 서버가 연결되어 있는지 확인한다. `auth` 오류가 나면 서비스 계정이 GA 속성에
+뷰어로 추가되지 않았거나 키 경로가 틀린 것이다 — CLI 설정을 직접 바꾸려 하지 말고
+사용자에게 `go-ga4-cli`의 「서비스 계정 준비」 절차를 안내한다.
+
+## tool 선택
+
+- 속성 찾기: `account_summaries` (속성 ID를 모를 때), `property_view` (시간대·통화)
+- 이름 찾기: `metadata` — `query`·`kind`로 좁힌다. 필터 없이 부르면 수백 개 이름이 나온다.
+- 조회: `report_run`(기간 보고서), `realtime_report`(최근 N분)
+- 조합 검증: `compatibility_check` — 실패한 보고서 호출을 줄인다.
+
+## 대표 워크플로우
+
+### 지난 7일 국가별 세션
+
+1. `account_summaries`로 속성 ID를 확인한다(기본 속성이 설정돼 있으면 생략).
+2. 측정항목·차원 이름이 불확실하면 `metadata`(`query: "session"`, `kind: "metric"`).
+3. 조합이 불확실하면 `compatibility_check`.
+4. `report_run` — `metrics: ["sessions"]`, `dimensions: ["country"]`, `order_by: ["sessions:desc"]`, `limit: 20`.
+   `truncated: true`면 `row_count`보다 적게 받은 것이다.
+
+필터는 `dim==값`·`dim=~부분문자열`·`dim=^접두`만, 여러 개는 AND다. 날짜는 `7daysAgo`·`yesterday`·`2026-10-01` 형식.
