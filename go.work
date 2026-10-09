@@ -19,5 +19,6 @@ use (
 	./services/kafka-mcp
 	./services/quality-mcp
 	./services/slack-mcp
+	./services/youtube-mcp
 	./services/slack-poll-mcp
 )
