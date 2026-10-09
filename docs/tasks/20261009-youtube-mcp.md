@@ -59,5 +59,5 @@
 ## 진행 상태
 
 - [x] 1. SDK — #c5d8b041, go-integrations-sdk `a85dcf6`(feat/youtube-sdk). 8MiB보다 작은 파일은 라이브러리가 multipart 한 번으로 보내 진행률 콜백이 없다(큰 파일만 재개 가능 업로드+진행률)
-- [ ] 2. CLI
+- [x] 2. CLI — #53497ff0, go-youtube-cli `1428b58`(main). 상태 디렉터리는 `YOUTUBE_CLI_HOME`(기본 `~/.youtube-cli`), `forbidden`은 종료 코드 7. 자격증명 없음 → `auth`(2)+안내. `go.mod`는 `pkg/youtube` v0.1.0 — 태그 전엔 go.work replace
 - [ ] 3. MCP
