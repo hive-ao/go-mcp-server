@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-10-09
+
+- `ga4-mcp` 신설(툴 6개, 전부 읽기 전용) — `go-integrations-sdk/pkg/ga4` → `go-ga4-cli` → `services/ga4-mcp` 3계층으로 Google Analytics(GA4) 계정·속성·메타데이터·보고서·실시간 보고서·조합 호환성 조회를 노출했다. 상세는 `changelog/20261009.md`.
+
 ## 2026-10-08
 
 - `dooray-mcp`에 `member_search` 추가(58개 → 59개 툴), `messenger_channel_list`에 `with_names` 입력, `messenger_dm`·`messenger_channel_members` 설명 보강 — 이름만 알 때 `member_search`로 organizationMemberId를 찾아 DM을 보낼 수 있게 한다. 동작에는 `go-dooray-cli`에 `member search`가 든 릴리스와 `DOORAY_CLI_VERSION` 갱신이 필요하다. 상세는 `changelog/20261008.md`.

@@ -21,6 +21,8 @@
 
 `kafka-cli`(`/Users/sk.choi/develop/devtools/go-kafka-cli`) → `services/kafka-mcp`(9개 툴)도 동일 패턴으로 추가했다(2026-08-23). `kafka-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/kafka`)도 조회 전용이지만, grafana-mcp와 달리 `internal/tools/delete.go`(`topic_delete` 항상-거부 스텁 1개)가 있다 — 자세한 내용은 아래 "kafka-mcp" 절 참고.
 
+`ga4-cli`(`go-ga4-cli`) → `services/ga4-mcp`(6개 툴)도 동일 패턴으로 추가했다(2026-10-09). 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이고 항상-거부 스텁이 없다 — 아래 "ga4-mcp" 절 참고.
+
 `slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`) → `services/slack-mcp`(12개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
 
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
@@ -596,6 +598,21 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `topic_delete` | — | **항상 거부** — CLI에 삭제 명령 자체가 없다 |
 
 제외: `config init` — bootstrap 서버 주소를 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 서비스의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙).
+
+### ga4-mcp
+
+`ga4-cli`(`go-ga4-cli`)가 감싸는 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이고 `analytics.readonly` 스코프 하나만 쓰므로 삭제·쓰기 명령이 원천적으로 없다 — 항상-거부 스텁도 두지 않는다(GA4 속성·전환 이벤트 삭제 요청이 들어올 개연성이 낮다). 인증(서비스 계정 키·ADC)은 CLI 설정이 소유하고 MCP는 자격증명을 모른다. 속성은 `property`(생략하면 CLI의 기본 속성)로 지정한다. 설계 근거: `docs/tasks/20261009-ga4-mcp.md`.
+
+| 툴 | ga4-cli 호출 | 비고 |
+|---|---|---|
+| `account_summaries` | `account summaries` | 읽기 — 속성 ID 찾기 |
+| `property_view` | `property view [property]` | 읽기 |
+| `metadata` | `metadata [--query] [--kind]` | 읽기 (필터 없으면 이름만) |
+| `report_run` | `report run` | 읽기 (`limit` 기본 100·최대 1000, `row_count`·`truncated` 반환) |
+| `realtime_report` | `report realtime` | 읽기 |
+| `compatibility_check` | `report compatibility` | 읽기 |
+
+제외: `config init` — 키 경로·기본 속성을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다.
 
 ### slack-mcp
 
