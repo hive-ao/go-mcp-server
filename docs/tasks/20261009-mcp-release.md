@@ -31,6 +31,7 @@
 
 ## 진행 상태
 
-- [ ] 1. go-mcp-server Release 워크플로
+- [x] 1. go-mcp-server Release 워크플로 — #2d9a02b4, `8210a25`. 12서비스×2 darwin 크로스 빌드 24개 성공. CI 모듈 목록엔 youtube-mcp가 이미 있었다(계획 문서의 "빠져 있다"는 병합 전 상태를 본 것)
+- [x] 하이브 기본 카탈로그 youtube·cloudflare·aws·quality 추가 — hive #b0b2cd10 `e1f8ae13`(하이브 배포 뒤 `hivectl seed sync`)
 - [ ] 사람 — CLI 저장소 시크릿·재실행
 - [ ] 하이브 — 설치 기능(하이브 계획자)
