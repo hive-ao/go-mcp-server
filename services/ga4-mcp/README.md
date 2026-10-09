@@ -11,7 +11,40 @@
 - PATH에 설치 — `go-ga4-cli` 소스를 체크아웃해 `./build.sh`로 빌드
 - `GA4_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
-`ga4-cli` 자체의 설정(`~/.ga4-cli/config.yaml` 또는 `GA4_CLI_*` 환경변수)이 되어 있어야 한다. 서비스 계정 키 준비·GA 속성에 뷰어로 추가하는 절차는 `go-ga4-cli`의 README를 따른다. 이 서버는 자격증명을 다루지 않는다.
+`ga4-cli` 자체의 설정(`~/.ga4-cli/config.yaml` 또는 `GA4_CLI_*` 환경변수)이 되어 있어야 한다 — 아래 「자격증명 준비」. 이 서버는 자격증명을 다루지 않는다.
+
+## 자격증명 준비 (서비스 계정 키)
+
+GA4 API는 서비스 계정 키(JSON)로 인증한다. 그 서비스 계정을 GA4 속성에 「뷰어」로 추가해야 데이터가 보인다.
+
+### 1. Google Cloud — 서비스 계정과 키 만들기 (https://console.cloud.google.com)
+
+1. 프로젝트를 고르거나 새로 만든다.
+2. 「API 및 서비스 › 라이브러리」에서 **Google Analytics Data API**와 **Google Analytics Admin API**를 각각 「사용」으로 켠다.
+3. 「IAM 및 관리자 › 서비스 계정 › 서비스 계정 만들기」 — 이름은 예를 들어 `ga4-reader`. 프로젝트 역할은 주지 않아도 된다.
+4. 만든 서비스 계정 › 「키 › 키 추가 › 새 키 만들기 › JSON」 — JSON 파일이 내려받아진다. 이것이 키다.
+5. 서비스 계정 이메일(`ga4-reader@<프로젝트>.iam.gserviceaccount.com`)을 복사해 둔다.
+
+키 만들기가 막히면 조직 정책(`iam.disableServiceAccountKeyCreation`)이 키 생성을 금지한 경우다. 정책 관리자에게 예외를 요청하거나, 정책이 없는 프로젝트에서 서비스 계정을 만든다 — GA4 권한은 이메일로 주는 것이라 서비스 계정이 어느 프로젝트에 있든 상관없다.
+
+### 2. GA4 — 권한 주기 (https://analytics.google.com)
+
+1. 「관리 › 속성 › 속성 액세스 관리」 › 「+ › 사용자 추가」.
+2. 서비스 계정 이메일을 넣고 역할을 **뷰어**로 준다.
+3. 「관리 › 속성 설정」에서 **속성 ID**(숫자)를 확인한다.
+
+### 3. 이 PC에 설정하기
+
+```bash
+mkdir -p ~/.ga4-cli && chmod 700 ~/.ga4-cli
+mv ~/Downloads/<받은파일>.json ~/.ga4-cli/key.json
+chmod 600 ~/.ga4-cli/key.json
+ga4-cli config init --credentials-file ~/.ga4-cli/key.json --property <속성ID>
+ga4-cli account summaries   # 계정·속성이 나오면 성공
+```
+
+- `account summaries`가 `auth` 오류면 키 경로·API 사용 설정을, 결과가 비면 GA4 속성에 서비스 계정을 뷰어로 추가했는지 확인한다.
+- 키 파일은 메신저·저장소에 올리지 않는다. 다른 PC에서는 키를 옮기기보다 그 PC용 키를 새로 만드는 편이 낫다.
 
 ## 빌드 및 설치
 
