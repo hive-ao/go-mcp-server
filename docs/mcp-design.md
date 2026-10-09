@@ -24,6 +24,7 @@
 `ga4-cli`(`go-ga4-cli`) → `services/ga4-mcp`(6개 툴)도 동일 패턴으로 추가했다(2026-10-09). 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이고 항상-거부 스텁이 없다 — 아래 "ga4-mcp" 절 참고.
 `cloudflare-cli`(`go-cloudflare-cli`) → `services/cloudflare-mcp`(툴 7개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "cloudflare-mcp" 절 참고.
 `aws-ro-cli`(`go-aws-cli`) → `services/aws-mcp`(툴 8개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "aws-mcp" 절 참고.
+`sonar-cli`(`go-sonar-cli`) → `services/sonarqube-mcp`(툴 7개, 전부 읽기 전용)도 같은 패턴이다(2026-10-10) — 아래 "sonarqube-mcp" 절 참고.
 `quality-cli`(`go-quality-cli`, SDK `go-integrations-sdk/pkg/coverage`) → `services/quality-mcp`(툴 2개)도 같은 패턴이다(2026-10-09) — 아래 "quality-mcp" 절 참고.
 `youtube-cli`(`go-youtube-cli`, SDK `go-integrations-sdk/pkg/youtube`) → `services/youtube-mcp`(툴 17개 + 거부 5개)도 같은 패턴이다(2026-10-09) — 아래 "youtube-mcp" 절 참고.
 
@@ -618,6 +619,24 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 제외: `config init` — 키 경로·기본 속성을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다.
 
+### sonarqube-mcp
+
+`sonar-cli`(`go-sonar-cli`)가 감싸는 내부 SDK(`go-integrations-sdk/pkg/sonarqube`)가 조회 전용이라 삭제·쓰기 명령이 없다 — 항상-거부 스텁도 두지 않는다. 자체 설치형(Server)과 SonarQube Cloud를 같은 툴로 지원하며, 어느 인스턴스인지는 CLI 프로필(`url`·`token`·`type`·`organization`)이 정하고 툴은 `profile` 입력으로 고른다. 인증은 CLI 설정이 소유하고 MCP는 자격증명을 모른다. 설계 근거: `docs/tasks/20261009-sonarqube-mcp.md`.
+
+토큰 절약 기본값은 이 서버가 정한다 — `issue_list`는 새 코드 + 심각도 `HIGH,BLOCKER,CRITICAL` + 50건이 기본이고(`new_code=false`·`severity=ALL`·`limit`으로 넓힘), `coverage_files`는 새 코드 + 20개, `uncovered_lines`는 소스 본문 없이 줄 번호만 돌려준다.
+
+| 툴 | sonar-cli 호출 | 비고 |
+|---|---|---|
+| `project_list` | `project list [--query] [--limit]` | 읽기 |
+| `quality_gate_status` | `qualitygate status <project>` | 읽기 — 실패한 조건 |
+| `issue_list` | `issue list <project>` | 읽기 (`new_code`·`severity`·`type`·`file`·`limit`) |
+| `measures` | `measure get <project> [--metrics]` | 읽기 |
+| `coverage_files` | `coverage files <project>` | 읽기 |
+| `uncovered_lines` | `coverage lines <fileKey> [--from] [--to]` | 읽기 |
+| `rule_view` | `rule view <ruleKey>` | 읽기 |
+
+프로젝트를 다루는 툴은 `branch` 또는 `pull_request`를 받는다. 제외: `config init` — 토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다.
+
 ### cloudflare-mcp
 
 `cloudflare-cli`(`go-cloudflare-cli`, SDK `go-integrations-sdk/pkg/cloudflare`는 공식 `cloudflare-go/v4` 래퍼)는 조회와 **DNS 레코드 추가 하나**만 한다. 추가는 기존 것을 바꾸거나 없애지 않고 같은 타입·이름이 있으면 `conflict`로 만들지 않으므로 "위험하지 않은 생성"으로 노출한다. 레코드 수정·삭제는 CLI에 없고, `dns_record_delete`는 항상-거부 스텁이다. 인증(API 토큰)은 CLI 프로필이 소유하고 MCP는 모른다. 모든 툴은 `profile`(CLI 프로필=계정)을 받고 생략하면 기본 프로필이다. 설계 근거: `docs/tasks/20261009-cloudflare-mcp.md`.
@@ -704,7 +723,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 ### MCP 실행 파일 배포 (GitHub Release)
 
-`.github/workflows/ci.yml`의 `release` job이 `v*` 태그에서 stdio MCP 12개(gitlab·dooray·git·github·grafana·kafka·slack·ga4·cloudflare·aws·quality·youtube)를 darwin arm64/amd64로 빌드해 한 Release에 `<서비스>-darwin-<arch>` 자산으로 올린다. 저장소 태그 하나가 전 서비스의 버전이다. webhook·poll형 상시 daemon은 대상이 아니다. 하이브 같은 소비자는 이 자산과, 그 MCP가 감싸는 CLI 저장소의 `<cli>-darwin-<arch>` 자산을 최신 Release에서 받아 `~/.local/bin`에 실행 권한과 함께 설치한다.
+`.github/workflows/ci.yml`의 `release` job이 `v*` 태그에서 stdio MCP 13개(gitlab·dooray·git·github·grafana·kafka·slack·ga4·cloudflare·aws·quality·sonarqube·youtube)를 darwin arm64/amd64로 빌드해 한 Release에 `<서비스>-darwin-<arch>` 자산으로 올린다. 저장소 태그 하나가 전 서비스의 버전이다. webhook·poll형 상시 daemon은 대상이 아니다. 하이브 같은 소비자는 이 자산과, 그 MCP가 감싸는 CLI 저장소의 `<cli>-darwin-<arch>` 자산을 최신 Release에서 받아 `~/.local/bin`에 실행 권한과 함께 설치한다.
 
 ### CLI 바이너리 배포 (GitLab Package Registry)
 
