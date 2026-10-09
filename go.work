@@ -3,6 +3,8 @@ go 1.26.2
 use (
 	./pkg/climcp
 	./pkg/eventmcp
+	./services/aws-mcp
+	./services/cloudflare-mcp
 	./services/dooray-mcp
 	./services/dooray-poll-mcp
 	./services/dooray-webhook-mcp
@@ -15,6 +17,7 @@ use (
 	./services/gitlab-webhook-mcp
 	./services/grafana-mcp
 	./services/kafka-mcp
+	./services/quality-mcp
 	./services/slack-mcp
 	./services/slack-poll-mcp
 )
