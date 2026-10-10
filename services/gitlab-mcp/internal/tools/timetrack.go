@@ -11,6 +11,7 @@ import (
 
 // TimeGetInput is the input for the mr_time_get/issue_time_get tools.
 type TimeGetInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID     int    `json:"iid" jsonschema:"merge request or issue IID"`
 }
@@ -18,6 +19,7 @@ type TimeGetInput struct {
 // TimeEstimateInput is the input for the mr_time_estimate/issue_time_estimate
 // tools.
 type TimeEstimateInput struct {
+	climcp.ProfileInput
 	Project  string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID      int    `json:"iid" jsonschema:"merge request or issue IID"`
 	Duration string `json:"duration" jsonschema:"human duration, e.g. 3h30m"`
@@ -25,6 +27,7 @@ type TimeEstimateInput struct {
 
 // TimeSpendInput is the input for the mr_time_spend/issue_time_spend tools.
 type TimeSpendInput struct {
+	climcp.ProfileInput
 	Project  string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID      int    `json:"iid" jsonschema:"merge request or issue IID"`
 	Duration string `json:"duration" jsonschema:"human duration, e.g. 1h30m"`

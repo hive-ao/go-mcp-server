@@ -9,6 +9,7 @@ import (
 
 // CommitListInput is the input for the commit_list tool.
 type CommitListInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Ref     string `json:"ref,omitempty" jsonschema:"branch, tag, or SHA (default: the project's default branch)"`
 	Path    string `json:"path,omitempty" jsonschema:"only commits touching this file path"`
@@ -20,12 +21,14 @@ type CommitListInput struct {
 // CommitViewInput is the input for the commit_view/commit_comment_list/
 // commit_status_list tools.
 type CommitViewInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	SHA     string `json:"sha" jsonschema:"commit SHA"`
 }
 
 // CommitCompareInput is the input for the commit_compare tool.
 type CommitCompareInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	From    string `json:"from" jsonschema:"base ref (branch, tag, or SHA)"`
 	To      string `json:"to" jsonschema:"target ref (branch, tag, or SHA)"`
@@ -33,6 +36,7 @@ type CommitCompareInput struct {
 
 // CommitCommentCreateInput is the input for the commit_comment_create tool.
 type CommitCommentCreateInput struct {
+	climcp.ProfileInput
 	Project  string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	SHA      string `json:"sha" jsonschema:"commit SHA"`
 	Body     string `json:"body" jsonschema:"comment body"`
@@ -43,6 +47,7 @@ type CommitCommentCreateInput struct {
 
 // CommitStatusSetInput is the input for the commit_status_set tool.
 type CommitStatusSetInput struct {
+	climcp.ProfileInput
 	Project     string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	SHA         string `json:"sha" jsonschema:"commit SHA"`
 	State       string `json:"state" jsonschema:"pending, running, success, failed, or canceled"`

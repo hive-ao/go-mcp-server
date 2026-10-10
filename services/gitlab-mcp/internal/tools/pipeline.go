@@ -11,6 +11,7 @@ import (
 
 // PipelineListInput is the input for the pipeline_list tool.
 type PipelineListInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Status  string `json:"status,omitempty" jsonschema:"pipeline status filter (running, pending, success, failed, canceled, skipped, etc.)"`
 	Ref     string `json:"ref,omitempty" jsonschema:"filter by branch or tag"`
@@ -25,6 +26,7 @@ type PipelineListInput struct {
 // PipelineViewInput is the input for the pipeline_view and pipeline_jobs
 // tools.
 type PipelineViewInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	ID      int    `json:"id" jsonschema:"pipeline ID"`
 	Page    int    `json:"page,omitempty" jsonschema:"page number (default: 1) — used by pipeline_jobs only"`
@@ -33,6 +35,7 @@ type PipelineViewInput struct {
 
 // PipelineJobInput is the input for the pipeline_job tool.
 type PipelineJobInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	JobID   int    `json:"job_id" jsonschema:"job ID"`
 }

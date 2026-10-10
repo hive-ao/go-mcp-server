@@ -11,6 +11,7 @@ import (
 
 // MRListInput is the input for the mr_list tool.
 type MRListInput struct {
+	climcp.ProfileInput
 	Project      string   `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Group        string   `json:"group,omitempty" jsonschema:"list merge requests across an entire group instead of a single project"`
 	State        string   `json:"state,omitempty" jsonschema:"merge request state: opened, closed, merged, or all (default: opened)"`
@@ -27,12 +28,14 @@ type MRListInput struct {
 
 // MRViewInput is the input for the mr_view and mr_diff tools.
 type MRViewInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID     int    `json:"iid" jsonschema:"merge request IID"`
 }
 
 // MRCreateInput is the input for the mr_create tool.
 type MRCreateInput struct {
+	climcp.ProfileInput
 	Project            string   `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Title              string   `json:"title" jsonschema:"merge request title"`
 	SourceBranch       string   `json:"source_branch" jsonschema:"source branch name"`
@@ -49,6 +52,7 @@ type MRCreateInput struct {
 
 // MRUpdateInput is the input for the mr_update tool.
 type MRUpdateInput struct {
+	climcp.ProfileInput
 	Project            string   `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID                int      `json:"iid" jsonschema:"merge request IID"`
 	Title              string   `json:"title,omitempty" jsonschema:"new title"`
@@ -65,12 +69,14 @@ type MRUpdateInput struct {
 
 // MRStateInput is the input for the mr_close and mr_reopen tools.
 type MRStateInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID     int    `json:"iid" jsonschema:"merge request IID"`
 }
 
 // MRApproveInput is the input for the mr_approve tool.
 type MRApproveInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID     int    `json:"iid" jsonschema:"merge request IID"`
 	SHA     string `json:"sha,omitempty" jsonschema:"pin the approval to this commit SHA (omit to approve regardless of the current head commit)"`
@@ -78,6 +84,7 @@ type MRApproveInput struct {
 
 // MRMergeInput is the input for the mr_merge tool.
 type MRMergeInput struct {
+	climcp.ProfileInput
 	Project                   string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID                       int    `json:"iid" jsonschema:"merge request IID"`
 	Squash                    bool   `json:"squash,omitempty" jsonschema:"squash the commits into one before merging"`

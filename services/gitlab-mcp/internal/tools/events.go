@@ -11,6 +11,7 @@ import (
 
 // EventsInput is the input for the mr_events/issue_events tools.
 type EventsInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID     int    `json:"iid" jsonschema:"merge request or issue IID"`
 	Type    string `json:"type,omitempty" jsonschema:"history type: label, state, or milestone (default: label)"`
