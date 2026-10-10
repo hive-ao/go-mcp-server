@@ -70,5 +70,5 @@ flowchart LR
 
 ## 진행
 
-- [ ] 1 — #6960923b · [x] 2 — #dbc2273b go-gitlab-cli 842904b(브랜치 feat/config-profile, 푸시·릴리스 전) · [ ] 4 — #e83a4176(가짜 CLI로 개발 — 릴리스 불필요) · [ ] 3 — SDK 태그 뒤 · [ ] 5 — 3 뒤 · [ ] 6 — hive #03317bde(하이브 계획자 선점, hive docs/tasks/20261010-mcp-cli-profiles.md, 화면 용어 「연결」). 🔴 gitlab·github CLI가 통일 형식으로 릴리스되면 #03317bde 스레드로 알린다 — 하이브는 카탈로그 JSON에 profiles: true만 켠다
+- [ ] 1 — #6960923b · [x] 2 — #dbc2273b go-gitlab-cli 842904b(브랜치 feat/config-profile, 푸시·릴리스 전) · [x] 4 — #e83a4176 5b507d3(pkg/climcp ProfileInput 임베드 방식 — 넣은 툴만 --profile) · [ ] 3 — SDK 태그 뒤 · [ ] 5 — 3 뒤 · [ ] 6 — hive #03317bde(하이브 계획자 선점, hive docs/tasks/20261010-mcp-cli-profiles.md, 화면 용어 「연결」). 🔴 gitlab·github CLI가 통일 형식으로 릴리스되면 #03317bde 스레드로 알린다 — 하이브는 카탈로그 JSON에 profiles: true만 켠다
 - 2차(dooray·grafana·slack·kafka): 1차가 끝난 뒤 등록한다.
