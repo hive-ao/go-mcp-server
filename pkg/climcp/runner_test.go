@@ -46,6 +46,20 @@ func TestRun(t *testing.T) {
 			wantErrMsg: "404: not found",
 		},
 		{
+			name:       "numeric error code",
+			body:       `{"status":"error","error":{"code":401,"message":"unauthorized"}}`,
+			exitCode:   1,
+			wantErr:    true,
+			wantErrMsg: "401: unauthorized",
+		},
+		{
+			name:       "string error code",
+			body:       `{"status":"error","error":{"code":"auth","message":"bad token"}}`,
+			exitCode:   1,
+			wantErr:    true,
+			wantErrMsg: "auth: bad token",
+		},
+		{
 			name:     "unparseable output surfaces exit code",
 			body:     "not json",
 			exitCode: 1,
