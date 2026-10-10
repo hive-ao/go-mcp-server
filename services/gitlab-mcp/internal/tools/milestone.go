@@ -11,6 +11,7 @@ import (
 
 // MilestoneListInput is the input for the milestone_list tool.
 type MilestoneListInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	State   string `json:"state,omitempty" jsonschema:"filter by state: active or closed"`
 	Search  string `json:"search,omitempty" jsonschema:"search by title/description"`
@@ -20,12 +21,14 @@ type MilestoneListInput struct {
 
 // MilestoneViewInput is the input for the milestone_view tool.
 type MilestoneViewInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	ID      int    `json:"id" jsonschema:"milestone ID"`
 }
 
 // MilestoneCreateInput is the input for the milestone_create tool.
 type MilestoneCreateInput struct {
+	climcp.ProfileInput
 	Project     string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Title       string `json:"title" jsonschema:"milestone title"`
 	Description string `json:"description,omitempty" jsonschema:"milestone description"`
@@ -35,6 +38,7 @@ type MilestoneCreateInput struct {
 
 // MilestoneUpdateInput is the input for the milestone_update tool.
 type MilestoneUpdateInput struct {
+	climcp.ProfileInput
 	Project     string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	ID          int    `json:"id" jsonschema:"milestone ID"`
 	Title       string `json:"title,omitempty" jsonschema:"new title"`

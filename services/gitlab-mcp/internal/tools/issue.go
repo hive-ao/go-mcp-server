@@ -11,6 +11,7 @@ import (
 
 // IssueListInput is the input for the issue_list tool.
 type IssueListInput struct {
+	climcp.ProfileInput
 	Project   string   `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Group     string   `json:"group,omitempty" jsonschema:"list issues across an entire group instead of a single project"`
 	State     string   `json:"state,omitempty" jsonschema:"issue state: opened, closed, or all (default: opened)"`
@@ -27,12 +28,14 @@ type IssueListInput struct {
 
 // IssueViewInput is the input for the issue_view tool.
 type IssueViewInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID     int    `json:"iid" jsonschema:"issue IID"`
 }
 
 // IssueCreateInput is the input for the issue_create tool.
 type IssueCreateInput struct {
+	climcp.ProfileInput
 	Project      string   `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Title        string   `json:"title" jsonschema:"issue title"`
 	Description  string   `json:"description,omitempty" jsonschema:"issue description"`
@@ -45,6 +48,7 @@ type IssueCreateInput struct {
 
 // IssueUpdateInput is the input for the issue_update tool.
 type IssueUpdateInput struct {
+	climcp.ProfileInput
 	Project      string   `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID          int      `json:"iid" jsonschema:"issue IID"`
 	Title        string   `json:"title,omitempty" jsonschema:"new title"`
@@ -59,12 +63,14 @@ type IssueUpdateInput struct {
 
 // IssueStateInput is the input for the issue_close and issue_reopen tools.
 type IssueStateInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IID     int    `json:"iid" jsonschema:"issue IID"`
 }
 
 // IssueCommentListInput is the input for the issue_comment_list tool.
 type IssueCommentListInput struct {
+	climcp.ProfileInput
 	Project       string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IssueIID      int    `json:"issue_iid" jsonschema:"issue IID"`
 	Page          int    `json:"page,omitempty" jsonschema:"page number (default: 1)"`
@@ -74,6 +80,7 @@ type IssueCommentListInput struct {
 
 // IssueCommentCreateInput is the input for the issue_comment_create tool.
 type IssueCommentCreateInput struct {
+	climcp.ProfileInput
 	Project  string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IssueIID int    `json:"issue_iid" jsonschema:"issue IID"`
 	Body     string `json:"body" jsonschema:"comment text"`
@@ -81,6 +88,7 @@ type IssueCommentCreateInput struct {
 
 // IssueCommentUpdateInput is the input for the issue_comment_update tool.
 type IssueCommentUpdateInput struct {
+	climcp.ProfileInput
 	Project  string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	IssueIID int    `json:"issue_iid" jsonschema:"issue IID"`
 	NoteID   int    `json:"note_id" jsonschema:"comment (note) ID to update"`

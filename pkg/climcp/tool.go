@@ -18,7 +18,7 @@ import (
 // invocation is reported as an MCP tool error rather than a protocol error.
 func RegisterCLITool[In any](server *mcp.Server, tool *mcp.Tool, bin string, toArgs func(In) []string) {
 	mcp.AddTool(server, tool, func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
-		data, err := Run(ctx, bin, toArgs(in))
+		data, err := Run(ctx, bin, withProfile(in, toArgs(in)))
 		if err != nil {
 			result := &mcp.CallToolResult{
 				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
@@ -53,7 +53,7 @@ func RegisterRefusedTool[In any](server *mcp.Server, tool *mcp.Tool, message str
 // and passed as the CLI's final positional argument (see RunWithTempFile).
 func RegisterCLIToolWithTempFile[In any](server *mcp.Server, tool *mcp.Tool, bin string, toArgs func(In) []string, toContent func(In) string) {
 	mcp.AddTool(server, tool, func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
-		data, err := RunWithTempFile(ctx, bin, toArgs(in), toContent(in))
+		data, err := RunWithTempFile(ctx, bin, withProfile(in, toArgs(in)), toContent(in))
 		if err != nil {
 			result := &mcp.CallToolResult{
 				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
@@ -86,7 +86,7 @@ func RegisterCLIToolWithNamedFile[In any](server *mcp.Server, tool *mcp.Tool, bi
 			return result, nil, nil
 		}
 
-		data, err := RunWithNamedFile(ctx, bin, toArgs(in), toFilename(in), content)
+		data, err := RunWithNamedFile(ctx, bin, withProfile(in, toArgs(in)), toFilename(in), content)
 		if err != nil {
 			result := &mcp.CallToolResult{
 				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
@@ -116,7 +116,7 @@ type downloadResult struct {
 // the file's base64-encoded content into one JSON text payload.
 func RegisterCLIToolWithOutputFile[In any](server *mcp.Server, tool *mcp.Tool, bin string, toArgs func(In) []string) {
 	mcp.AddTool(server, tool, func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
-		meta, content, err := RunWithOutputFile(ctx, bin, toArgs(in))
+		meta, content, err := RunWithOutputFile(ctx, bin, withProfile(in, toArgs(in)))
 		if err != nil {
 			result := &mcp.CallToolResult{
 				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},

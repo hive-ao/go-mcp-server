@@ -9,6 +9,7 @@ import (
 
 // ProjectListInput is the input for the project_list tool.
 type ProjectListInput struct {
+	climcp.ProfileInput
 	Group            string `json:"group,omitempty" jsonschema:"group path to list projects from; omit to use the server's default group"`
 	IncludeSubgroups *bool  `json:"include_subgroups,omitempty" jsonschema:"include projects from subgroups (default: true)"`
 	Search           string `json:"search,omitempty" jsonschema:"filter by project name"`
@@ -18,6 +19,7 @@ type ProjectListInput struct {
 
 // ProjectViewInput is the input for the project_view tool.
 type ProjectViewInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"GitLab project path (group/project)"`
 }
 

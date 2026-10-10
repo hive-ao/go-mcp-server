@@ -9,6 +9,7 @@ import (
 
 // ReleaseListInput is the input for the release_list tool.
 type ReleaseListInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	OrderBy string `json:"order_by,omitempty" jsonschema:"released_at or created_at"`
 	Sort    string `json:"sort,omitempty" jsonschema:"asc or desc"`
@@ -18,12 +19,14 @@ type ReleaseListInput struct {
 
 // ReleaseViewInput is the input for the release_view tool.
 type ReleaseViewInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Tag     string `json:"tag" jsonschema:"release tag name"`
 }
 
 // ReleaseCreateInput is the input for the release_create tool.
 type ReleaseCreateInput struct {
+	climcp.ProfileInput
 	Project     string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Tag         string `json:"tag" jsonschema:"release tag name. If this tag does not already exist, GitLab creates it automatically from ref as a side effect — pass an existing tag to avoid this"`
 	Name        string `json:"name,omitempty" jsonschema:"release name (default: same as tag)"`
@@ -33,6 +36,7 @@ type ReleaseCreateInput struct {
 
 // ReleaseUpdateInput is the input for the release_update tool.
 type ReleaseUpdateInput struct {
+	climcp.ProfileInput
 	Project     string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Tag         string `json:"tag" jsonschema:"release tag name"`
 	Name        string `json:"name,omitempty" jsonschema:"new release name"`

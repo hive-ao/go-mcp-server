@@ -11,7 +11,7 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(80개 툴, 2026-09-10 `pipeline_job_play` 추가), `services/dooray-mcp`(58개 툴, 2026-09-08 드라이브 18개 추가) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(81개 툴, 2026-09-10 `pipeline_job_play` 추가), `services/dooray-mcp`(58개 툴, 2026-09-08 드라이브 18개 추가) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
 
@@ -287,6 +287,7 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 
 | 툴 | CLI 명령 | 비고 |
 |---|---|---|
+| `profile_list` | `config profile list` | 읽기. 프로필 이름·호스트·기본 여부(토큰 없음) |
 | `mr_list` | `mr list` | 읽기 |
 | `mr_view` | `mr view` | 읽기 |
 | `mr_diff` | `mr diff` | 읽기 |
@@ -356,6 +357,8 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부하지만 MCP도 별도 등록) |
 
 제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. `issue`에는 CLI 자체에 delete 명령이 없어 대응 툴도 없다. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
+
+**호스트 여럿 — `profile` 입력(2026-10-10)**: 모든 gitlab-mcp 툴(삭제 거부 스텁 제외)이 선택 입력 `profile`을 받아 `gitlab-cli --profile <이름>`으로 넘긴다(생략하면 기본 프로필). 툴마다 반복하지 않고 입력 구조체가 `climcp.ProfileInput`을 임베드하면 `pkg/climcp`의 `Register*CLITool`이 한 곳에서 맨 앞에 붙인다(마지막 위치 인자인 임시 파일 경로를 건드리지 않으려고 앞에 둔다). `profile_list`가 `config profile list`를 감싸 호스트를 고르게 한다. 계획: [20261010-multi-host-profile.md](tasks/20261010-multi-host-profile.md).
 
 **`mr_merge`: 제외(2026-07-13) → 포함(2026-08-23).** 처음에는 제외했다 — GitLab에 병합 취소 API가 없어 GitLab MR 상태 자체를 되돌릴 수 없고, `--agent` 모드가 CLI의 확인 프롬프트를 항상 생략하는 구조상 AI가 확인 없이 실행하게 되는 유일한 되돌리기-어려운 쓰기 명령이라 사용자와 별도로 논의한 결과였다(사용자 확인, 2026-07-13). 그 문단이 "필요해지면 별도 작업으로 재검토한다"로 끝났고, **2026-08-23에 재검토해 사용자 승인으로 포함으로 전환했다**([작업](work-20260823-gitlab-mcp-mr-merge.md)).
 
