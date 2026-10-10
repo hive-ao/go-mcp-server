@@ -34,15 +34,19 @@ CLI 저장소·go-mcp-server의 GitHub Actions가 비공개 `hive-ao/go-integrat
   - Permissions: Repository › **Contents: Read-only**(Metadata: Read-only는 자동으로 붙는다). 그 밖은 주지 않는다
   - 만료일을 정하고(예: 1년) 그 날짜를 이 문서에 적는다 — 값은 어디에도 적지 않는다
   - 조직이 fine-grained 토큰 승인을 요구하면 조직 소유자가 승인해야 쓸 수 있다
-- **넣을 곳**: `hive-ao` 조직 › Settings › Secrets and variables › Actions › New organization secret
-  - 이름 `SDK_GITHUB_TOKEN`, Repository access는 이 시크릿을 쓰는 저장소(`go-*-cli`들·`go-mcp-server`)를 고른다
-  - 확인 필요: 조직이 GitHub Free면 조직 시크릿을 비공개 저장소에서 못 쓸 수 있다 — 그때는 저장소마다 같은 이름의 Repository secret으로 넣는다
+- **넣을 곳 — 저장소마다(Repository secret)**: `hive-ao`는 유료 요금제가 아니라 조직 시크릿을 비공개 저장소에 쓸 수 없다(조직 시크릿의 Repository access에서 비공개 저장소가 선택되지 않는다 — 2026-10-10 확인). 그래서 **비공개 저장소를 새로 만들 때마다 그 저장소에 `SDK_GITHUB_TOKEN`을 직접 넣어야 한다.** 안 넣으면 CI가 `Authentication failed for go-integrations-sdk`로 실패하고 태그를 찍어도 Release가 만들어지지 않는다.
+  - 한 번에 넣기(사람이 실행 — 토큰은 화면·셸 기록에 남지 않는다, `gh`에 저장소 관리자 권한 필요):
+    ```bash
+    read -rs -p "SDK_GITHUB_TOKEN: " T; echo; for r in <저장소들>; do printf '%s' "$T" | gh secret set SDK_GITHUB_TOKEN --repo hive-ao/$r && echo "ok $r"; done; unset T
+    ```
+  - 넣은 뒤 실패한 태그 워크플로를 다시 돌린다(Actions › 실패한 run › Re-run failed jobs).
+  - 넣어야 하는 저장소: 비공개 SDK를 `go` 명령으로 받는 모든 저장소 — go-mcp-server, go-*-cli 전부(dooray·gitlab·git·github·grafana·kafka·slack·ga4·cloudflare·aws·quality·youtube·sonar).
 - **하이브 설정이나 `~/.github-cli`가 아닌 이유**: CI는 GitHub 서버에서 돌아 이 맥의 파일·하이브 DB를 읽지 못한다. Actions 기본 `GITHUB_TOKEN`은 자기 저장소만 읽어 다른 비공개 저장소(SDK)를 못 받는다. 하이브 설정 › 할일의 GitHub 이슈 연동은 `github` MCP 서버(`~/.github-cli/config.yaml`의 토큰)를 쓰는 별개 경로다.
 - 로컬 개발은 `gh auth login` 자격증명으로 충분하다(이 토큰이 필요 없다).
 
 ## 범위 밖
 
-- 사람 — 시크릿 `SDK_GITHUB_TOKEN`을 새 CLI 저장소 다섯 개에 넣기(또는 조직 시크릿으로 — 위 「SDK_GITHUB_TOKEN」 절 참고), 그 뒤 각 `v0.1.0` 태그 워크플로 재실행. go-mcp-server 태그(`v0.1.0`) 푸시.
+- 사람 — 새 CLI 저장소마다 저장소 시크릿 `SDK_GITHUB_TOKEN` 넣기(위 「SDK_GITHUB_TOKEN」 절 — 조직 시크릿은 비공개 저장소에 안 된다), 그 뒤 태그 워크플로 재실행.
 - 하이브의 설치 기능 — 하이브 계획자.
 
 ## 진행 상태
