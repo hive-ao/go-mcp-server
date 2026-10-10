@@ -31,5 +31,5 @@
 
 ## 진행 상태
 
-- [ ] 1. go-quality-cli 에이전트 모드
-- [ ] 2. climcp 숫자 코드
+- [x] 1. go-quality-cli 에이전트 모드 — #1f465efd, `a30ec92`(main). 실측: `--agent --json coverage summary` → ok 봉투, `invalid_argument`(3)·`not_found`. 성공 status는 "ok"(climcp는 error만 구분)
+- [x] 2. climcp 숫자 코드 — #02c5e979, `cb2a95e`(fix/cli-contract). `AgentError.UnmarshalJSON`
