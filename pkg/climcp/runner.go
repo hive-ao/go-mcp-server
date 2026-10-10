@@ -16,6 +16,32 @@ type AgentError struct {
 	Message string `json:"message"`
 }
 
+// UnmarshalJSON accepts "code" as either a string ("auth") or a number (401),
+// since CLIs differ; the number is normalized to its decimal string.
+func (e *AgentError) UnmarshalJSON(b []byte) error {
+	var raw struct {
+		Code    json.RawMessage `json:"code"`
+		Message string          `json:"message"`
+	}
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	e.Message = raw.Message
+	e.Code = ""
+	if len(raw.Code) == 0 || string(raw.Code) == "null" {
+		return nil
+	}
+	if raw.Code[0] == '"' {
+		return json.Unmarshal(raw.Code, &e.Code)
+	}
+	var n json.Number
+	if err := json.Unmarshal(raw.Code, &n); err != nil {
+		return fmt.Errorf("agent error code must be string or number: %w", err)
+	}
+	e.Code = n.String()
+	return nil
+}
+
 // Error implements the error interface.
 func (e *AgentError) Error() string {
 	return fmt.Sprintf("%s: %s", e.Code, e.Message)
