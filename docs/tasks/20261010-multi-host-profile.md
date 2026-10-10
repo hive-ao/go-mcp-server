@@ -70,5 +70,5 @@ flowchart LR
 
 ## 진행
 
-- [ ] 1 — #6960923b · [ ] 2 — #dbc2273b · [ ] 3·4·5 — 선행 태그(SDK·CLI 릴리스)가 정해진 뒤 등록 · [ ] 6 — hive #03317bde(하이브 계획자에게 넘김)
+- [ ] 1 — #6960923b · [x] 2 — #dbc2273b go-gitlab-cli 842904b(브랜치 feat/config-profile, 푸시·릴리스 전) · [ ] 4 — #e83a4176(가짜 CLI로 개발 — 릴리스 불필요) · [ ] 3 — SDK 태그 뒤 · [ ] 5 — 3 뒤 · [ ] 6 — hive #03317bde(하이브 계획자에게 넘김)
 - 2차(dooray·grafana·slack·kafka): 1차가 끝난 뒤 등록한다.
