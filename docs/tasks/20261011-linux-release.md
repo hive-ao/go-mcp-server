@@ -28,4 +28,7 @@
 
 - [x] 할일 등록 — 저장소마다 하나씩 14개(2026-10-11). go-mcp-server·gitlab-cli·grafana-cli는 열린 PR 브랜치에 얹는다. 나머지 11개는 `ci/linux-release` 브랜치에 커밋한다.
 - 하이브는 최신 릴리스를 받으므로 카탈로그를 고칠 필요가 없다.
-- [ ] 푸시·PR·태그 — 사람 결정
+- [ ] 푸시·PR·태그 — 2026-10-11 사람 승인(추천대로). 커밋이 끝나면 다음 순서로 진행한다.
+  - PR #13·gitlab-cli #3·grafana-cli #3 브랜치에 추가로 푸시한다.
+  - CLI 11개는 `ci/linux-release` 브랜치를 푸시하고 main으로 PR을 연다.
+  - 병합되면 패치 태그를 찍는다: dooray v0.3.1, git v0.1.2, github v0.2.2, quality v0.1.2, 나머지 v0.1.1.
