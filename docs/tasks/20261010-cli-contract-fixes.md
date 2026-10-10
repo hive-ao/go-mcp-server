@@ -33,3 +33,4 @@
 
 - [x] 1. go-quality-cli 에이전트 모드 — #1f465efd, `a30ec92`(main). 실측: `--agent --json coverage summary` → ok 봉투, `invalid_argument`(3)·`not_found`. 성공 status는 "ok"(climcp는 error만 구분)
 - [x] 2. climcp 숫자 코드 — #02c5e979, `cb2a95e`(fix/cli-contract). `AgentError.UnmarshalJSON`
+- [x] 기존 CLI 여섯 개 Release(사용자 결정 2026-10-10) — gitlab `v0.3.2`·git `v0.1.1`·github `v0.2.1`(옛 GitLab 태그 다음 번호)·grafana·kafka·slack `v0.1.0`, 태그 워크플로 모두 성공. 이 저장소들은 저장소 시크릿이 살아 있다 — 새 CLI 여섯 개가 실패하는 것은 조직 시크릿 값 문제
