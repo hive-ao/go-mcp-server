@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-10-10
+- `pkg/climcp`가 숫자 오류 코드(`"code": 401`)도 받아 문자열로 정규화한다. 상세는 `changelog/20261010.md`.
+
 ## 2026-10-09
 - `sonarqube-mcp` 신설(툴 7개, 전부 읽기 전용, Server·Cloud 공용) — `sonar-cli` 래퍼. CI 모듈 목록·release job 서비스 목록에 추가(release 대상 13개). 상세는 `changelog/20261009.md`.
 - CI에 태그(`v*`) 트리거와 `release` job 추가 — stdio MCP 12개를 darwin arm64/amd64 실행 파일로 GitHub Release에 올린다. 상세는 `changelog/20261009.md`.
