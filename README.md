@@ -58,7 +58,7 @@ go-mcp-server/
 
 ### Release에서 받기
 
-저장소 태그(`vX.Y.Z`)를 푸시하면 CI가 stdio MCP 13개(`gitlab-mcp`·`dooray-mcp`·`git-mcp`·`github-mcp`·`grafana-mcp`·`kafka-mcp`·`slack-mcp`·`ga4-mcp`·`cloudflare-mcp`·`aws-mcp`·`quality-mcp`·`sonarqube-mcp`·`youtube-mcp`)의 실행 파일을 GitHub Release 자산 `<서비스>-darwin-arm64`·`<서비스>-darwin-amd64`로 올린다. 직접 빌드하지 않고 받으려면 아키텍처에 맞는 자산을 내려받아 `~/.local/bin`에 두고 실행 권한을 준다. 감싸는 CLI는 각 CLI 저장소 Release에서 따로 받는다. webhook·poll형 daemon은 Release 대상이 아니다.
+저장소 태그(`vX.Y.Z`)를 푸시하면 CI가 stdio MCP 13개(`gitlab-mcp`·`dooray-mcp`·`git-mcp`·`github-mcp`·`grafana-mcp`·`kafka-mcp`·`slack-mcp`·`ga4-mcp`·`cloudflare-mcp`·`aws-mcp`·`quality-mcp`·`sonarqube-mcp`·`youtube-mcp`)의 실행 파일을 GitHub Release 자산 `<서비스>-<os>-<arch>`(`os`는 `darwin`·`linux`, `arch`는 `arm64`·`amd64`)로 올린다. macOS와 linux 모두 받을 수 있다. 직접 빌드하지 않고 받으려면 아키텍처에 맞는 자산을 내려받아 `~/.local/bin`에 두고 실행 권한을 준다. 감싸는 CLI는 각 CLI 저장소 Release에서 따로 받는다. webhook·poll형 daemon은 Release 대상이 아니다.
 
 ```bash
 gh release download --repo hive-ao/go-mcp-server --pattern 'gitlab-mcp-darwin-arm64' --output ~/.local/bin/gitlab-mcp

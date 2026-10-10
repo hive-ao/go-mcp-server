@@ -11,7 +11,7 @@
 
 ## 결정 (계획자 판단, 사용자가 뒤집으면 바꾼다)
 
-1. **go-mcp-server는 저장소 태그 하나(`vX.Y.Z`)로 stdio MCP 전부를 한 Release에 올린다.** 자산 이름은 `<서비스>-darwin-arm64`·`<서비스>-darwin-amd64`(CLI 저장소와 같은 규칙). 대상: gitlab·dooray·git·github·grafana·kafka·slack·ga4·cloudflare·aws·quality·youtube-mcp. 상시 daemon형(webhook·poll)은 하이브 MCP 카탈로그 대상이 아니라 넣지 않는다.
+1. **go-mcp-server는 저장소 태그 하나(`vX.Y.Z`)로 stdio MCP 전부를 한 Release에 올린다.** 자산 이름은 `<서비스>-<darwin|linux>-<arm64|amd64>`(CLI 저장소와 같은 규칙, linux는 20261011-linux-release.md에서 추가). 대상: gitlab·dooray·git·github·grafana·kafka·slack·ga4·cloudflare·aws·quality·youtube-mcp. 상시 daemon형(webhook·poll)은 하이브 MCP 카탈로그 대상이 아니라 넣지 않는다.
 2. **하이브가 받는 계약(하이브 계획자에게 넘기는 것)**: 카탈로그 항목마다 설치 원천 두 개 — MCP 실행 파일(`hive-ao/go-mcp-server`, 자산 `<서비스>-darwin-<arch>`)과 그 MCP가 감싸는 CLI(`hive-ao/go-<x>-cli`, 자산 `<cli>-darwin-<arch>`), 버전은 최신 Release. 설치 위치 `~/.local/bin`, 실행 권한. 하이브 쪽 설계는 하이브 계획자가 정한다(#할일 참조).
 3. CLI 저장소 Release 실패는 시크릿 문제라 코드 수정이 아니다 — 사람이 시크릿을 넣은 뒤 각 저장소의 `v0.1.0` 태그 워크플로를 다시 돌리면 된다.
 
