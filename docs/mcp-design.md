@@ -11,7 +11,7 @@
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
-**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(80개 툴, 2026-09-10 `pipeline_job_play` 추가), `services/dooray-mcp`(58개 툴, 2026-09-08 드라이브 18개 추가) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
+**구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(81개 툴, 2026-09-10 `pipeline_job_play` 추가), `services/dooray-mcp`(60개 툴, 2026-09-08 드라이브 18개 추가) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
 이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
 
@@ -287,6 +287,7 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 
 | 툴 | CLI 명령 | 비고 |
 |---|---|---|
+| `profile_list` | `config profile list` | 읽기. 프로필 이름·호스트·기본 여부(토큰 없음) |
 | `mr_list` | `mr list` | 읽기 |
 | `mr_view` | `mr view` | 읽기 |
 | `mr_diff` | `mr diff` | 읽기 |
@@ -357,6 +358,8 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 
 제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. `issue`에는 CLI 자체에 delete 명령이 없어 대응 툴도 없다. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
 
+**호스트 여럿 — `profile` 입력(2026-10-10)**: 모든 gitlab-mcp 툴(삭제 거부 스텁 제외)이 선택 입력 `profile`을 받아 `gitlab-cli --profile <이름>`으로 넘긴다(생략하면 기본 프로필). 툴마다 반복하지 않고 입력 구조체가 `climcp.ProfileInput`을 임베드하면 `pkg/climcp`의 `Register*CLITool`이 한 곳에서 맨 앞에 붙인다(마지막 위치 인자인 임시 파일 경로를 건드리지 않으려고 앞에 둔다). `profile_list`가 `config profile list`를 감싸 호스트를 고르게 한다. 계획: [20261010-multi-host-profile.md](tasks/20261010-multi-host-profile.md).
+
 **`mr_merge`: 제외(2026-07-13) → 포함(2026-08-23).** 처음에는 제외했다 — GitLab에 병합 취소 API가 없어 GitLab MR 상태 자체를 되돌릴 수 없고, `--agent` 모드가 CLI의 확인 프롬프트를 항상 생략하는 구조상 AI가 확인 없이 실행하게 되는 유일한 되돌리기-어려운 쓰기 명령이라 사용자와 별도로 논의한 결과였다(사용자 확인, 2026-07-13). 그 문단이 "필요해지면 별도 작업으로 재검토한다"로 끝났고, **2026-08-23에 재검토해 사용자 승인으로 포함으로 전환했다**([작업](work-20260823-gitlab-mcp-mr-merge.md)).
 
 **전환 근거: "되돌릴 수 없다"를 위험으로 등급화한 것이 과했다**(사용자 지적, 2026-08-23). 이 문서가 이미 쓰는 판단 기준은 "**코드·히스토리를 파괴하는가**"다(위 `release_create` 문단의 "강제 push/force-delete류와 다름"). 그 기준으로 보면 병합은 위험하지 않다.
@@ -404,6 +407,7 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `messenger_dm` | `messenger dm` | 쓰기 (1:1 메시지 실제 발송, 되돌리기 어려움) |
 | `messenger_channel_list` | `messenger channel list` | 읽기 |
 | `messenger_channel_members` | `messenger channel members` | 읽기 |
+| `profile_list` | `config profile list` | 읽기. 프로필 이름·호스트·기본 여부(토큰 없음) |
 | `member_me` | `member me` | 읽기 (일반 토큰, Admin API 불필요) |
 | `member_project_list` | `member project-list` | 읽기 (담당자·참조자 ID 탐색) |
 | `member_search` | `member search` | 읽기 (일반 토큰, 이름 부분 일치·이메일·사용자 ID로 organizationMemberId 탐색 — 메신저 DM 대상 찾기) |
@@ -450,6 +454,8 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 제외: `member list`/`member get`·`organization list`(Admin API 필요), `cache clear`, `project create`, `project update`/`tag update`(CLI가 항상 거부, 삭제류가 아니므로 굳이 노출하지 않음) — 관리자 권한 또는 API 미지원 스텁. `messenger`·`project_list`/`get`·`*_comment_get`·`member_me`는 애초 화이트리스트 확정 시 범위 밖이었다가 이후 사용자 지적으로 추가했다. 삭제류(`post_delete` 등)는 제외가 아니라 항상-거부 툴로 등록한다.
 
 **`workflow_list`를 추가함(2026-07-16)**: `post_workflow`는 처음부터 있었지만 그 `workflow_id`를 조회할 방법이 SDK/CLI/MCP 어디에도 없었다 — 태그 공백과 증상은 같지만(`post_get`/`post_list`가 이름만 보여주고 ID를 조회할 방법이 없었음) 원인은 다르다. 태그는 SDK/CLI에 이미 구현이 있었던 반면, 워크플로는 SDK 자체에 조회 함수가 없어 `go-integrations-sdk`(`pkg/dooray/workflow.go`, `ListWorkflows`, `v0.3.0`) → `go-dooray-cli`(`workflow list`, `v0.2.0`) → 이 저장소 순서로 3개 저장소를 모두 고쳐야 했다. `post_workflow`/`post_get`/`post_list`의 `Description`에도 `workflow_list`를 먼저 호출하라는 안내를 추가했다.
+
+**토큰(사용자) 여럿 — `profile` 입력(2026-10-14)**: 모든 dooray-mcp 툴(삭제 거부 스텁 제외)이 선택 입력 `profile`을 받아 `dooray-cli --profile <이름>`으로 넘긴다(생략하면 붙지 않아 기존과 동일). gitlab-mcp와 같은 `climcp.ProfileInput` 임베드 방식이고 `profile_list`가 `config profile list`를 감싼다. 쓰기 툴은 토큰 주인 이름으로 나가므로 툴 설명이 `member_me`로 확인하라고 안내한다. 계획: [20261014-dooray-profile.md](tasks/20261014-dooray-profile.md).
 
 **드라이브(Drive) 16개 툴 + 항상-거부 2개를 추가함(2026-09-08)**: 사용자가 두레이 드라이브 연동을 SDK/CLI/MCP 세 저장소 모두에 요청해, `go-integrations-sdk`(`pkg/dooray/drive.go`) → `go-dooray-cli`(`drive`/`drive file`/`drive folder`/`drive shared-link`) → 이 저장소 순서로 구현했다. `drive_file_upload`/`drive_file_update`/`drive_file_download`는 위 "바이너리 파일 기반 명령" 절의 신규 헬퍼(`RunWithNamedFile`/`RunWithOutputFile`)를 쓴다. `drive_file_delete`(영구삭제)/`drive_shared_link_delete`는 대응하는 CLI 명령 자체가 없다(SDK가 정책상 제공하지 않아 CLI도 커맨드를 안 만듦) — 그래도 `kafka-mcp`의 `topic_delete`(CLI에 삭제 커맨드가 없어도 삭제 요청이 실제로 들어올 개연성이 높아 항상-거부 스텁을 둔 사례)와 같은 이유로 두 툴 다 화이트리스트에 올리고 `RegisterRefusedTool`로 등록했다. SDK가 아직 실 토큰으로 검증되지 않아(`go-integrations-sdk/docs/tasks/20260908-dooray-drive-sdk.md`의 "오픈 이슈") 이 세 저장소 모두 실 API 호출 검증은 남아 있다.
 

@@ -9,6 +9,7 @@ import (
 
 // DriveListInput is the input for the drive_list tool.
 type DriveListInput struct {
+	climcp.ProfileInput
 	Type  string `json:"type,omitempty" jsonschema:"drive type: private | project (default: private)"`
 	Scope string `json:"scope,omitempty" jsonschema:"when type=project, its visibility: private | public"`
 	State string `json:"state,omitempty" jsonschema:"project state: active | archived | deleted"`
@@ -16,11 +17,13 @@ type DriveListInput struct {
 
 // DriveGetInput is the input for the drive_get tool.
 type DriveGetInput struct {
+	climcp.ProfileInput
 	DriveID string `json:"drive_id" jsonschema:"drive ID"`
 }
 
 // DriveChangesInput is the input for the drive_changes tool.
 type DriveChangesInput struct {
+	climcp.ProfileInput
 	DriveID string `json:"drive_id" jsonschema:"drive ID"`
 	Since   string `json:"since,omitempty" jsonschema:"cursor: the last seen revision (omit to start from the beginning)"`
 	FileID  string `json:"file_id,omitempty" jsonschema:"tie-break cursor when multiple files share the same revision"`
@@ -29,6 +32,7 @@ type DriveChangesInput struct {
 
 // DriveFileListInput is the input for the drive_file_list tool.
 type DriveFileListInput struct {
+	climcp.ProfileInput
 	Project string   `json:"project,omitempty" jsonschema:"Dooray project code — resolves that project's own drive; required unless drive_id is given"`
 	DriveID string   `json:"drive_id,omitempty" jsonschema:"drive ID — required unless project is given"`
 	Parent  string   `json:"parent,omitempty" jsonschema:"parent folder ID (omit to list the drive root)"`
@@ -40,11 +44,13 @@ type DriveFileListInput struct {
 
 // DriveFileGetInput is the input for the drive_file_get tool.
 type DriveFileGetInput struct {
+	climcp.ProfileInput
 	FileID string `json:"file_id" jsonschema:"file ID"`
 }
 
 // DriveFileUploadInput is the input for the drive_file_upload tool.
 type DriveFileUploadInput struct {
+	climcp.ProfileInput
 	Project       string `json:"project,omitempty" jsonschema:"Dooray project code — uploads into that project's own drive; required unless drive_id is given"`
 	DriveID       string `json:"drive_id,omitempty" jsonschema:"drive ID — required unless project is given (e.g. to upload into a private drive)"`
 	Parent        string `json:"parent,omitempty" jsonschema:"parent folder ID (omit to upload to the drive root)"`
@@ -54,11 +60,13 @@ type DriveFileUploadInput struct {
 
 // DriveFileDownloadInput is the input for the drive_file_download tool.
 type DriveFileDownloadInput struct {
+	climcp.ProfileInput
 	FileID string `json:"file_id" jsonschema:"file ID"`
 }
 
 // DriveFileUpdateInput is the input for the drive_file_update tool.
 type DriveFileUpdateInput struct {
+	climcp.ProfileInput
 	FileID        string `json:"file_id" jsonschema:"file ID to upload a new version for"`
 	FileName      string `json:"file_name" jsonschema:"the file's name for this new version, e.g. report.pdf"`
 	ContentBase64 string `json:"content_base64" jsonschema:"the new content, base64-encoded"`
@@ -66,12 +74,14 @@ type DriveFileUpdateInput struct {
 
 // DriveFileRenameInput is the input for the drive_file_rename tool.
 type DriveFileRenameInput struct {
+	climcp.ProfileInput
 	FileID string `json:"file_id" jsonschema:"file or folder ID"`
 	Name   string `json:"name" jsonschema:"new name"`
 }
 
 // DriveFileCopyInput is the input for the drive_file_copy tool.
 type DriveFileCopyInput struct {
+	climcp.ProfileInput
 	FileID       string `json:"file_id" jsonschema:"file ID to copy"`
 	DestDriveID  string `json:"dest_drive_id,omitempty" jsonschema:"destination drive ID (omit to copy within the same drive)"`
 	DestFolderID string `json:"dest_folder_id" jsonschema:"destination folder ID"`
@@ -79,12 +89,14 @@ type DriveFileCopyInput struct {
 
 // DriveFileMoveInput is the input for the drive_file_move tool.
 type DriveFileMoveInput struct {
+	climcp.ProfileInput
 	FileID       string `json:"file_id" jsonschema:"file ID to move"`
 	DestFolderID string `json:"dest_folder_id" jsonschema:"destination folder ID, or \"trash\" to move to the trash bin (reversible — not a delete)"`
 }
 
 // DriveFolderCreateInput is the input for the drive_folder_create tool.
 type DriveFolderCreateInput struct {
+	climcp.ProfileInput
 	Project        string `json:"project,omitempty" jsonschema:"Dooray project code — creates the folder in that project's own drive; required unless drive_id is given"`
 	DriveID        string `json:"drive_id,omitempty" jsonschema:"drive ID — required unless project is given"`
 	ParentFolderID string `json:"parent_folder_id" jsonschema:"parent folder ID (the drive root folder's ID can be found via drive_file_list, the entry with sub_type=root)"`
@@ -93,6 +105,7 @@ type DriveFolderCreateInput struct {
 
 // DriveSharedLinkCreateInput is the input for the drive_shared_link_create tool.
 type DriveSharedLinkCreateInput struct {
+	climcp.ProfileInput
 	FileID    string `json:"file_id" jsonschema:"file ID"`
 	Scope     string `json:"scope,omitempty" jsonschema:"member | memberAndGuest | memberAndGuestAndExternal (default: member)"`
 	ExpiresAt string `json:"expires_at" jsonschema:"expiry timestamp, RFC3339 (required — Dooray rejects a null expiry)"`
@@ -100,18 +113,21 @@ type DriveSharedLinkCreateInput struct {
 
 // DriveSharedLinkListInput is the input for the drive_shared_link_list tool.
 type DriveSharedLinkListInput struct {
+	climcp.ProfileInput
 	FileID string `json:"file_id" jsonschema:"file ID"`
 	Valid  *bool  `json:"valid,omitempty" jsonschema:"true (default) for currently-valid links, false for expired ones"`
 }
 
 // DriveSharedLinkGetInput is the input for the drive_shared_link_get tool.
 type DriveSharedLinkGetInput struct {
+	climcp.ProfileInput
 	FileID string `json:"file_id" jsonschema:"file ID"`
 	LinkID string `json:"link_id" jsonschema:"shared link ID"`
 }
 
 // DriveSharedLinkUpdateInput is the input for the drive_shared_link_update tool.
 type DriveSharedLinkUpdateInput struct {
+	climcp.ProfileInput
 	FileID    string `json:"file_id" jsonschema:"file ID"`
 	LinkID    string `json:"link_id" jsonschema:"shared link ID"`
 	Scope     string `json:"scope" jsonschema:"member | memberAndGuest | memberAndGuestAndExternal (required — Dooray has no partial update)"`

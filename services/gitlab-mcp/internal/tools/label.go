@@ -9,6 +9,7 @@ import (
 
 // LabelListInput is the input for the label_list tool.
 type LabelListInput struct {
+	climcp.ProfileInput
 	Project    string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use --group or the server's default project"`
 	Group      string `json:"group,omitempty" jsonschema:"list labels across an entire group instead of a single project"`
 	Search     string `json:"search,omitempty" jsonschema:"filter by label name"`
@@ -19,6 +20,7 @@ type LabelListInput struct {
 
 // LabelViewInput is the input for the label_view tool.
 type LabelViewInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use --group or the server's default project"`
 	Group   string `json:"group,omitempty" jsonschema:"look up a group-scoped label instead of a project one"`
 	Name    string `json:"name" jsonschema:"label name"`
@@ -26,6 +28,7 @@ type LabelViewInput struct {
 
 // LabelCreateInput is the input for the label_create tool.
 type LabelCreateInput struct {
+	climcp.ProfileInput
 	Project     string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use --group or the server's default project"`
 	Group       string `json:"group,omitempty" jsonschema:"create a group-scoped label instead of a project one"`
 	Name        string `json:"name" jsonschema:"label name"`
@@ -36,6 +39,7 @@ type LabelCreateInput struct {
 
 // LabelUpdateInput is the input for the label_update tool.
 type LabelUpdateInput struct {
+	climcp.ProfileInput
 	Project     string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use --group or the server's default project"`
 	Group       string `json:"group,omitempty" jsonschema:"update a group-scoped label instead of a project one"`
 	Name        string `json:"name" jsonschema:"label name to update"`

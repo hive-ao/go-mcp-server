@@ -40,12 +40,14 @@ jobs:
           cache: false
       - name: private module 인증
         run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
-      - name: darwin 바이너리 빌드 (stdio MCP 13개)
+      - name: darwin·linux 바이너리 빌드 (stdio MCP 13개)
         run: |
           mkdir dist
           for svc in gitlab-mcp dooray-mcp git-mcp github-mcp grafana-mcp kafka-mcp slack-mcp ga4-mcp cloudflare-mcp aws-mcp quality-mcp sonarqube-mcp youtube-mcp; do
-            for arch in arm64 amd64; do
-              (cd "services/$svc" && GOOS=darwin GOARCH=$arch go build -ldflags="-s -w" -o "../../dist/$svc-darwin-$arch" ./cmd/) || exit 1
+            for os in darwin linux; do
+              for arch in arm64 amd64; do
+                (cd "services/$svc" && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -ldflags="-s -w" -o "../../dist/$svc-$os-$arch" ./cmd/) || exit 1
+              done
             done
           done
       - name: GitHub Release 발행

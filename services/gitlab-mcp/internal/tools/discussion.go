@@ -11,12 +11,14 @@ import (
 
 // DiscussionListInput is the input for the discussion_list tool.
 type DiscussionListInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	MRIID   int    `json:"mr_iid" jsonschema:"merge request IID"`
 }
 
 // DiscussionCreateInput is the input for the discussion_create tool.
 type DiscussionCreateInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	MRIID   int    `json:"mr_iid" jsonschema:"merge request IID"`
 	File    string `json:"file" jsonschema:"file path (new_path) to comment on"`
@@ -28,6 +30,7 @@ type DiscussionCreateInput struct {
 
 // DiscussionResolveInput is the input for the discussion_resolve tool.
 type DiscussionResolveInput struct {
+	climcp.ProfileInput
 	Project      string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	MRIID        int    `json:"mr_iid" jsonschema:"merge request IID"`
 	DiscussionID string `json:"discussion_id" jsonschema:"discussion ID"`

@@ -9,6 +9,7 @@ import (
 
 // PostCommentListInput is the input for the post_comment_list tool.
 type PostCommentListInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"Dooray project code"`
 	ID      string `json:"id" jsonschema:"task number or post ID"`
 	Page    int    `json:"page,omitempty" jsonschema:"page number, 0-based (default: 0)"`
@@ -17,6 +18,7 @@ type PostCommentListInput struct {
 
 // PostCommentGetInput is the input for the post_comment_get tool.
 type PostCommentGetInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"Dooray project code"`
 	ID      string `json:"id" jsonschema:"task number or post ID"`
 	LogID   string `json:"log_id" jsonschema:"comment (log) ID"`
@@ -24,6 +26,7 @@ type PostCommentGetInput struct {
 
 // PostCommentCreateInput is the input for the post_comment_create tool.
 type PostCommentCreateInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"Dooray project code"`
 	ID      string `json:"id" jsonschema:"task number or post ID"`
 	Body    string `json:"body" jsonschema:"comment content (markdown)"`
@@ -49,7 +52,7 @@ func registerPostComment(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "post_comment_create",
-		Description: "Post a comment on a Dooray task",
+		Description: "Post a comment on a Dooray task. Goes out under the name of the token's owner for the selected profile; if unsure whose name it is, check with member_me (pass the same profile).",
 	}, bin, func(in PostCommentCreateInput) []string {
 		return []string{"post", "comment", "create", in.ID, "--body", in.Body, "--project", in.Project}
 	})

@@ -1,6 +1,10 @@
 # CHANGELOG
 
+## 2026-10-14
+- `dooray-mcp` 모든 툴에 선택 입력 `profile`(→ `dooray-cli --profile`), `profile_list` 툴 추가(삭제 거부 스텁 포함 59개 → 60개). 상세는 `changelog/20261014.md`.
+
 ## 2026-10-10
+- `gitlab-mcp` 모든 툴에 선택 입력 `profile`(→ `gitlab-cli --profile`), `profile_list` 툴 추가(80개 → 81개). 상세는 `changelog/20261010.md`.
 - `pkg/climcp`가 숫자 오류 코드(`"code": 401`)도 받아 문자열로 정규화한다. 상세는 `changelog/20261010.md`.
 
 ## 2026-10-09

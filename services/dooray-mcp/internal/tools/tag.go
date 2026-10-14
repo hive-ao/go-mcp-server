@@ -9,6 +9,7 @@ import (
 
 // TagListInput is the input for the tag_list tool.
 type TagListInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"Dooray project code"`
 	Page    int    `json:"page,omitempty" jsonschema:"page number, 0-based (default: 0)"`
 	Size    int    `json:"size,omitempty" jsonschema:"page size, max 100 (default: 20)"`
@@ -16,12 +17,14 @@ type TagListInput struct {
 
 // TagGetInput is the input for the tag_get tool.
 type TagGetInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"Dooray project code"`
 	TagID   string `json:"tag_id" jsonschema:"tag ID"`
 }
 
 // TagCreateInput is the input for the tag_create tool.
 type TagCreateInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"Dooray project code"`
 	Name    string `json:"name" jsonschema:"tag name (\"group:tag\" format creates a group tag)"`
 	Color   string `json:"color,omitempty" jsonschema:"tag color (hex, e.g. ffffff)"`
@@ -29,6 +32,7 @@ type TagCreateInput struct {
 
 // TagGroupUpdateInput is the input for the tag_group_update tool.
 type TagGroupUpdateInput struct {
+	climcp.ProfileInput
 	Project   string `json:"project" jsonschema:"Dooray project code"`
 	GroupID   string `json:"group_id" jsonschema:"tag group ID (surfaced by tag_list as groupId)"`
 	Mandatory *bool  `json:"mandatory,omitempty" jsonschema:"require a tag from this group on posts"`
@@ -37,6 +41,7 @@ type TagGroupUpdateInput struct {
 
 // PostTagSetInput is the input for the post_tag_set tool.
 type PostTagSetInput struct {
+	climcp.ProfileInput
 	Project string   `json:"project" jsonschema:"Dooray project code"`
 	ID      string   `json:"id" jsonschema:"task number or post ID"`
 	TagIDs  []string `json:"tag_ids" jsonschema:"tag IDs to set — replaces all existing tags on the task, the Dooray API has no partial add/remove"`

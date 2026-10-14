@@ -8,6 +8,7 @@ import (
 )
 
 type MilestoneInput struct {
+	climcp.ProfileInput
 	Project   string `json:"project" jsonschema:"Dooray project code"`
 	ID        string `json:"id,omitempty" jsonschema:"stage ID"`
 	Name      string `json:"name,omitempty" jsonschema:"stage name"`

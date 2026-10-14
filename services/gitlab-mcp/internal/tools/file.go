@@ -9,6 +9,7 @@ import (
 
 // FileGetInput is the input for the file_get tool.
 type FileGetInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Path    string `json:"path" jsonschema:"repository file path"`
 	Ref     string `json:"ref,omitempty" jsonschema:"branch, tag, or commit SHA (default: project default branch)"`
@@ -16,6 +17,7 @@ type FileGetInput struct {
 
 // FileTreeInput is the input for the file_tree tool.
 type FileTreeInput struct {
+	climcp.ProfileInput
 	Project   string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	Path      string `json:"path,omitempty" jsonschema:"subdirectory to list (default: repository root)"`
 	Ref       string `json:"ref,omitempty" jsonschema:"branch, tag, or commit SHA (default: project default branch)"`
