@@ -37,4 +37,4 @@
 
 ## 진행
 
-- [x] 1 — #233c1876 go-dooray-cli 03f7cf4(브랜치 feat/dooray-profile, 푸시·릴리스 전) · [ ] 2 — #fc083695 dooray-mcp
+- [x] 1 — #233c1876 go-dooray-cli 03f7cf4(브랜치 feat/dooray-profile, 푸시·릴리스 전) · [x] 2 — #fc083695 dooray-mcp 0e84f2a(실제 CLI 통합은 구빌드라 skip — CLI 릴리스 뒤 확인)
