@@ -9,6 +9,7 @@ import (
 
 // WorkflowListInput is the input for the workflow_list tool.
 type WorkflowListInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"Dooray project code"`
 }
 

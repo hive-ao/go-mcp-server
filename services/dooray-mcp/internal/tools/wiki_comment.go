@@ -9,6 +9,7 @@ import (
 
 // WikiCommentListInput is the input for the wiki_comment_list tool.
 type WikiCommentListInput struct {
+	climcp.ProfileInput
 	PageID string `json:"page_id" jsonschema:"wiki page ID"`
 	Page   int    `json:"page,omitempty" jsonschema:"page number, 0-based (default: 0)"`
 	Size   int    `json:"size,omitempty" jsonschema:"page size, max 100 (default: 20)"`
@@ -16,12 +17,14 @@ type WikiCommentListInput struct {
 
 // WikiCommentGetInput is the input for the wiki_comment_get tool.
 type WikiCommentGetInput struct {
+	climcp.ProfileInput
 	PageID    string `json:"page_id" jsonschema:"wiki page ID"`
 	CommentID string `json:"comment_id" jsonschema:"comment ID"`
 }
 
 // WikiCommentCreateInput is the input for the wiki_comment_create tool.
 type WikiCommentCreateInput struct {
+	climcp.ProfileInput
 	PageID string `json:"page_id" jsonschema:"wiki page ID"`
 	Body   string `json:"body" jsonschema:"comment content (markdown)"`
 }
@@ -46,7 +49,7 @@ func registerWikiComment(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "wiki_comment_create",
-		Description: "Post a comment on a Dooray wiki page",
+		Description: "Post a comment on a Dooray wiki page. Goes out under the name of the token's owner for the selected profile; if unsure whose name it is, check with member_me (pass the same profile).",
 	}, bin, func(in WikiCommentCreateInput) []string {
 		return []string{"wiki", "comment", "create", in.PageID, "--body", in.Body}
 	})
