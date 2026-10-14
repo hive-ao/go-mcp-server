@@ -11,6 +11,7 @@ import (
 
 // CommentListInput is the input for the comment_list tool.
 type CommentListInput struct {
+	climcp.ProfileInput
 	Project       string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	MRIID         int    `json:"mr_iid" jsonschema:"merge request IID"`
 	Page          int    `json:"page,omitempty" jsonschema:"page number (default: 1)"`
@@ -20,6 +21,7 @@ type CommentListInput struct {
 
 // CommentCreateInput is the input for the comment_create tool.
 type CommentCreateInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	MRIID   int    `json:"mr_iid" jsonschema:"merge request IID"`
 	Body    string `json:"body" jsonschema:"comment text"`
@@ -27,6 +29,7 @@ type CommentCreateInput struct {
 
 // CommentUpdateInput is the input for the comment_update tool.
 type CommentUpdateInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
 	MRIID   int    `json:"mr_iid" jsonschema:"merge request IID"`
 	NoteID  int    `json:"note_id" jsonschema:"comment (note) ID to update"`

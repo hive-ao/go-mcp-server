@@ -9,17 +9,20 @@ import (
 
 // WikiListInput is the input for the wiki_list tool.
 type WikiListInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"Dooray project code"`
 	Parent  string `json:"parent,omitempty" jsonschema:"parent page ID; omit to list top-level pages"`
 }
 
 // WikiGetInput is the input for the wiki_get tool.
 type WikiGetInput struct {
+	climcp.ProfileInput
 	PageID string `json:"page_id" jsonschema:"wiki page ID"`
 }
 
 // WikiCreateInput is the input for the wiki_create tool.
 type WikiCreateInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"Dooray project code"`
 	Parent  string `json:"parent,omitempty" jsonschema:"parent page ID; omit to create at the wiki root"`
 	Subject string `json:"subject" jsonschema:"page title"`
@@ -28,6 +31,7 @@ type WikiCreateInput struct {
 
 // WikiUpdateInput is the input for the wiki_update tool.
 type WikiUpdateInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"Dooray project code"`
 	PageID  string `json:"page_id" jsonschema:"wiki page ID to update"`
 	Subject string `json:"subject" jsonschema:"new page title"`

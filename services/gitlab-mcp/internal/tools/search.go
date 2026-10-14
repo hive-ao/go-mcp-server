@@ -10,6 +10,7 @@ import (
 // SearchInput is the input for the search_issues/search_mrs/search_commits/
 // search_projects tools.
 type SearchInput struct {
+	climcp.ProfileInput
 	Query   string `json:"query" jsonschema:"search query"`
 	Project string `json:"project,omitempty" jsonschema:"scope the search to this project (group/project); omit for group or global scope"`
 	Group   string `json:"group,omitempty" jsonschema:"scope the search to this group; ignored if project is set"`

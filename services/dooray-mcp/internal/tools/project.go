@@ -9,6 +9,7 @@ import (
 
 // ProjectListInput is the input for the project_list tool.
 type ProjectListInput struct {
+	climcp.ProfileInput
 	Type  string `json:"type,omitempty" jsonschema:"private or public"`
 	Scope string `json:"scope,omitempty" jsonschema:"private or public"`
 	State string `json:"state,omitempty" jsonschema:"active or archived"`
@@ -18,6 +19,7 @@ type ProjectListInput struct {
 
 // ProjectGetInput is the input for the project_get tool.
 type ProjectGetInput struct {
+	climcp.ProfileInput
 	Code string `json:"code" jsonschema:"project code or ID"`
 }
 
