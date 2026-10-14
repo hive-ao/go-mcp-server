@@ -37,4 +37,4 @@
 
 ## 진행
 
-- [ ] 1 — go-dooray-cli · [ ] 2 — dooray-mcp
+- [x] 1 — #233c1876 go-dooray-cli 03f7cf4(브랜치 feat/dooray-profile, 푸시·릴리스 전) · [ ] 2 — #fc083695 dooray-mcp
