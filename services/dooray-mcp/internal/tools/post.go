@@ -9,6 +9,7 @@ import (
 
 // PostListInput is the input for the post_list tool.
 type PostListInput struct {
+	climcp.ProfileInput
 	Project       string   `json:"project" jsonschema:"Dooray project code"`
 	Page          int      `json:"page,omitempty" jsonschema:"page number, 0-based (default: 0)"`
 	Size          int      `json:"size,omitempty" jsonschema:"page size, max 100 (default: 20)"`
@@ -31,12 +32,14 @@ type PostListInput struct {
 
 // PostGetInput is the input for the post_get and post_done tools.
 type PostGetInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"Dooray project code"`
 	ID      string `json:"id" jsonschema:"task number or post ID"`
 }
 
 // PostCreateInput is the input for the post_create tool.
 type PostCreateInput struct {
+	climcp.ProfileInput
 	Project     string   `json:"project" jsonschema:"Dooray project code"`
 	Subject     string   `json:"subject" jsonschema:"task title"`
 	Body        string   `json:"body" jsonschema:"task body (markdown)"`
@@ -50,6 +53,7 @@ type PostCreateInput struct {
 
 // PostUpdateInput is the input for the post_update tool.
 type PostUpdateInput struct {
+	climcp.ProfileInput
 	Project     string    `json:"project" jsonschema:"Dooray project code"`
 	ID          string    `json:"id" jsonschema:"task number or post ID to update"`
 	Subject     string    `json:"subject" jsonschema:"new task title"`
@@ -64,6 +68,7 @@ type PostUpdateInput struct {
 
 // PostWorkflowInput is the input for the post_workflow tool.
 type PostWorkflowInput struct {
+	climcp.ProfileInput
 	Project    string `json:"project" jsonschema:"Dooray project code"`
 	ID         string `json:"id" jsonschema:"task number or post ID"`
 	WorkflowID string `json:"workflow_id" jsonschema:"target workflow ID (project-specific)"`
