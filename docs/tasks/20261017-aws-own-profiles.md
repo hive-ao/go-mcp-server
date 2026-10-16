@@ -77,4 +77,7 @@ flowchart LR
 
 ## 진행
 
-- [ ] 1 SDK · [ ] 2 go-aws-cli · [ ] 3 aws-mcp
+- [ ] 1 SDK — #9fca2ab9 (todo)
+- [ ] 2 go-aws-cli — #3bda02d1 (백로그, 선행 1 · SDK 태그가 서면 todo로 올린다)
+- [ ] 3 aws-mcp — #a55b1ef4 (백로그, 선행 2 · CLI 태그가 서면 todo로 올린다)
+- 설정 파일 경로(하이브 `aws.json`의 `config`): `~/.aws-ro-cli/config.yaml`
