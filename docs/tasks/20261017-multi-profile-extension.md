@@ -56,4 +56,6 @@
 
 ## 진행
 
-(할일 id는 등록 뒤 적는다)
+- [ ] A CLI(todo, 독립): grafana #231cb08f · slack #9b3a85fd · kafka #00c76b87 · ga4 #a1390f65
+- [ ] B github-cli #6d06bac4 (백로그 — SDK PR #8 병합·`pkg/github/v0.8.0` 태그 뒤 todo)
+- [ ] C MCP(백로그, 직렬 — 해당 CLI 태그가 서면 todo): grafana #ed2999d0 → slack #5f80d1ea → kafka #64ddae80 → ga4 #d2047504 → github #96fbfbc4
