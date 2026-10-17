@@ -14,12 +14,20 @@ Kafka 클러스터·토픽·컨슈머 그룹을 조회 전용 MCP tools로 다�
 `bootstrap_servers`나 접속 경로(터널 등)를 확인하도록 안내한다 — 이 서버는 터널·프록시를
 다루지 않는다.
 
+## 클러스터(프로필) 고르기
+
+클러스터(환경)가 여럿일 수 있다. 모든 tool(삭제 거부 스텁 제외)은 선택 입력
+`profile`을 받고, 생략하면 기본 프로필이다. 사용자가 다른 클러스터·환경을 말하면
+먼저 `profile_list`로 이름·bootstrap 서버를 확인해 `profile`에 넣는다. 목록에 없는
+클러스터면 설정을 대신 만들지 말고 운영자에게 프로필 추가를 안내한다.
+
 ## tool 선택
 
 - 클러스터: `cluster_info`
 - 토픽: `topic_list`, `topic_view`, `topic_config`, `topic_offsets`
 - 컨슈머 그룹: `group_list`, `group_view`
 - 메시지: `message_peek`
+- 프로필: `profile_list`
 - `topic_delete`는 항상 거부된다 — 삭제가 필요하면 사람이 직접 해야 한다고 안내한다.
 
 ## 대표 워크플로우

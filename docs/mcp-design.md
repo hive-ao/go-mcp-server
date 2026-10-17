@@ -19,7 +19,7 @@
 
 `grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`) → `services/grafana-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-07-19). envelope 모양은 다른 넷과 동일(단일 객체 `data`)하지만, `grafana-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라 노출 툴이 전부 읽기 전용이고 `internal/tools/delete.go`(항상-거부 삭제 스텁)가 없다는 점이 다른 넷과 다르다. 2026-08-23에 Prometheus/Alerting/Annotations/Tempo 조회 18개를 추가해 10개 → 28개가 됐다 — 자세한 내용은 아래 "grafana-mcp" 절 참고.
 
-`kafka-cli`(`/Users/sk.choi/develop/devtools/go-kafka-cli`) → `services/kafka-mcp`(9개 툴)도 동일 패턴으로 추가했다(2026-08-23). `kafka-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/kafka`)도 조회 전용이지만, grafana-mcp와 달리 `internal/tools/delete.go`(`topic_delete` 항상-거부 스텁 1개)가 있다 — 자세한 내용은 아래 "kafka-mcp" 절 참고.
+`kafka-cli`(`/Users/sk.choi/develop/devtools/go-kafka-cli`) → `services/kafka-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-08-23). `kafka-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/kafka`)도 조회 전용이지만, grafana-mcp와 달리 `internal/tools/delete.go`(`topic_delete` 항상-거부 스텁 1개)가 있다 — 자세한 내용은 아래 "kafka-mcp" 절 참고.
 
 `ga4-cli`(`go-ga4-cli`) → `services/ga4-mcp`(6개 툴)도 동일 패턴으로 추가했다(2026-10-09). 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이고 항상-거부 스텁이 없다 — 아래 "ga4-mcp" 절 참고.
 `cloudflare-cli`(`go-cloudflare-cli`) → `services/cloudflare-mcp`(툴 7개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "cloudflare-mcp" 절 참고.
@@ -606,9 +606,12 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `group_list` | `group list` | 읽기 |
 | `group_view` | `group view` | 읽기 (존재하지 않는 그룹은 에러가 아니라 `state: "Dead"`) |
 | `message_peek` | `message peek` | 읽기 (컨슈머 그룹에 절대 join하지 않는다) |
+| `profile_list` | `config profile list` | 읽기. 프로필 이름·bootstrap 서버·기본 여부 |
 | `topic_delete` | — | **항상 거부** — CLI에 삭제 명령 자체가 없다 |
 
 제외: `config init` — bootstrap 서버 주소를 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 서비스의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙).
+
+**클러스터 여럿 — `profile` 입력(2026-10-17)**: 모든 kafka-mcp 툴(삭제 거부 스텁 제외)이 선택 입력 `profile`을 받아 `kafka-cli --profile <이름>`으로 넘긴다(생략하면 붙지 않아 기존과 동일). gitlab-mcp·dooray-mcp와 같은 `climcp.ProfileInput` 임베드 방식이고 `profile_list`가 `config profile list`를 감싼다. 프로필 지원 `kafka-cli`(v0.2.0 이상)가 필요하다. 계획: [20261017-multi-profile-extension.md](tasks/20261017-multi-profile-extension.md).
 
 ### ga4-mcp
 

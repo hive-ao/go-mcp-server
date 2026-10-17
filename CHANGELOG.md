@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-10-17
+- `kafka-mcp` 모든 툴에 선택 입력 `profile`(→ `kafka-cli --profile`), `profile_list` 툴 추가(삭제 거부 스텁 포함 9개 → 10개). 상세는 `changelog/20261017.md`.
+
 ## 2026-10-14
 - `dooray-mcp` 모든 툴에 선택 입력 `profile`(→ `dooray-cli --profile`), `profile_list` 툴 추가(삭제 거부 스텁 포함 59개 → 60개). 상세는 `changelog/20261014.md`.
 
