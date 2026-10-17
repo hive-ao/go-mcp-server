@@ -13,5 +13,6 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerTopic(s, bin)
 	registerGroup(s, bin)
 	registerMessage(s, bin)
+	registerProfile(s, bin)
 	registerDelete(s)
 }

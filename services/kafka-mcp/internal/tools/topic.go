@@ -7,18 +7,26 @@ import (
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
 )
 
+// TopicListInput is the input for the topic_list tool.
+type TopicListInput struct {
+	climcp.ProfileInput
+}
+
 // TopicViewInput is the input for the topic_view tool.
 type TopicViewInput struct {
+	climcp.ProfileInput
 	Name string `json:"name" jsonschema:"topic name"`
 }
 
 // TopicConfigInput is the input for the topic_config tool.
 type TopicConfigInput struct {
+	climcp.ProfileInput
 	Name string `json:"name" jsonschema:"topic name"`
 }
 
 // TopicOffsetsInput is the input for the topic_offsets tool.
 type TopicOffsetsInput struct {
+	climcp.ProfileInput
 	Name string `json:"name" jsonschema:"topic name"`
 }
 
@@ -26,7 +34,7 @@ func registerTopic(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "topic_list",
 		Description: "List every Kafka topic, with partition count and replication factor",
-	}, bin, func(in struct{}) []string {
+	}, bin, func(in TopicListInput) []string {
 		return []string{"topic", "list"}
 	})
 

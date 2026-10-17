@@ -13,6 +13,8 @@
 
 `kafka-cli` 자체의 설정(`~/.kafka-cli/config.yaml` 또는 `KAFKA_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명(및 bootstrap 서버 주소)을 다루지 않는다.
 
+`kafka-cli`는 연결 프로필(클러스터 한 개 = 프로필 한 개)을 여럿 둘 수 있다. 이 서버의 모든 툴(삭제 거부 스텁 제외)은 선택 입력 `profile`을 받아 CLI에 전역 플래그 `--profile <이름>`으로 넘긴다. 생략하면 `--profile`을 붙이지 않아 CLI의 기본 프로필을 쓴다. `profile_list` 툴이 설정된 프로필(이름·bootstrap 서버·기본 여부)을 알려 준다. `--profile`은 `internal/tools` 각 입력 구조체가 `climcp.ProfileInput`을 임베드하면 `pkg/climcp`가 한 곳에서 붙인다. 프로필을 지원하는 `kafka-cli`(v0.2.0 이상)여야 동작한다(생략하면 구버전도 그대로 동작).
+
 `go-kafka-cli`에는 아직 발행된 git tag가 없어, `gitlab-mcp`/`grafana-mcp` 등의 `build.sh`처럼 GitLab Package Registry에서 CLI 바이너리를 자동 다운로드하는 옵션은 이 서비스에 없다 — 태그가 생기면 후속 작업으로 추가한다.
 
 ## 빌드 및 설치
@@ -39,7 +41,7 @@ PATH에 설치했다면 `"command": "kafka-mcp"`만으로 충분하다. 등록 �
 
 ## 노출 툴
 
-`cluster_info`, `topic_list`, `topic_view`, `topic_config`, `topic_offsets`, `group_list`, `group_view`, `message_peek`, `topic_delete`(항상 거부)
+`cluster_info`, `topic_list`, `topic_view`, `topic_config`, `topic_offsets`, `group_list`, `group_view`, `message_peek`, `profile_list`, `topic_delete`(항상 거부)
 
 `message_peek`은 컨슈머 그룹에 절대 join하지 않는다 — 파티션·오프셋을 직접 지정해 읽고, 운영 컨슈머의 오프셋을 건드릴 방법이 없다.
 
