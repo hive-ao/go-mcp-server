@@ -11,6 +11,7 @@ import (
 
 // MessagePeekInput is the input for the message_peek tool.
 type MessagePeekInput struct {
+	climcp.ProfileInput
 	Topic     string `json:"topic" jsonschema:"topic name"`
 	Partition *int32 `json:"partition,omitempty" jsonschema:"partition to read (omit for every partition)"`
 	Mode      string `json:"mode,omitempty" jsonschema:"start position: earliest, latest (default), or offset"`

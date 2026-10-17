@@ -7,8 +7,14 @@ import (
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
 )
 
+// GroupListInput is the input for the group_list tool.
+type GroupListInput struct {
+	climcp.ProfileInput
+}
+
 // GroupViewInput is the input for the group_view tool.
 type GroupViewInput struct {
+	climcp.ProfileInput
 	ID string `json:"id" jsonschema:"consumer group ID"`
 }
 
@@ -16,7 +22,7 @@ func registerGroup(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "group_list",
 		Description: "List every Kafka consumer group, with its state and protocol type",
-	}, bin, func(in struct{}) []string {
+	}, bin, func(in GroupListInput) []string {
 		return []string{"group", "list"}
 	})
 
