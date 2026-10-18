@@ -5,12 +5,13 @@ package tools
 import (
 	"strconv"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // RunListInput is the input for the run_list tool.
 type RunListInput struct {
+	climcp.ProfileInput
 	Repo    string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Status  string `json:"status,omitempty" jsonschema:"filter by status (queued, in_progress, completed, etc.)"`
 	Branch  string `json:"branch,omitempty" jsonschema:"filter by branch"`
@@ -22,12 +23,14 @@ type RunListInput struct {
 
 // RunViewInput is the input for the run_view tool.
 type RunViewInput struct {
+	climcp.ProfileInput
 	Repo string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	ID   int64  `json:"id" jsonschema:"workflow run ID"`
 }
 
 // RunJobsInput is the input for the run_jobs tool.
 type RunJobsInput struct {
+	climcp.ProfileInput
 	Repo    string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	ID      int64  `json:"id" jsonschema:"workflow run ID"`
 	Page    int    `json:"page,omitempty" jsonschema:"page number (default: 1)"`
@@ -36,6 +39,7 @@ type RunJobsInput struct {
 
 // RunJobInput is the input for the run_job tool.
 type RunJobInput struct {
+	climcp.ProfileInput
 	Repo  string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	JobID int64  `json:"job_id" jsonschema:"job ID"`
 }
