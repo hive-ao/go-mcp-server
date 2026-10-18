@@ -3,12 +3,13 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // ThreadViewInput is the input for the thread_view tool.
 type ThreadViewInput struct {
+	climcp.ProfileInput
 	Channel  string `json:"channel" jsonschema:"channel ID"`
 	ThreadTS string `json:"thread_ts" jsonschema:"timestamp of the thread's parent message"`
 }
