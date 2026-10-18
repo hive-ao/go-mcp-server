@@ -3,22 +3,25 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // ChannelListInput is the input for the channel_list tool.
 type ChannelListInput struct {
+	climcp.ProfileInput
 	Types []string `json:"types,omitempty" jsonschema:"channel types to include (default: public_channel, private_channel)"`
 }
 
 // ChannelViewInput is the input for the channel_view tool.
 type ChannelViewInput struct {
+	climcp.ProfileInput
 	ID string `json:"id" jsonschema:"channel ID"`
 }
 
 // ChannelMembersInput is the input for the channel_members tool.
 type ChannelMembersInput struct {
+	climcp.ProfileInput
 	ID string `json:"id" jsonschema:"channel ID"`
 }
 

@@ -13,6 +13,14 @@ Slack 채널·스레드·사용자를 조회하고 메시지를 전송 전용 MC
 직접 바꾸려 하지 말고, 서버 운영자에게 `~/.slack-cli/config.yaml`의 `bot_token`을
 확인하도록 안내한다.
 
+## 워크스페이스(프로필) 고르기
+
+Slack 워크스페이스가 여럿일 수 있다. 모든 tool(삭제 거부 스텁 제외)은 선택 입력
+`profile`을 받고, 생략하면 기본 프로필이다. 사용자가 다른 워크스페이스를 말하면 먼저
+`profile_list`로 이름을 확인해 `profile`에 넣는다. 송신 tool은 엉뚱한 워크스페이스로
+보내면 취소할 수 없으니 프로필을 확인하고 보낸다. 목록에 없는 워크스페이스면 설정을
+대신 만들지 말고 운영자에게 프로필 추가를 안내한다.
+
 ## tool 선택
 
 - 채널: `channel_list`, `channel_view`, `channel_members`
@@ -20,6 +28,7 @@ Slack 채널·스레드·사용자를 조회하고 메시지를 전송 전용 MC
 - 스레드: `thread_view`
 - 사용자: `user_list`, `user_view`
 - DM: `dm_send`
+- 프로필: `profile_list`
 - `message_delete`는 항상 거부된다 — 삭제가 필요하면 사람이 Slack 클라이언트에서
   직접 하도록 안내한다.
 

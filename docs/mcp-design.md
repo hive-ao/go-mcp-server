@@ -15,7 +15,7 @@
 
 이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
 
-같은 날 `github-cli`(`/Volumes/Develop/workspace/devtools/go-github-cli`) → `services/github-mcp`(43개 툴)도 동일 패턴으로 추가했다(2026-07-13). `github-cli`는 gitlab-cli/dooray-cli와 동일하게 API 호출 1번 = 결과 1개 구조라 envelope 모양(단일 객체 `data`)도 동일하다 — git-mcp의 저장소별 배열 예외에 해당하지 않는다.
+같은 날 `github-cli`(`/Volumes/Develop/workspace/devtools/go-github-cli`) → `services/github-mcp`(44개 툴)도 동일 패턴으로 추가했다(2026-07-13). `github-cli`는 gitlab-cli/dooray-cli와 동일하게 API 호출 1번 = 결과 1개 구조라 envelope 모양(단일 객체 `data`)도 동일하다 — git-mcp의 저장소별 배열 예외에 해당하지 않는다.
 
 `grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`) → `services/grafana-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-07-19). envelope 모양은 다른 넷과 동일(단일 객체 `data`)하지만, `grafana-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라 노출 툴이 전부 읽기 전용이고 `internal/tools/delete.go`(항상-거부 삭제 스텁)가 없다는 점이 다른 넷과 다르다. 2026-08-23에 Prometheus/Alerting/Annotations/Tempo 조회 18개를 추가해 10개 → 28개가 됐고, 2026-10-18에 `profile_list`를 더해 29개다 — 자세한 내용은 아래 "grafana-mcp" 절 참고.
 
@@ -28,7 +28,7 @@
 `quality-cli`(`go-quality-cli`, SDK `go-integrations-sdk/pkg/coverage`) → `services/quality-mcp`(툴 2개)도 같은 패턴이다(2026-10-09) — 아래 "quality-mcp" 절 참고.
 `youtube-cli`(`go-youtube-cli`, SDK `go-integrations-sdk/pkg/youtube`) → `services/youtube-mcp`(툴 17개 + 거부 5개)도 같은 패턴이다(2026-10-09) — 아래 "youtube-mcp" 절 참고.
 
-`slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`) → `services/slack-mcp`(12개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
+`slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`) → `services/slack-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
 
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
@@ -546,12 +546,15 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `run_cancel` | `run cancel` | 쓰기 (되돌릴 수 있음 — `run_rerun`, 2026-07-22 신설) |
 | `run_job_rerun` | `run job rerun` | 쓰기 (되돌릴 수 있음, 2026-07-22 신설) |
 | `run_job_log` | `run job log` | 읽기 (job 실패 로그, 2026-07-22 신설. CLI가 URL을 직접 GET해 내용을 반환) |
+| `profile_list` | `config profile list` | 읽기. 프로필 이름·호스트·기본 여부(토큰 없음) |
 | `repo_delete` | `repo delete` | **항상 거부** (CLI 자체도 이미 거부) |
 | `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부) |
 
 제외: `pr_delete`/`issue_delete`/`issue_comment_delete`/`pr_comment_delete` — CLI 자체에 명령이 없다(GitHub API에 애초에 이슈/PR 삭제 엔드포인트가 없거나 SDK가 감싸지 않음). `pr review resolve`에 대응하는 것도 없다 — GitHub가 GraphQL로만 지원해 `go-github-cli`가 아직 감싸지 않았다(`go-github-cli/docs/design.md` "현재 구현 한계" 참고).
 
 **`run_rerun`/`run_cancel`/`run_job_rerun`을 별도 논의 없이 포함한 이유(2026-07-22)**: `gitlab-mcp`의 `pipeline_retry`/`pipeline_cancel`(위 참고)과 동일한 근거 — 재시도로 취소를, 취소로 실행 중이던 재시도를 서로 되돌릴 수 있어 `pr_merge`(되돌릴 수 없어 별도 논의)와 다른 등급이다. `run_job_log`는 SDK(`pkg/github`)가 presigned URL만 반환하는 것과 달리 CLI가 그 URL을 직접 GET해 로그 내용을 반환하므로, `pipeline_job_trace`와 동일하게 순수 읽기 툴로 분류한다.
+
+**계정·Enterprise 호스트 여럿 — `profile` 입력(2026-10-18)**: 모든 github-mcp 툴(삭제 거부 스텁 제외)이 선택 입력 `profile`을 받아 `github-cli --profile <이름>`으로 넘긴다(생략하면 붙지 않아 기존과 동일). 프로필의 `host`(GitHub Enterprise)는 CLI가 SDK baseURL로 넘기므로 MCP는 이름만 전달한다. gitlab-mcp·dooray-mcp·grafana-mcp·kafka-mcp·ga4-mcp·slack-mcp와 같은 `climcp.ProfileInput` 임베드 방식이고 `profile_list`가 `config profile list`를 감싼다. 프로필 지원 `github-cli`(v0.3.0 이상)가 필요하다. 계획: [20261017-multi-profile-extension.md](tasks/20261017-multi-profile-extension.md).
 
 ### grafana-mcp
 
@@ -732,9 +735,12 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `user_list` | `user list` | 읽기 |
 | `user_view` | `user view` | 읽기 |
 | `dm_send` | `dm send` | 쓰기 (전송 후 취소 불가) |
+| `profile_list` | `config profile list` | 읽기. 프로필 이름·기본 여부(봇 토큰 없음) |
 | `message_delete` | — | **항상 거부** — SDK에 삭제 함수 자체가 없다 |
 
 제외: `config init` — 봇 토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 서비스의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙).
+
+**워크스페이스 여럿 — `profile` 입력(2026-10-18)**: 모든 slack-mcp 툴(삭제 거부 스텁 제외)이 선택 입력 `profile`을 받아 `slack-cli --profile <이름>`으로 넘긴다(생략하면 붙지 않아 기존과 동일). gitlab-mcp·dooray-mcp·grafana-mcp·kafka-mcp·ga4-mcp와 같은 `climcp.ProfileInput` 임베드 방식이고 `profile_list`가 `config profile list`를 감싼다. 프로필 지원 `slack-cli`(v0.2.0 이상)가 필요하다. 계획: [20261017-multi-profile-extension.md](tasks/20261017-multi-profile-extension.md).
 
 ### MCP 실행 파일 배포 (GitHub Release)
 

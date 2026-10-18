@@ -3,12 +3,13 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // RepoListInput is the input for the repo_list tool.
 type RepoListInput struct {
+	climcp.ProfileInput
 	Org     string `json:"org,omitempty" jsonschema:"list an organization's repositories"`
 	User    string `json:"user,omitempty" jsonschema:"list a user's repositories"`
 	Page    int    `json:"page,omitempty" jsonschema:"page number (default: 1)"`
@@ -17,11 +18,13 @@ type RepoListInput struct {
 
 // RepoViewInput is the input for the repo_view tool.
 type RepoViewInput struct {
+	climcp.ProfileInput
 	Repo string `json:"repo" jsonschema:"repository in owner/repo form"`
 }
 
 // RepoCreateInput is the input for the repo_create tool.
 type RepoCreateInput struct {
+	climcp.ProfileInput
 	Name        string `json:"name" jsonschema:"repository name"`
 	Org         string `json:"org,omitempty" jsonschema:"organization to create the repository under; omit to create under the authenticated user"`
 	Visibility  string `json:"visibility,omitempty" jsonschema:"public or private"`
@@ -30,6 +33,7 @@ type RepoCreateInput struct {
 
 // RepoUpdateInput is the input for the repo_update tool.
 type RepoUpdateInput struct {
+	climcp.ProfileInput
 	Repo          string `json:"repo" jsonschema:"repository in owner/repo form"`
 	Name          string `json:"name,omitempty" jsonschema:"new repository name"`
 	Description   string `json:"description,omitempty" jsonschema:"new description"`

@@ -11,6 +11,8 @@
 
 `github-cli` 자체의 설정(`~/.github-cli/config.yaml` 또는 `GITHUB_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
 
+`github-cli`는 연결 프로필(GitHub 계정 한 개 = 토큰 한 개 = 프로필 한 개, 프로필마다 github.com 또는 GitHub Enterprise `host`)을 여럿 둘 수 있다. 이 서버의 모든 툴(삭제 거부 스텁 제외)은 선택 입력 `profile`을 받아 CLI에 전역 플래그 `--profile <이름>`으로 넘긴다. 생략하면 `--profile`을 붙이지 않아 CLI의 기본 프로필을 쓴다. `profile_list` 툴이 설정된 프로필(이름·호스트·기본 여부)을 알려 준다. `--profile`은 `internal/tools` 각 입력 구조체가 `climcp.ProfileInput`을 임베드하면 `pkg/climcp`가 한 곳에서 붙인다. 프로필을 지원하는 `github-cli`(v0.3.0 이상)여야 동작한다(생략하면 구버전도 그대로 동작).
+
 ## 빌드 및 설치
 
 ```bash
@@ -37,7 +39,7 @@ PATH에 설치했다면 `"command": "github-mcp"`만으로 충분하다. 등록 
 
 ## 노출 툴
 
-`repo_list`, `repo_view`, `repo_create`, `repo_update`, `issue_list`, `issue_view`, `issue_create`, `issue_update`, `issue_close`, `issue_reopen`, `issue_comment_list`, `issue_comment_create`, `issue_comment_update`, `pr_list`, `pr_view`, `pr_diff`, `pr_create`, `pr_update`, `pr_close`, `pr_reopen`, `pr_merge`, `pr_comment_list`, `pr_comment_create`, `pr_comment_update`, `pr_review_list`, `pr_review_create`, `label_list`, `label_view`, `label_create`, `label_update`, `webhook_apply`, `file_get`, `workflow_list`, `run_list`, `run_view`, `run_jobs`, `run_job`, `run_rerun`, `run_cancel`, `run_job_rerun`, `run_job_log`
+`repo_list`, `repo_view`, `repo_create`, `repo_update`, `issue_list`, `issue_view`, `issue_create`, `issue_update`, `issue_close`, `issue_reopen`, `issue_comment_list`, `issue_comment_create`, `issue_comment_update`, `pr_list`, `pr_view`, `pr_diff`, `pr_create`, `pr_update`, `pr_close`, `pr_reopen`, `pr_merge`, `pr_comment_list`, `pr_comment_create`, `pr_comment_update`, `pr_review_list`, `pr_review_create`, `label_list`, `label_view`, `label_create`, `label_update`, `webhook_apply`, `file_get`, `workflow_list`, `run_list`, `run_view`, `run_jobs`, `run_job`, `run_rerun`, `run_cancel`, `run_job_rerun`, `run_job_log`, `profile_list`
 
 `pr_merge`(되돌릴 수 없는 병합), `repo_create`/`repo_update`(webhook·브랜치 보호 재적용 부수효과), `webhook_apply`(실제 webhook 등록)는 gitlab-mcp의 `mr_merge`/`project_create`/`update` 제외 판단과 달리 사용자 확인을 거쳐 포함했다(2026-07-13, `docs/mcp-design.md` 참고). `pr_merge`는 확인 프롬프트를 항상 `--yes`로 건너뛴다.
 
