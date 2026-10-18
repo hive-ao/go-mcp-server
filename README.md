@@ -29,7 +29,7 @@ go-mcp-server/
 | [`services/quality-mcp`](./services/quality-mcp) | `quality-cli` (서브프로세스) | 테스트 커버리지 보고서(JaCoCo·Cobertura·lcov·Go) 요약과 바뀐 줄 중 테스트가 안 지나간 줄 조회를 MCP 툴 2개로 노출 (전부 읽기 전용) |
 | [`services/aws-mcp`](./services/aws-mcp) | `aws-ro-cli` (서브프로세스) | AWS 계정 확인·EC2·ECS·CloudWatch Logs·S3·RDS·SSM 조회를 MCP 툴 8개로 노출 (전부 읽기 전용, 삭제는 항상-거부 스텁) |
 | [`services/cloudflare-mcp`](./services/cloudflare-mcp) | `cloudflare-cli` (서브프로세스) | Cloudflare 존·DNS 레코드·Workers·Pages 조회와 DNS 레코드 추가(추가 전용)를 MCP 툴 7개로 노출 (삭제는 항상-거부 스텁) |
-| [`services/ga4-mcp`](./services/ga4-mcp) | `ga4-cli` (서브프로세스) | Google Analytics(GA4) 계정·속성·차원/측정항목·보고서·실시간 보고서 조회를 MCP 툴 6개로 노출 (전부 읽기 전용) |
+| [`services/ga4-mcp`](./services/ga4-mcp) | `ga4-cli` (서브프로세스) | Google Analytics(GA4) 계정·속성·차원/측정항목·보고서·실시간 보고서 조회와 프로필 목록을 MCP 툴 7개로 노출 (전부 읽기 전용) |
 | [`services/sonarqube-mcp`](./services/sonarqube-mcp) | `sonar-cli` (서브프로세스) | SonarQube(자체 설치형·Cloud) 품질 게이트·이슈·지표·커버리지·규칙 조회를 MCP 툴 7개로 노출 (전부 읽기 전용) |
 | [`services/kafka-mcp`](./services/kafka-mcp) | `kafka-cli` (서브프로세스) | Kafka 클러스터·토픽·컨슈머 그룹 조회와 그룹 미가입 메시지 조회를 MCP 툴로 노출 (거의 전부 읽기 전용, `topic_delete`만 항상-거부 스텁) |
 | [`services/slack-mcp`](./services/slack-mcp) | `slack-cli` (서브프로세스) | Slack 채널·스레드·사용자 조회와 메시지 송신(전송·답글·DM)을 MCP 툴로 노출 (`message_delete`만 항상-거부 스텁) |
