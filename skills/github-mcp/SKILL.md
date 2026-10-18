@@ -1,18 +1,28 @@
 ---
 name: github-mcp
-description: Use when the user needs to manage github.com repositories, issues, pull requests, reviews, labels, Actions runs, files, or webhooks through the github MCP server. Use for reviewing a PR, investigating or recovering a failed Actions run, and managing issues or repository settings. Repository and label deletion always refuse; PR merge is irreversible and requires explicit user intent.
+description: Use when the user needs to manage GitHub (github.com or a configured GitHub Enterprise profile) repositories, issues, pull requests, reviews, labels, Actions runs, files, or webhooks through the github MCP server. Use for reviewing a PR, investigating or recovering a failed Actions run, and managing issues or repository settings. Repository and label deletion always refuse; PR merge is irreversible and requires explicit user intent.
 ---
 
 # github-mcp
 
-github.com의 저장소·이슈·PR·리뷰·라벨·Actions·웹훅을 MCP tools로
-다룬다. GitHub Enterprise는 대상이 아니다.
+GitHub의 저장소·이슈·PR·리뷰·라벨·Actions·웹훅을 MCP tools로
+다룬다. GitHub Enterprise는 운영자가 그 호스트로 프로필을 설정해 둔 경우에만
+`profile`로 다룬다.
 
 ## 사전 확인
 
 `github` MCP 서버 연결을 확인하고 대상 저장소를 `owner/repo`로
 명확하게 식별한다. 연결이나 인증 오류를 내부 CLI 직접 실행으로 우회하지
 않는다.
+
+## 계정·호스트(프로필) 고르기
+
+GitHub 계정(토큰)이나 GitHub Enterprise 호스트가 여럿일 수 있다. 모든 tool(삭제 거부
+스텁 제외)은 선택 입력 `profile`을 받고, 생략하면 기본 프로필이다. 사용자가 다른
+계정·조직·Enterprise 호스트를 말하면 먼저 `profile_list`로 이름과 호스트를 확인해
+`profile`에 넣는다. `pr_merge`처럼 되돌릴 수 없는 tool은 엉뚱한 계정으로 실행하지
+않도록 프로필을 확인하고 부른다. 목록에 없는 계정·호스트면 설정을 대신 만들지 말고
+운영자에게 프로필 추가를 안내한다.
 
 ## tool 선택
 
@@ -25,6 +35,7 @@ github.com의 저장소·이슈·PR·리뷰·라벨·Actions·웹훅을 MCP tool
 - Actions 중단: `run_cancel`
 - 저장소·이슈·라벨: `repo_*`, `issue_*`, `issue_comment_*`, `label_*`
 - 웹훅 적용: `webhook_apply`
+- 프로필: `profile_list`
 
 ## 대표 워크플로우
 
