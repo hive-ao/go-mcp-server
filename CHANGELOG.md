@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-10-18
+- `slack-mcp` 모든 툴에 선택 입력 `profile`(→ `slack-cli --profile`), `profile_list` 툴 추가(삭제 거부 스텁 포함 12개 → 13개). 상세는 `changelog/20261018.md`.
 - `ga4-mcp` 모든 툴에 선택 입력 `profile`(→ `ga4-cli --profile`), `profile_list` 툴 추가(6개 → 7개). 상세는 `changelog/20261018.md`.
 - `grafana-mcp` 모든 툴에 선택 입력 `profile`(→ `grafana-cli --profile`), `profile_list` 툴 추가(28개 → 29개). 상세는 `changelog/20261018.md`.
 

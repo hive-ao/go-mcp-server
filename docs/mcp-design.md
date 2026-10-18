@@ -28,7 +28,7 @@
 `quality-cli`(`go-quality-cli`, SDK `go-integrations-sdk/pkg/coverage`) → `services/quality-mcp`(툴 2개)도 같은 패턴이다(2026-10-09) — 아래 "quality-mcp" 절 참고.
 `youtube-cli`(`go-youtube-cli`, SDK `go-integrations-sdk/pkg/youtube`) → `services/youtube-mcp`(툴 17개 + 거부 5개)도 같은 패턴이다(2026-10-09) — 아래 "youtube-mcp" 절 참고.
 
-`slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`) → `services/slack-mcp`(12개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
+`slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`) → `services/slack-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
 
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
@@ -732,9 +732,12 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `user_list` | `user list` | 읽기 |
 | `user_view` | `user view` | 읽기 |
 | `dm_send` | `dm send` | 쓰기 (전송 후 취소 불가) |
+| `profile_list` | `config profile list` | 읽기. 프로필 이름·기본 여부(봇 토큰 없음) |
 | `message_delete` | — | **항상 거부** — SDK에 삭제 함수 자체가 없다 |
 
 제외: `config init` — 봇 토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 서비스의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙).
+
+**워크스페이스 여럿 — `profile` 입력(2026-10-18)**: 모든 slack-mcp 툴(삭제 거부 스텁 제외)이 선택 입력 `profile`을 받아 `slack-cli --profile <이름>`으로 넘긴다(생략하면 붙지 않아 기존과 동일). gitlab-mcp·dooray-mcp·grafana-mcp·kafka-mcp·ga4-mcp와 같은 `climcp.ProfileInput` 임베드 방식이고 `profile_list`가 `config profile list`를 감싼다. 프로필 지원 `slack-cli`(v0.2.0 이상)가 필요하다. 계획: [20261017-multi-profile-extension.md](tasks/20261017-multi-profile-extension.md).
 
 ### MCP 실행 파일 배포 (GitHub Release)
 

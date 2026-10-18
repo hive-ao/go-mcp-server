@@ -3,18 +3,20 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // MessageListInput is the input for the message_list tool.
 type MessageListInput struct {
+	climcp.ProfileInput
 	Channel string `json:"channel" jsonschema:"channel ID"`
 	Limit   int    `json:"limit,omitempty" jsonschema:"max messages to return (default 20)"`
 }
 
 // MessageSendInput is the input for the message_send tool.
 type MessageSendInput struct {
+	climcp.ProfileInput
 	Channel string `json:"channel" jsonschema:"channel ID"`
 	Text    string `json:"text" jsonschema:"message text"`
 	Code    bool   `json:"code,omitempty" jsonschema:"send as a fenced code block"`
@@ -22,6 +24,7 @@ type MessageSendInput struct {
 
 // MessageReplyInput is the input for the message_reply tool.
 type MessageReplyInput struct {
+	climcp.ProfileInput
 	Channel  string `json:"channel" jsonschema:"channel ID"`
 	ThreadTS string `json:"thread_ts" jsonschema:"timestamp of the thread's parent message"`
 	Text     string `json:"text" jsonschema:"reply text"`
@@ -30,6 +33,7 @@ type MessageReplyInput struct {
 
 // MessageUpdateInput is the input for the message_update tool.
 type MessageUpdateInput struct {
+	climcp.ProfileInput
 	Channel   string `json:"channel" jsonschema:"channel ID"`
 	Timestamp string `json:"timestamp" jsonschema:"timestamp of the message to update"`
 	Text      string `json:"text" jsonschema:"new message text"`
