@@ -7,12 +7,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // PRListInput is the input for the pr_list tool.
 type PRListInput struct {
+	climcp.ProfileInput
 	Repo      string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	State     string `json:"state,omitempty" jsonschema:"PR state: open, closed, or all (default: open)"`
 	Head      string `json:"head,omitempty" jsonschema:"filter by source branch (user:branch or org:branch)"`
@@ -25,12 +26,14 @@ type PRListInput struct {
 
 // PRViewInput is the input for the pr_view tool.
 type PRViewInput struct {
+	climcp.ProfileInput
 	Repo   string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number int    `json:"number" jsonschema:"pull request number"`
 }
 
 // PRDiffInput is the input for the pr_diff tool.
 type PRDiffInput struct {
+	climcp.ProfileInput
 	Repo    string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number  int    `json:"number" jsonschema:"pull request number"`
 	Page    int    `json:"page,omitempty" jsonschema:"page number (default: 1)"`
@@ -39,6 +42,7 @@ type PRDiffInput struct {
 
 // PRCreateInput is the input for the pr_create tool.
 type PRCreateInput struct {
+	climcp.ProfileInput
 	Repo  string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Title string `json:"title" jsonschema:"pull request title"`
 	Head  string `json:"head" jsonschema:"source branch"`
@@ -49,6 +53,7 @@ type PRCreateInput struct {
 
 // PRUpdateInput is the input for the pr_update tool.
 type PRUpdateInput struct {
+	climcp.ProfileInput
 	Repo   string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number int    `json:"number" jsonschema:"pull request number"`
 	Title  string `json:"title,omitempty" jsonschema:"new title"`
@@ -58,12 +63,14 @@ type PRUpdateInput struct {
 
 // PRStateInput is the input for the pr_close and pr_reopen tools.
 type PRStateInput struct {
+	climcp.ProfileInput
 	Repo   string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number int    `json:"number" jsonschema:"pull request number"`
 }
 
 // PRMergeInput is the input for the pr_merge tool.
 type PRMergeInput struct {
+	climcp.ProfileInput
 	Repo          string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number        int    `json:"number" jsonschema:"pull request number"`
 	MergeMethod   string `json:"merge_method,omitempty" jsonschema:"merge, squash, or rebase (default: merge)"`
@@ -74,6 +81,7 @@ type PRMergeInput struct {
 
 // PRCommentListInput is the input for the pr_comment_list tool.
 type PRCommentListInput struct {
+	climcp.ProfileInput
 	Repo    string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number  int    `json:"number" jsonschema:"pull request number"`
 	Page    int    `json:"page,omitempty" jsonschema:"page number (default: 1)"`
@@ -82,6 +90,7 @@ type PRCommentListInput struct {
 
 // PRCommentCreateInput is the input for the pr_comment_create tool.
 type PRCommentCreateInput struct {
+	climcp.ProfileInput
 	Repo   string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number int    `json:"number" jsonschema:"pull request number"`
 	Body   string `json:"body" jsonschema:"comment body"`
@@ -89,6 +98,7 @@ type PRCommentCreateInput struct {
 
 // PRCommentUpdateInput is the input for the pr_comment_update tool.
 type PRCommentUpdateInput struct {
+	climcp.ProfileInput
 	Repo      string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number    int    `json:"number" jsonschema:"pull request number (contextual only — the comment is looked up by comment_id)"`
 	CommentID int64  `json:"comment_id" jsonschema:"comment ID to update"`
@@ -97,6 +107,7 @@ type PRCommentUpdateInput struct {
 
 // PRReviewListInput is the input for the pr_review_list tool.
 type PRReviewListInput struct {
+	climcp.ProfileInput
 	Repo    string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number  int    `json:"number" jsonschema:"pull request number"`
 	Page    int    `json:"page,omitempty" jsonschema:"page number (default: 1)"`
@@ -112,6 +123,7 @@ type PRReviewComment struct {
 
 // PRReviewCreateInput is the input for the pr_review_create tool.
 type PRReviewCreateInput struct {
+	climcp.ProfileInput
 	Repo     string            `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number   int               `json:"number" jsonschema:"pull request number"`
 	Event    string            `json:"event" jsonschema:"APPROVE, REQUEST_CHANGES, or COMMENT"`

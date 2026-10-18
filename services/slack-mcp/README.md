@@ -13,6 +13,8 @@
 
 `slack-cli` 자체의 설정(`~/.slack-cli/config.yaml` 또는 `SLACK_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명(봇 토큰)을 다루지 않는다.
 
+`slack-cli`는 연결 프로필(Slack 워크스페이스 한 개 = 봇 토큰 한 개 = 프로필 한 개)을 여럿 둘 수 있다. 이 서버의 모든 툴(삭제 거부 스텁 제외)은 선택 입력 `profile`을 받아 CLI에 전역 플래그 `--profile <이름>`으로 넘긴다. 생략하면 `--profile`을 붙이지 않아 CLI의 기본 프로필을 쓴다. `profile_list` 툴이 설정된 프로필(이름·기본 여부)을 알려 준다. `--profile`은 `internal/tools` 각 입력 구조체가 `climcp.ProfileInput`을 임베드하면 `pkg/climcp`가 한 곳에서 붙인다. 프로필을 지원하는 `slack-cli`(v0.2.0 이상)여야 동작한다(생략하면 구버전도 그대로 동작).
+
 `go-slack-cli`에는 아직 발행된 git tag가 없어, `gitlab-mcp`/`grafana-mcp` 등의 `build.sh`처럼 GitLab Package Registry에서 CLI 바이너리를 자동 다운로드하는 옵션은 이 서비스에 없다 — 태그가 생기면 후속 작업으로 추가한다.
 
 ## 빌드 및 설치
@@ -39,7 +41,7 @@ PATH에 설치했다면 `"command": "slack-mcp"`만으로 충분하다. 등록 �
 
 ## 노출 툴
 
-`channel_list`, `channel_view`, `channel_members`, `message_list`, `message_send`, `message_reply`, `message_update`, `thread_view`, `user_list`, `user_view`, `dm_send`, `message_delete`(항상 거부)
+`channel_list`, `channel_view`, `channel_members`, `message_list`, `message_send`, `message_reply`, `message_update`, `thread_view`, `user_list`, `user_view`, `dm_send`, `profile_list`, `message_delete`(항상 거부)
 
 `message_send`/`message_reply`/`dm_send`는 전송 후 취소할 수 없다. Socket Mode(이벤트 수신)는 지원하지 않는다 — 이 서버는 단발 실행 stdio 어댑터라 상시 연결을 유지할 수 없다.
 

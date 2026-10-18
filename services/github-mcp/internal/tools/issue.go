@@ -5,12 +5,13 @@ package tools
 import (
 	"strconv"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // IssueListInput is the input for the issue_list tool.
 type IssueListInput struct {
+	climcp.ProfileInput
 	Repo      string   `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	State     string   `json:"state,omitempty" jsonschema:"issue state: open, closed, or all (default: open)"`
 	Assignee  string   `json:"assignee,omitempty" jsonschema:"filter by assignee username"`
@@ -25,12 +26,14 @@ type IssueListInput struct {
 
 // IssueViewInput is the input for the issue_view tool.
 type IssueViewInput struct {
+	climcp.ProfileInput
 	Repo   string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number int    `json:"number" jsonschema:"issue number"`
 }
 
 // IssueCreateInput is the input for the issue_create tool.
 type IssueCreateInput struct {
+	climcp.ProfileInput
 	Repo      string   `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Title     string   `json:"title" jsonschema:"issue title"`
 	Body      string   `json:"body,omitempty" jsonschema:"issue body"`
@@ -41,6 +44,7 @@ type IssueCreateInput struct {
 
 // IssueUpdateInput is the input for the issue_update tool.
 type IssueUpdateInput struct {
+	climcp.ProfileInput
 	Repo      string   `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number    int      `json:"number" jsonschema:"issue number"`
 	Title     string   `json:"title,omitempty" jsonschema:"new title"`
@@ -52,12 +56,14 @@ type IssueUpdateInput struct {
 
 // IssueStateInput is the input for the issue_close and issue_reopen tools.
 type IssueStateInput struct {
+	climcp.ProfileInput
 	Repo   string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number int    `json:"number" jsonschema:"issue number"`
 }
 
 // IssueCommentListInput is the input for the issue_comment_list tool.
 type IssueCommentListInput struct {
+	climcp.ProfileInput
 	Repo    string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number  int    `json:"number" jsonschema:"issue number"`
 	Page    int    `json:"page,omitempty" jsonschema:"page number (default: 1)"`
@@ -66,6 +72,7 @@ type IssueCommentListInput struct {
 
 // IssueCommentCreateInput is the input for the issue_comment_create tool.
 type IssueCommentCreateInput struct {
+	climcp.ProfileInput
 	Repo   string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number int    `json:"number" jsonschema:"issue number"`
 	Body   string `json:"body" jsonschema:"comment body"`
@@ -73,6 +80,7 @@ type IssueCommentCreateInput struct {
 
 // IssueCommentUpdateInput is the input for the issue_comment_update tool.
 type IssueCommentUpdateInput struct {
+	climcp.ProfileInput
 	Repo      string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Number    int    `json:"number" jsonschema:"issue number (contextual only — the comment is looked up by comment_id)"`
 	CommentID int64  `json:"comment_id" jsonschema:"comment ID to update"`

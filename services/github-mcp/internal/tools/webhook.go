@@ -3,12 +3,13 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // WebhookApplyInput is the input for the webhook_apply tool.
 type WebhookApplyInput struct {
+	climcp.ProfileInput
 	Repo        string   `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	URL         string   `json:"url,omitempty" jsonschema:"webhook URL; omit to apply config.yaml's repo.webhooks instead"`
 	Secret      string   `json:"secret,omitempty" jsonschema:"webhook secret (used only with url)"`
