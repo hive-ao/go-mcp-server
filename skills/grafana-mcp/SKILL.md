@@ -17,6 +17,13 @@ Grafana 대시보드·폴더·데이터소스, Loki 로그, Prometheus 메트릭
 Incidents·OnCall·Sift·Pyroscope에 대응하는 tool은 없다 — 이 Grafana 인스턴스에
 해당 플러그인·데이터소스가 설치되어 있지 않다. 요청받으면 없다고 안내한다.
 
+## 인스턴스(프로필) 고르기
+
+Grafana 인스턴스·조직이 여럿일 수 있다. 모든 tool은 선택 입력 `profile`을 받고,
+생략하면 기본 프로필이다. 사용자가 다른 Grafana·조직·환경을 말하면 먼저
+`profile_list`로 이름·호스트를 확인해 `profile`에 넣는다. 목록에 없는 인스턴스면
+설정을 대신 만들지 말고 운영자에게 프로필 추가를 안내한다.
+
 ## tool 선택
 
 - 대시보드: `dashboard_list`, `dashboard_view`
@@ -31,6 +38,7 @@ Incidents·OnCall·Sift·Pyroscope에 대응하는 tool은 없다 — 이 Grafan
   `alert_policy_view`, `alert_firing`
 - Annotation: `annotation_list`, `annotation_tags`
 - Tempo: `tempo_search`, `tempo_trace_view`, `tempo_tags`, `tempo_tag_values`
+- 프로필: `profile_list`
 
 ## 대표 워크플로우
 

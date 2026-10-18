@@ -17,4 +17,5 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerAlert(s, bin)
 	registerAnnotation(s, bin)
 	registerTempo(s, bin)
+	registerProfile(s, bin)
 }
