@@ -23,7 +23,7 @@
 
 `ga4-cli`(`go-ga4-cli`) → `services/ga4-mcp`(7개 툴)도 동일 패턴으로 추가했다(2026-10-09). 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이고 항상-거부 스텁이 없다 — 아래 "ga4-mcp" 절 참고.
 `cloudflare-cli`(`go-cloudflare-cli`) → `services/cloudflare-mcp`(툴 7개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "cloudflare-mcp" 절 참고.
-`aws-ro-cli`(`go-aws-cli`) → `services/aws-mcp`(툴 8개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "aws-mcp" 절 참고.
+`aws-ro-cli`(`go-aws-cli`) → `services/aws-mcp`(툴 9개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "aws-mcp" 절 참고.
 `sonar-cli`(`go-sonar-cli`) → `services/sonarqube-mcp`(툴 7개, 전부 읽기 전용)도 같은 패턴이다(2026-10-10) — 아래 "sonarqube-mcp" 절 참고.
 `quality-cli`(`go-quality-cli`, SDK `go-integrations-sdk/pkg/coverage`) → `services/quality-mcp`(툴 2개)도 같은 패턴이다(2026-10-09) — 아래 "quality-mcp" 절 참고.
 `youtube-cli`(`go-youtube-cli`, SDK `go-integrations-sdk/pkg/youtube`) → `services/youtube-mcp`(툴 17개 + 거부 5개)도 같은 패턴이다(2026-10-09) — 아래 "youtube-mcp" 절 참고.
@@ -674,7 +674,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 ### aws-mcp
 
-`aws-ro-cli`(`go-aws-cli`, SDK `go-integrations-sdk/pkg/aws`는 공식 `aws-sdk-go-v2` 래퍼)는 이름 그대로 **조회 전용**이라 쓰기 툴이 없다. AWS의 "위험하지 않은 생성·수정"은 서비스마다 갈리고 비용·보안 영향이 있어 1차에 넣지 않았다. `s3_object_delete`는 항상-거부 스텁이다. 비밀 값은 돌려주지 않는다 — SSM은 이름·타입·수정 시각만, S3는 객체 본문을 읽지 않는다. 인증은 표준 자격증명 체인이고 MCP는 자격증명을 모른다. 모든 툴은 `profile`·`region`을 받는다(생략하면 기본 체인). 이 서버를 AI 세션에 등록하면 해당 프로필의 조회 권한에 닿으므로 읽기 전용 IAM 프로필을 쓰는 것을 권한다. 설계 근거: `docs/tasks/20261009-aws-mcp.md`.
+`aws-ro-cli`(`go-aws-cli`, SDK `go-integrations-sdk/pkg/aws`는 공식 `aws-sdk-go-v2` 래퍼)는 이름 그대로 **조회 전용**이라 쓰기 툴이 없다. AWS의 "위험하지 않은 생성·수정"은 서비스마다 갈리고 비용·보안 영향이 있어 1차에 넣지 않았다. `s3_object_delete`는 항상-거부 스텁이다. 비밀 값은 돌려주지 않는다 — SSM은 이름·타입·수정 시각만, S3는 객체 본문을 읽지 않는다. 인증은 `aws-ro-cli` 설정 파일(`~/.aws-ro-cli/config.yaml`)의 프로필 값만 쓰고(`~/.aws`·`AWS_*`·SSO 표준 체인은 읽지 않는다, 2026-10-18 — 계획 [20261017-aws-own-profiles.md](tasks/20261017-aws-own-profiles.md)) MCP는 자격증명을 모른다. 모든 툴(`profile_list`·거부 스텁 제외)은 `profile`(aws-ro-cli 프로필 이름, 생략하면 `default`)·`region`(생략하면 프로필의 리전)을 받는다. 이 서버를 AI 세션에 등록하면 해당 프로필의 조회 권한에 닿으므로 읽기 전용 IAM 프로필을 쓰는 것을 권한다. 설계 근거: `docs/tasks/20261009-aws-mcp.md`.
 
 | 툴 | aws-ro-cli 호출 | 비고 |
 |---|---|---|
@@ -686,6 +686,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `s3_object_list` | `s3 ls <bucket> [--prefix] [--limit]` | 읽기 (본문 없음) |
 | `rds_instance_list` | `rds list [--limit]` | 읽기 |
 | `ssm_parameter_list` | `ssm list [--path] [--limit]` | 읽기 (값 없음) |
+| `profile_list` | `config profile list` | 읽기 — 프로필 이름·리전·기본 여부(키 없음) |
 | `s3_object_delete` | — | 항상 거부 — 사람이 직접 |
 
 ### quality-mcp
