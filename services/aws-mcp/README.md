@@ -11,7 +11,7 @@
 - PATH에 설치 — `go-aws-cli` 저장소를 clone해 `./build.sh`로 빌드
 - `AWS_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
-자격증명은 `aws-ro-cli` 설정 파일(`~/.aws-ro-cli/config.yaml`)의 프로필에 넣은 값만 쓴다 — `~/.aws`·`AWS_*` 환경변수·SSO는 읽지 않는다. 프로필은 `aws-ro-cli config init --profile <이름> [--region <리전>]`으로 넣는다(키는 `AWS_RO_CLI_ACCESS_KEY_ID`·`AWS_RO_CLI_SECRET_ACCESS_KEY` 또는 프롬프트). 이 서버는 자격증명을 다루지 않는다. 설정 파일 프로필을 지원하는 `aws-ro-cli`(v0.1.1 다음 릴리스)가 필요하다. 이 서버를 등록하면 AI가 그 프로필의 조회 권한에 닿으므로 읽기 전용 IAM 프로필을 쓰는 것을 권한다.
+자격증명은 `aws-ro-cli` 설정 파일(`~/.aws-ro-cli/config.yaml`)의 프로필에 넣은 값만 쓴다 — `~/.aws`·`AWS_*` 환경변수·SSO는 읽지 않는다. 프로필은 `aws-ro-cli config init --profile <이름> [--region <리전>]`으로 넣는다(키는 `AWS_RO_CLI_ACCESS_KEY_ID`·`AWS_RO_CLI_SECRET_ACCESS_KEY` 또는 프롬프트). 이 서버는 자격증명을 다루지 않는다. 설정 파일 프로필을 지원하는 `aws-ro-cli`(go-aws-cli v0.2.0 이상)가 필요하다. `./build.sh`는 설치된 `aws-ro-cli`가 옛 버전이면 경고한다. 이 서버를 등록하면 AI가 그 프로필의 조회 권한에 닿으므로 읽기 전용 IAM 프로필을 쓰는 것을 권한다.
 
 ## 빌드 및 설치
 

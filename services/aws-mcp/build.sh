@@ -30,6 +30,12 @@ echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"
 if command -v aws-ro-cli >/dev/null 2>&1; then
   echo ""
   echo "aws-ro-cli 이미 설치되어 있습니다: $(command -v aws-ro-cli)"
+  # 프로필(config 명령)을 지원하지 않는 옛 버전이면 profile_list·config init이 실패한다.
+  if ! aws-ro-cli config --help >/dev/null 2>&1; then
+    echo ""
+    echo "경고: 설치된 aws-ro-cli가 프로필(config 명령)을 지원하지 않는 옛 버전입니다."
+    echo "프로필 지원 버전(go-aws-cli v0.2.0 이상)이 필요합니다 — go-aws-cli 저장소에서 ./build.sh로 다시 설치하세요."
+  fi
 else
   echo ""
   echo "aws-ro-cli가 설치되어 있지 않습니다."
