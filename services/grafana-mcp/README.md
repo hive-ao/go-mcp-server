@@ -13,6 +13,8 @@
 
 `grafana-cli` 자체의 설정(`~/.grafana-cli/config.yaml` 또는 `GRAFANA_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
 
+`grafana-cli`는 연결 프로필(Grafana 인스턴스·조직 한 개 = 호스트·토큰 한 벌 = 프로필 한 개)을 여럿 둘 수 있다. 이 서버의 모든 툴은 선택 입력 `profile`을 받아 CLI에 전역 플래그 `--profile <이름>`으로 넘긴다. 생략하면 `--profile`을 붙이지 않아 CLI의 기본 프로필을 쓴다. `profile_list` 툴이 설정된 프로필(이름·호스트·기본 여부)을 알려 준다. `--profile`은 `internal/tools` 각 입력 구조체가 `climcp.ProfileInput`을 임베드하면 `pkg/climcp`가 한 곳에서 붙인다. 프로필을 지원하는 `grafana-cli`(v0.2.0 이상)여야 동작한다(생략하면 구버전도 그대로 동작).
+
 `go-grafana-cli`에는 아직 발행된 git tag가 없어, `gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`의 `build.sh`처럼 GitLab Package Registry에서 CLI 바이너리를 자동 다운로드하는 옵션은 이 서비스에 없다 — 태그가 생기면 후속 작업으로 추가한다.
 
 ## 빌드 및 설치
@@ -39,7 +41,7 @@ PATH에 설치했다면 `"command": "grafana-mcp"`만으로 충분하다. 등록
 
 ## 노출 툴
 
-`dashboard_list`, `dashboard_view`, `folder_list`, `folder_view`, `datasource_list`, `datasource_view`, `loki_query_range`, `loki_query`, `loki_labels`, `loki_label_values`, `prometheus_query`, `prometheus_query_range`, `prometheus_metrics`, `prometheus_labels`, `prometheus_label_values`, `prometheus_metadata`, `prometheus_series`, `alert_rule_list`, `alert_rule_view`, `alert_contact_point_list`, `alert_policy_view`, `alert_firing`, `annotation_list`, `annotation_tags`, `tempo_search`, `tempo_trace_view`, `tempo_tags`, `tempo_tag_values`
+`dashboard_list`, `dashboard_view`, `folder_list`, `folder_view`, `datasource_list`, `datasource_view`, `loki_query_range`, `loki_query`, `loki_labels`, `loki_label_values`, `prometheus_query`, `prometheus_query_range`, `prometheus_metrics`, `prometheus_labels`, `prometheus_label_values`, `prometheus_metadata`, `prometheus_series`, `alert_rule_list`, `alert_rule_view`, `alert_contact_point_list`, `alert_policy_view`, `alert_firing`, `annotation_list`, `annotation_tags`, `tempo_search`, `tempo_trace_view`, `tempo_tags`, `tempo_tag_values`, `profile_list`
 
 전부 읽기 전용이다. `config init`은 자격증명을 다루는 사람의 작업이라 노출하지 않는다. Incidents·OnCall·Sift·Pyroscope 관련 툴은 없다 — 대응 플러그인·데이터소스가 이 Grafana 인스턴스에 설치되어 있지 않다(2026-08-23 확인).
 

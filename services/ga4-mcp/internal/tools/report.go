@@ -11,6 +11,7 @@ import (
 
 // ReportRunInput is the input for the report_run tool.
 type ReportRunInput struct {
+	climcp.ProfileInput
 	Property   string   `json:"property,omitempty" jsonschema:"GA4 property ID; omit for the default property"`
 	Metrics    []string `json:"metrics" jsonschema:"metric API names, e.g. sessions, activeUsers"`
 	Dimensions []string `json:"dimensions,omitempty" jsonschema:"dimension API names, e.g. country, eventName"`
@@ -23,6 +24,7 @@ type ReportRunInput struct {
 
 // ReportRealtimeInput is the input for the realtime_report tool.
 type ReportRealtimeInput struct {
+	climcp.ProfileInput
 	Property   string   `json:"property,omitempty" jsonschema:"GA4 property ID; omit for the default property"`
 	Metrics    []string `json:"metrics" jsonschema:"realtime metric API names, e.g. activeUsers"`
 	Dimensions []string `json:"dimensions,omitempty" jsonschema:"realtime dimension API names, e.g. country"`
@@ -32,6 +34,7 @@ type ReportRealtimeInput struct {
 
 // CompatibilityInput is the input for the compatibility_check tool.
 type CompatibilityInput struct {
+	climcp.ProfileInput
 	Property   string   `json:"property,omitempty" jsonschema:"GA4 property ID; omit for the default property"`
 	Metrics    []string `json:"metrics" jsonschema:"metric API names"`
 	Dimensions []string `json:"dimensions" jsonschema:"dimension API names"`

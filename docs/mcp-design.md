@@ -17,11 +17,11 @@
 
 같은 날 `github-cli`(`/Volumes/Develop/workspace/devtools/go-github-cli`) → `services/github-mcp`(43개 툴)도 동일 패턴으로 추가했다(2026-07-13). `github-cli`는 gitlab-cli/dooray-cli와 동일하게 API 호출 1번 = 결과 1개 구조라 envelope 모양(단일 객체 `data`)도 동일하다 — git-mcp의 저장소별 배열 예외에 해당하지 않는다.
 
-`grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`) → `services/grafana-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-07-19). envelope 모양은 다른 넷과 동일(단일 객체 `data`)하지만, `grafana-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라 노출 툴이 전부 읽기 전용이고 `internal/tools/delete.go`(항상-거부 삭제 스텁)가 없다는 점이 다른 넷과 다르다. 2026-08-23에 Prometheus/Alerting/Annotations/Tempo 조회 18개를 추가해 10개 → 28개가 됐다 — 자세한 내용은 아래 "grafana-mcp" 절 참고.
+`grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`) → `services/grafana-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-07-19). envelope 모양은 다른 넷과 동일(단일 객체 `data`)하지만, `grafana-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라 노출 툴이 전부 읽기 전용이고 `internal/tools/delete.go`(항상-거부 삭제 스텁)가 없다는 점이 다른 넷과 다르다. 2026-08-23에 Prometheus/Alerting/Annotations/Tempo 조회 18개를 추가해 10개 → 28개가 됐고, 2026-10-18에 `profile_list`를 더해 29개다 — 자세한 내용은 아래 "grafana-mcp" 절 참고.
 
 `kafka-cli`(`/Users/sk.choi/develop/devtools/go-kafka-cli`) → `services/kafka-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-08-23). `kafka-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/kafka`)도 조회 전용이지만, grafana-mcp와 달리 `internal/tools/delete.go`(`topic_delete` 항상-거부 스텁 1개)가 있다 — 자세한 내용은 아래 "kafka-mcp" 절 참고.
 
-`ga4-cli`(`go-ga4-cli`) → `services/ga4-mcp`(6개 툴)도 동일 패턴으로 추가했다(2026-10-09). 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이고 항상-거부 스텁이 없다 — 아래 "ga4-mcp" 절 참고.
+`ga4-cli`(`go-ga4-cli`) → `services/ga4-mcp`(7개 툴)도 동일 패턴으로 추가했다(2026-10-09). 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이고 항상-거부 스텁이 없다 — 아래 "ga4-mcp" 절 참고.
 `cloudflare-cli`(`go-cloudflare-cli`) → `services/cloudflare-mcp`(툴 7개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "cloudflare-mcp" 절 참고.
 `aws-ro-cli`(`go-aws-cli`) → `services/aws-mcp`(툴 8개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "aws-mcp" 절 참고.
 `sonar-cli`(`go-sonar-cli`) → `services/sonarqube-mcp`(툴 7개, 전부 읽기 전용)도 같은 패턴이다(2026-10-10) — 아래 "sonarqube-mcp" 절 참고.
@@ -589,8 +589,11 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `tempo_trace_view` | `tempo trace view` | 읽기 |
 | `tempo_tags` | `tempo tags` | 읽기 |
 | `tempo_tag_values` | `tempo tag-values` | 읽기 |
+| `profile_list` | `config profile list` | 읽기. 프로필 이름·호스트·기본 여부(토큰 없음) |
 
 제외: `config init` — Grafana 호스트/토큰을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다(다른 넷의 CLI 설정류 서브커맨드를 노출하지 않는 것과 동일 원칙). Incidents/OnCall/Sift/Pyroscope 관련 툴 — 플러그인·데이터소스가 이 환경에 없다.
+
+**인스턴스·조직 여럿 — `profile` 입력(2026-10-18)**: 모든 grafana-mcp 툴이 선택 입력 `profile`을 받아 `grafana-cli --profile <이름>`으로 넘긴다(생략하면 붙지 않아 기존과 동일). gitlab-mcp·dooray-mcp·kafka-mcp와 같은 `climcp.ProfileInput` 임베드 방식이고 `profile_list`가 `config profile list`를 감싼다. 프로필 지원 `grafana-cli`(v0.2.0 이상)가 필요하다. 계획: [20261017-multi-profile-extension.md](tasks/20261017-multi-profile-extension.md).
 
 ### kafka-mcp
 
@@ -625,8 +628,11 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `report_run` | `report run` | 읽기 (`limit` 기본 100·최대 1000, `row_count`·`truncated` 반환) |
 | `realtime_report` | `report realtime` | 읽기 |
 | `compatibility_check` | `report compatibility` | 읽기 |
+| `profile_list` | `config profile list` | 읽기. 프로필 이름·기본 여부(키 경로·속성은 없다) |
 
 제외: `config init` — 키 경로·기본 속성을 저장하는 명령이라 사람이 로컬에서 직접 해야 한다.
+
+**서비스 계정·속성 여럿 — `profile` 입력(2026-10-18)**: 모든 ga4-mcp 툴이 선택 입력 `profile`을 받아 `ga4-cli --profile <이름>`으로 넘긴다(생략하면 붙지 않아 기존과 동일). `property`(속성 ID)와 별개다 — `profile`은 자격증명과 기본 속성 묶음을, `property`는 그 안에서 조회할 속성을 고른다. gitlab-mcp·dooray-mcp와 같은 `climcp.ProfileInput` 임베드 방식이고 `profile_list`가 `config profile list`를 감싼다. 프로필 지원 `ga4-cli`(v0.2.0 이상)가 필요하다. 계획: [20261017-multi-profile-extension.md](tasks/20261017-multi-profile-extension.md).
 
 ### sonarqube-mcp
 

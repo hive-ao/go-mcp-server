@@ -13,6 +13,8 @@
 
 `ga4-cli` 자체의 설정(`~/.ga4-cli/config.yaml` 또는 `GA4_CLI_*` 환경변수)이 되어 있어야 한다 — 아래 「자격증명 준비」. 이 서버는 자격증명을 다루지 않는다.
 
+`ga4-cli`는 연결 프로필(서비스 계정 키 + 기본 속성 한 묶음 = 프로필 한 개)을 여럿 둘 수 있다. 이 서버의 모든 툴은 선택 입력 `profile`을 받아 CLI에 전역 플래그 `--profile <이름>`으로 넘긴다. 생략하면 `--profile`을 붙이지 않아 CLI의 기본 프로필을 쓴다. `profile_list` 툴이 설정된 프로필(이름·기본 여부)을 알려 준다. `--profile`은 `internal/tools` 각 입력 구조체가 `climcp.ProfileInput`을 임베드하면 `pkg/climcp`가 한 곳에서 붙인다. 프로필을 지원하는 `ga4-cli`(v0.2.0 이상)여야 동작한다(생략하면 구버전도 그대로 동작).
+
 ## 자격증명 준비 (서비스 계정 키)
 
 GA4 API는 서비스 계정 키(JSON)로 인증한다. 그 서비스 계정을 GA4 속성에 「뷰어」로 추가해야 데이터가 보인다.
@@ -70,6 +72,6 @@ ga4-cli account summaries   # 계정·속성이 나오면 성공
 
 ## 노출 툴
 
-`account_summaries`, `property_view`, `metadata`, `report_run`, `realtime_report`, `compatibility_check`
+`account_summaries`, `property_view`, `metadata`, `report_run`, `realtime_report`, `compatibility_check`, `profile_list`
 
-모든 툴은 `property`(숫자 또는 `properties/숫자`)를 받고, 비우면 CLI의 기본 속성을 쓴다. 보고서는 `limit` 기본 100·최대 1000이며 응답에 `row_count`(전체 행 수)와 `truncated`가 담긴다.
+`profile_list`를 뺀 모든 툴은 `profile`(생략하면 기본 프로필)을 받는다. `account_summaries`·`profile_list`를 뺀 툴은 `property`(숫자 또는 `properties/숫자`)를 받고, 비우면 CLI의 기본 속성을 쓴다. 보고서는 `limit` 기본 100·최대 1000이며 응답에 `row_count`(전체 행 수)와 `truncated`가 담긴다.

@@ -29,7 +29,7 @@ go-mcp-server/
 | [`services/quality-mcp`](./services/quality-mcp) | `quality-cli` (서브프로세스) | 테스트 커버리지 보고서(JaCoCo·Cobertura·lcov·Go) 요약과 바뀐 줄 중 테스트가 안 지나간 줄 조회를 MCP 툴 2개로 노출 (전부 읽기 전용) |
 | [`services/aws-mcp`](./services/aws-mcp) | `aws-ro-cli` (서브프로세스) | AWS 계정 확인·EC2·ECS·CloudWatch Logs·S3·RDS·SSM 조회를 MCP 툴 8개로 노출 (전부 읽기 전용, 삭제는 항상-거부 스텁) |
 | [`services/cloudflare-mcp`](./services/cloudflare-mcp) | `cloudflare-cli` (서브프로세스) | Cloudflare 존·DNS 레코드·Workers·Pages 조회와 DNS 레코드 추가(추가 전용)를 MCP 툴 7개로 노출 (삭제는 항상-거부 스텁) |
-| [`services/ga4-mcp`](./services/ga4-mcp) | `ga4-cli` (서브프로세스) | Google Analytics(GA4) 계정·속성·차원/측정항목·보고서·실시간 보고서 조회를 MCP 툴 6개로 노출 (전부 읽기 전용) |
+| [`services/ga4-mcp`](./services/ga4-mcp) | `ga4-cli` (서브프로세스) | Google Analytics(GA4) 계정·속성·차원/측정항목·보고서·실시간 보고서 조회와 프로필 목록을 MCP 툴 7개로 노출 (전부 읽기 전용) |
 | [`services/sonarqube-mcp`](./services/sonarqube-mcp) | `sonar-cli` (서브프로세스) | SonarQube(자체 설치형·Cloud) 품질 게이트·이슈·지표·커버리지·규칙 조회를 MCP 툴 7개로 노출 (전부 읽기 전용) |
 | [`services/kafka-mcp`](./services/kafka-mcp) | `kafka-cli` (서브프로세스) | Kafka 클러스터·토픽·컨슈머 그룹 조회와 그룹 미가입 메시지 조회를 MCP 툴로 노출 (거의 전부 읽기 전용, `topic_delete`만 항상-거부 스텁) |
 | [`services/slack-mcp`](./services/slack-mcp) | `slack-cli` (서브프로세스) | Slack 채널·스레드·사용자 조회와 메시지 송신(전송·답글·DM)을 MCP 툴로 노출 (`message_delete`만 항상-거부 스텁) |
@@ -50,7 +50,7 @@ go-mcp-server/
 
 - `gitlab-cli`, `dooray-cli`, `git-cli`, `github-cli`, `grafana-cli`, `kafka-cli`, `slack-cli`가 설치되어 있고 각자 설정이 끝나 있어야 한다 (`~/.gitlab-cli/config.yaml`, `~/.config/dooray-cli/config.yaml`, `~/.git-cli/config.yaml`(clone에만 필요), `~/.github-cli/config.yaml`, `~/.grafana-cli/config.yaml`, `~/.kafka-cli/config.yaml`, `~/.slack-cli/config.yaml` 또는 해당 환경변수). `git-cli`는 `--agent --json` 모드를 지원하는 버전이어야 한다(`go-git-cli`의 `docs/work-20260713-2.md` 이후). 이 MCP 서버들은 자격증명을 다루지 않고 그대로 서브프로세스로 위임한다.
 - 바이너리를 PATH에서 못 찾으면 `GITLAB_MCP_CLI_BIN`/`DOORAY_MCP_CLI_BIN`/`GIT_MCP_CLI_BIN`/`GITHUB_MCP_CLI_BIN`/`GRAFANA_MCP_CLI_BIN`/`KAFKA_MCP_CLI_BIN`/`SLACK_MCP_CLI_BIN` 환경변수로 경로를 직접 지정할 수 있다.
-- `gitlab-mcp`·`dooray-mcp`·`kafka-mcp`의 모든 툴은 선택 입력 `profile`을 받아 CLI의 `--profile`로 넘기고(생략하면 기본 프로필), `profile_list`로 설정된 프로필을 본다. 프로필을 지원하는 CLI 버전이 필요하다.
+- `gitlab-mcp`·`dooray-mcp`·`ga4-mcp`·`grafana-mcp`·`kafka-mcp`의 모든 툴은 선택 입력 `profile`을 받아 CLI의 `--profile`로 넘기고(생략하면 기본 프로필), `profile_list`로 설정된 프로필을 본다. 프로필을 지원하는 CLI 버전이 필요하다.
 - `gitlab-cli`/`dooray-cli`/`git-cli`/`github-cli` 모두 원본 CLI 저장소를 체크아웃하지 않고도 준비할 수 있다 — `GITLAB_PACKAGE_TOKEN` 환경변수(GitLab Personal Access Token, scope: `read_api`)를 설정하면 각 서비스의 `build.sh`(`services/gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`)가 GitLab Package Registry에서 바이너리를 받아 함께 설치한다. 자세한 내용은 각 서비스 README 참고. (CLI 저장소는 GitHub `hive-ao`로 이관되어 바이너리를 GitHub Release로 발행하지만, 이 `build.sh` 다운로드 경로는 아직 GitLab Package Registry 기준이다 — GitHub Release 기준으로 옮기는 작업이 남아 있다.) `grafana-cli`/`kafka-cli`/`slack-cli`는 아직 발행된 git tag가 없어 이 다운로드 옵션이 없다 — 각 CLI 저장소를 직접 체크아웃해 `./build.sh`로 빌드해야 한다.
   - 발급: GitLab 웹 → 우측 상단 프로필 → User Settings → Access Tokens → scope `read_api`로 생성.
   - CI가 사설 SDK(`go-integrations-sdk`)를 fetch할 때 쓰는 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰)과는 다른 토큰이다 — 이건 로컬에서 Package Registry API를 호출하는 용도다.

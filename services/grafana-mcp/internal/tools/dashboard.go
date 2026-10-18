@@ -3,17 +3,19 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // DashboardListInput is the input for the dashboard_list tool.
 type DashboardListInput struct {
+	climcp.ProfileInput
 	Query string `json:"query,omitempty" jsonschema:"search dashboards by title/tag; omit for all dashboards visible to the token"`
 }
 
 // DashboardViewInput is the input for the dashboard_view tool.
 type DashboardViewInput struct {
+	climcp.ProfileInput
 	UID string `json:"uid" jsonschema:"dashboard UID"`
 }
 

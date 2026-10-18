@@ -3,12 +3,13 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // PrometheusQueryInput is the input for the prometheus_query tool.
 type PrometheusQueryInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Prometheus datasource UID"`
 	Query      string `json:"query" jsonschema:"PromQL query"`
 	Time       string `json:"time,omitempty" jsonschema:"instant to evaluate at, RFC3339 (default now)"`
@@ -17,6 +18,7 @@ type PrometheusQueryInput struct {
 // PrometheusQueryRangeInput is the input for the prometheus_query_range
 // tool.
 type PrometheusQueryRangeInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Prometheus datasource UID"`
 	Query      string `json:"query" jsonschema:"PromQL query"`
 	Since      string `json:"since,omitempty" jsonschema:"relative time range as a Go duration string (default 1h); ignored when start is set"`
@@ -27,29 +29,34 @@ type PrometheusQueryRangeInput struct {
 
 // PrometheusMetricsInput is the input for the prometheus_metrics tool.
 type PrometheusMetricsInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Prometheus datasource UID"`
 }
 
 // PrometheusLabelsInput is the input for the prometheus_labels tool.
 type PrometheusLabelsInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Prometheus datasource UID"`
 }
 
 // PrometheusLabelValuesInput is the input for the prometheus_label_values
 // tool.
 type PrometheusLabelValuesInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Prometheus datasource UID"`
 	Label      string `json:"label" jsonschema:"label name to list values for"`
 }
 
 // PrometheusMetadataInput is the input for the prometheus_metadata tool.
 type PrometheusMetadataInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Prometheus datasource UID"`
 	Metric     string `json:"metric,omitempty" jsonschema:"narrow to a single metric name (default: every metric)"`
 }
 
 // PrometheusSeriesInput is the input for the prometheus_series tool.
 type PrometheusSeriesInput struct {
+	climcp.ProfileInput
 	Datasource string   `json:"datasource" jsonschema:"Prometheus datasource UID"`
 	Match      []string `json:"match" jsonschema:"one or more PromQL series selectors, e.g. up{job=\"api\"}"`
 	Since      string   `json:"since,omitempty" jsonschema:"relative time range as a Go duration string (default 1h); ignored when start is set"`

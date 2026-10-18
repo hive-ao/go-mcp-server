@@ -7,13 +7,20 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+// AccountSummariesInput is the input for the account_summaries tool.
+type AccountSummariesInput struct {
+	climcp.ProfileInput
+}
+
 // PropertyViewInput is the input for the property_view tool.
 type PropertyViewInput struct {
+	climcp.ProfileInput
 	Property string `json:"property,omitempty" jsonschema:"GA4 property ID (123456789 or properties/123456789); omit for the CLI's default property"`
 }
 
 // MetadataInput is the input for the metadata tool.
 type MetadataInput struct {
+	climcp.ProfileInput
 	Property string `json:"property,omitempty" jsonschema:"GA4 property ID; omit for the default property"`
 	Query    string `json:"query,omitempty" jsonschema:"substring to match against dimension/metric names and descriptions"`
 	Kind     string `json:"kind,omitempty" jsonschema:"dimension or metric (omit for both)"`
@@ -23,7 +30,7 @@ func registerProperty(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "account_summaries",
 		Description: "List the GA4 accounts and properties (IDs and display names) the credentials can access. Use this to find a property ID.",
-	}, bin, func(in struct{}) []string {
+	}, bin, func(in AccountSummariesInput) []string {
 		return []string{"account", "summaries"}
 	})
 
