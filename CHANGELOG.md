@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-10-18
+- `aws-mcp` `profile` 설명을 aws-ro-cli 설정 프로필 기준으로 정정(`~/.aws`·표준 체인 안내 제거), `profile_list` 툴 추가(거부 스텁 포함 9개 → 10개). 상세는 `changelog/20261018.md`.
 - `github-mcp` 모든 툴에 선택 입력 `profile`(→ `github-cli --profile`, 프로필별 GitHub Enterprise 호스트), `profile_list` 툴 추가(삭제 거부 스텁 포함 43개 → 44개). 상세는 `changelog/20261018.md`.
 - `slack-mcp` 모든 툴에 선택 입력 `profile`(→ `slack-cli --profile`), `profile_list` 툴 추가(삭제 거부 스텁 포함 12개 → 13개). 상세는 `changelog/20261018.md`.
 - `ga4-mcp` 모든 툴에 선택 입력 `profile`(→ `ga4-cli --profile`), `profile_list` 툴 추가(6개 → 7개). 상세는 `changelog/20261018.md`.
