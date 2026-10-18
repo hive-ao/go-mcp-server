@@ -36,3 +36,4 @@ else
   echo "go-aws-cli 저장소를 clone해 ./build.sh를 실행하거나,"
   echo "AWS_MCP_CLI_BIN 환경변수로 바이너리 경로를 직접 지정하세요."
 fi
+echo "자격증명은 'aws-ro-cli config init --profile <이름>'으로 ~/.aws-ro-cli/config.yaml에 넣습니다(~/.aws는 읽지 않습니다)."
