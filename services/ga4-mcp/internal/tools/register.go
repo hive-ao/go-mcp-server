@@ -10,4 +10,5 @@ import "github.com/modelcontextprotocol/go-sdk/mcp"
 func RegisterAll(s *mcp.Server, bin string) {
 	registerProperty(s, bin)
 	registerReport(s, bin)
+	registerProfile(s, bin)
 }

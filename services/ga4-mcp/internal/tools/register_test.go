@@ -56,6 +56,7 @@ func TestRegisterAll_ListTools(t *testing.T) {
 	want := map[string]bool{
 		"account_summaries": true, "property_view": true, "metadata": true,
 		"report_run": true, "realtime_report": true, "compatibility_check": true,
+		"profile_list": true,
 	}
 	if len(res.Tools) != len(want) {
 		t.Errorf("ListTools() returned %d tools, want %d", len(res.Tools), len(want))
