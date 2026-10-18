@@ -3,12 +3,13 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // LokiQueryRangeInput is the input for the loki_query_range tool.
 type LokiQueryRangeInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Loki datasource UID"`
 	Query      string `json:"query" jsonschema:"LogQL query"`
 	Since      string `json:"since,omitempty" jsonschema:"relative time range as a Go duration string (default 1h); ignored when start is set"`
@@ -19,6 +20,7 @@ type LokiQueryRangeInput struct {
 
 // LokiQueryInput is the input for the loki_query tool.
 type LokiQueryInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Loki datasource UID"`
 	Query      string `json:"query" jsonschema:"LogQL query"`
 	Time       string `json:"time,omitempty" jsonschema:"instant to query at, RFC3339 (default now)"`
@@ -27,11 +29,13 @@ type LokiQueryInput struct {
 
 // LokiLabelsInput is the input for the loki_labels tool.
 type LokiLabelsInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Loki datasource UID"`
 }
 
 // LokiLabelValuesInput is the input for the loki_label_values tool.
 type LokiLabelValuesInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Loki datasource UID"`
 	Label      string `json:"label" jsonschema:"label name to list values for"`
 }

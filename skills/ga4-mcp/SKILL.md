@@ -13,12 +13,21 @@ Google Analytics(GA4) 지표를 조회 전용 MCP tools로 본다.
 뷰어로 추가되지 않았거나 키 경로가 틀린 것이다 — CLI 설정을 직접 바꾸려 하지 말고
 사용자에게 `go-ga4-cli`의 「서비스 계정 준비」 절차를 안내한다.
 
+## 계정(프로필) 고르기
+
+서비스 계정·속성 묶음(프로필)이 여럿일 수 있다. `profile_list`를 뺀 모든 tool은 선택 입력
+`profile`을 받고, 생략하면 기본 프로필이다. 사용자가 다른 계정·사이트를 말하면 먼저
+`profile_list`로 이름을 확인해 `profile`에 넣는다. 같은 서비스 계정 안의 다른 속성이면
+`profile`이 아니라 `property`로 고른다. 목록에 없는 계정이면 설정을 대신 만들지 말고
+사용자에게 프로필 추가를 안내한다.
+
 ## tool 선택
 
 - 속성 찾기: `account_summaries` (속성 ID를 모를 때), `property_view` (시간대·통화)
 - 이름 찾기: `metadata` — `query`·`kind`로 좁힌다. 필터 없이 부르면 수백 개 이름이 나온다.
 - 조회: `report_run`(기간 보고서), `realtime_report`(최근 N분)
 - 조합 검증: `compatibility_check` — 실패한 보고서 호출을 줄인다.
+- 프로필: `profile_list`
 
 ## 대표 워크플로우
 
