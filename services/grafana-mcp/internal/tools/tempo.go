@@ -3,12 +3,13 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // TempoSearchInput is the input for the tempo_search tool.
 type TempoSearchInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Tempo datasource UID"`
 	Query      string `json:"query" jsonschema:"TraceQL query"`
 	Since      string `json:"since,omitempty" jsonschema:"relative time range as a Go duration string (default 1h)"`
@@ -17,17 +18,20 @@ type TempoSearchInput struct {
 
 // TempoTraceViewInput is the input for the tempo_trace_view tool.
 type TempoTraceViewInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Tempo datasource UID"`
 	TraceID    string `json:"trace_id" jsonschema:"trace ID"`
 }
 
 // TempoTagsInput is the input for the tempo_tags tool.
 type TempoTagsInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Tempo datasource UID"`
 }
 
 // TempoTagValuesInput is the input for the tempo_tag_values tool.
 type TempoTagValuesInput struct {
+	climcp.ProfileInput
 	Datasource string `json:"datasource" jsonschema:"Tempo datasource UID"`
 	Tag        string `json:"tag" jsonschema:"tag name"`
 }
