@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -53,7 +54,7 @@ func TestRegisterAll_ListTools(t *testing.T) {
 	want := map[string]bool{
 		"caller_identity": true, "ec2_instance_list": true, "ecs_service_list": true, "ecs_task_list": true,
 		"logs_tail": true, "s3_object_list": true, "rds_instance_list": true, "ssm_parameter_list": true,
-		"s3_object_delete": true,
+		"profile_list": true, "s3_object_delete": true,
 	}
 	if len(res.Tools) != len(want) {
 		t.Errorf("ListTools() returned %d tools, want %d", len(res.Tools), len(want))
@@ -91,6 +92,7 @@ func TestRegisterAll_ArgumentAssembly(t *testing.T) {
 		},
 		{"s3", "s3_object_list", map[string]any{"bucket": "b", "prefix": "logs/"}, "s3 ls b --prefix logs/"},
 		{"rds", "rds_instance_list", map[string]any{}, "rds list"},
+		{"profiles", "profile_list", map[string]any{}, "config profile list"},
 		{"ssm", "ssm_parameter_list", map[string]any{"path": "/app/prod/"}, "ssm list --path /app/prod/"},
 	}
 	for _, c := range cases {
@@ -129,5 +131,25 @@ func TestS3ObjectDelete_Refused(t *testing.T) {
 	}
 	if !res.IsError {
 		t.Fatal("s3_object_delete must be refused")
+	}
+}
+
+func TestEveryCLIToolTakesProfile(t *testing.T) {
+	session := connect(t, newFakeAWSCLI(t))
+	res, err := session.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("ListTools() error: %v", err)
+	}
+	for _, tl := range res.Tools {
+		b, _ := json.Marshal(tl.InputSchema)
+		has := strings.Contains(string(b), `"profile"`)
+		switch {
+		case tl.Name == "profile_list" || strings.HasSuffix(tl.Name, "_delete"):
+			if has {
+				t.Errorf("tool %s must not take profile", tl.Name)
+			}
+		case !has:
+			t.Errorf("tool %s has no profile input", tl.Name)
+		}
 	}
 }
