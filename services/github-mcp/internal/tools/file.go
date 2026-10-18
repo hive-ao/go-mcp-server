@@ -3,12 +3,13 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // FileGetInput is the input for the file_get tool.
 type FileGetInput struct {
+	climcp.ProfileInput
 	Repo string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Path string `json:"path" jsonschema:"file path within the repository"`
 	Ref  string `json:"ref,omitempty" jsonschema:"branch, tag, or commit SHA; omit to use the repository's default branch"`

@@ -3,12 +3,13 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // LabelListInput is the input for the label_list tool.
 type LabelListInput struct {
+	climcp.ProfileInput
 	Repo    string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Page    int    `json:"page,omitempty" jsonschema:"page number (default: 1)"`
 	PerPage int    `json:"per_page,omitempty" jsonschema:"items per page, max 100 (default: 50)"`
@@ -16,12 +17,14 @@ type LabelListInput struct {
 
 // LabelViewInput is the input for the label_view tool.
 type LabelViewInput struct {
+	climcp.ProfileInput
 	Repo string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Name string `json:"name" jsonschema:"label name"`
 }
 
 // LabelCreateInput is the input for the label_create tool.
 type LabelCreateInput struct {
+	climcp.ProfileInput
 	Repo        string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Name        string `json:"name" jsonschema:"label name"`
 	Color       string `json:"color" jsonschema:"label color, 6-digit hex without '#'"`
@@ -30,6 +33,7 @@ type LabelCreateInput struct {
 
 // LabelUpdateInput is the input for the label_update tool.
 type LabelUpdateInput struct {
+	climcp.ProfileInput
 	Repo        string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
 	Name        string `json:"name" jsonschema:"label name to update"`
 	NewName     string `json:"new_name,omitempty" jsonschema:"new label name"`
