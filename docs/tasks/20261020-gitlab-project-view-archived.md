@@ -18,4 +18,4 @@
 
 ## 진행 상태
 
-- [x] CLI archived 필드 — #83a2a098, 9d3a54a·232721c(로컬 브랜치 feat/project-view-archived)  - [ ] gitlab CLI 릴리스 v0.6.1  - [ ] MCP 릴리스  - [ ] 설치·abfi-organization 계획자 알림  - [x] github-cli repo view archived — #8496b772, e4ab382·b0d69c1(로컬 브랜치 feat/repo-view-archived, worktree go-github-cli-repo-view-archived)  - [ ] github 릴리스(push·PR·태그·`GITHUB_CLI_VERSION`) — 미승인, 결정으로 올림
+- [x] CLI archived 필드 — #83a2a098, 9d3a54a·232721c(로컬 브랜치 feat/project-view-archived)  - [ ] gitlab CLI 릴리스 v0.6.1  - [ ] MCP 릴리스  - [ ] 설치·abfi-organization 계획자 알림  - [x] github-cli repo view archived — #8496b772, e4ab382·b0d69c1(로컬 브랜치 feat/repo-view-archived, worktree go-github-cli-repo-view-archived)  - [ ] github 릴리스(push·PR·태그·`GITHUB_CLI_VERSION`) — 결정 c42ca9f2 채택: github-cli v0.4.1(origin=hive-ao) → MCP 릴리스 #1b0531e5에 `GITHUB_CLI_VERSION` v0.4.0→v0.4.1을 합친다. 릴리스 할일 등록이 분류기에 막혀 사람 승인 대기
