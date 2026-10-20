@@ -17,4 +17,4 @@
 
 ## 진행 상태
 
-- [ ] ① SDK  - [ ] ② gitlab CLI  - [ ] ② github CLI  - [ ] ③ MCP  - [ ] ④ 설치·알림
+- [x] ① SDK (PR #13 병합 be6fee3, 태그 pkg/gitlab/v0.13.0·pkg/github/v0.9.0)  - [ ] ② gitlab CLI  - [x] ② github CLI (PR #5 병합 7d2e806, 태그 v0.4.0, Release 통과)  - [ ] ③ MCP  - [ ] ④ 설치·알림
