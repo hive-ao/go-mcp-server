@@ -1,0 +1,20 @@
+# gitlab project view에 archived 싣기
+
+요구(abfi-organization 계획자 2026-10-20, 그대로): "project view(--json 포함) 출력에 archived 필드가 없어 아카이브 상태를 도구로 다시 확인할 수 없다. view 에 archived 를 실어 달라."
+
+## 조사 (2026-10-20)
+
+- SDK `go-integrations-sdk/pkg/gitlab/project.go:12` `GetProject`는 client-go `*gitlab.Project`를 그대로 돌려준다 — `Archived`가 이미 있다. **SDK 변경 없음.**
+- CLI `go-gitlab-cli/internal/cli/project/project.go:43` `projectResult`(name·path·url·visibility·default_branch)에 archived가 없다. `newProjectResult`(:60)가 view·create·update·list 모두에 쓰인다.
+- MCP `project_view`는 CLI 출력을 그대로 전한다 — **MCP 코드 변경 없음**, `GITLAB_CLI_VERSION`만 올린다.
+- 공유 체크아웃 `go-gitlab-cli`의 HEAD는 `feat/pipeline-create`(남의 기능)다. origin/main은 f199285.
+
+## 결정 (계획자 판단)
+
+- `projectResult`에 `Archived bool \`json:"archived" yaml:"archived"\``를 더하고 human 출력(`String`)에 `Archived:` 줄을 더한다. list 표 열은 그대로 둔다(열 추가는 요구 밖).
+- 작업은 origin/main 기준 새 브랜치(별도 worktree)에서 한다 — 공유 체크아웃의 남의 브랜치를 건드리지 않는다.
+- 릴리스(CLI 태그 v0.6.1 → `GITLAB_CLI_VERSION` 올림·MCP 태그 → 카탈로그 설치)는 사람 결정 뒤 별도 할일.
+
+## 진행 상태
+
+- [ ] CLI archived 필드  - [ ] 릴리스·설치  - [ ] abfi-organization 계획자에 알림
