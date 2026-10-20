@@ -45,4 +45,18 @@ func registerProject(s *mcp.Server, bin string) {
 	}, bin, func(in ProjectViewInput) []string {
 		return []string{"project", "view", in.Project}
 	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "project_archive",
+		Description: "Archive a GitLab project (makes it read-only; reversible with project_unarchive)",
+	}, bin, func(in ProjectViewInput) []string {
+		return []string{"project", "archive", in.Project}
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "project_unarchive",
+		Description: "Unarchive a GitLab project (restores write access)",
+	}, bin, func(in ProjectViewInput) []string {
+		return []string{"project", "unarchive", in.Project}
+	})
 }

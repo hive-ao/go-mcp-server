@@ -23,6 +23,7 @@ func newFakeGitHubCLI(t *testing.T) string {
 	script := `#!/bin/sh
 case "$1 $2" in
   "repo view") echo '{"status":"success","data":{"name":"repo-a","full_name":"owner/repo-a"}}' ;;
+  "repo archive") echo "{\"status\":\"success\",\"data\":{\"full_name\":\"$3\",\"archived\":true}}" ;;
   *) echo '{"status":"error","error":{"code":"404","message":"not found"}}'; exit 4 ;;
 esac
 `
@@ -56,7 +57,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 44 // repo(5) + issue(9) + pr(13) + label(5) + webhook(1) + file(1) + workflow(1) + run(8) + profile(1)
+		const wantCount = 45 // repo(6) + issue(9) + pr(13) + label(5) + webhook(1) + file(1) + workflow(1) + run(8) + profile(1)
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -84,6 +85,31 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		}
 		if data["name"] != "repo-a" {
 			t.Errorf("CallTool() data = %v, want name=repo-a", data)
+		}
+	})
+
+	t.Run("repo_archive passes the repository to repo archive", func(t *testing.T) {
+		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name:      "repo_archive",
+			Arguments: map[string]any{"repo": "owner/repo-a"},
+		})
+		if err != nil {
+			t.Fatalf("CallTool() error: %v", err)
+		}
+		if callResult.IsError {
+			t.Fatalf("CallTool() IsError = true, want false: %v", callResult.Content)
+		}
+		text, ok := callResult.Content[0].(*mcp.TextContent)
+		if !ok {
+			t.Fatalf("CallTool() content[0] type = %T, want *mcp.TextContent", callResult.Content[0])
+		}
+
+		var data map[string]any
+		if err := json.Unmarshal([]byte(text.Text), &data); err != nil {
+			t.Fatalf("failed to unmarshal tool result: %v", err)
+		}
+		if data["full_name"] != "owner/repo-a" || data["archived"] != true {
+			t.Errorf("CallTool() data = %v, want full_name=owner/repo-a archived=true", data)
 		}
 	})
 
