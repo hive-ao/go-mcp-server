@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-10-20
+- - `gitlab-mcp` `project_archive`·`project_unarchive` 툴 추가(81개 → 83개). 상세는 `changelog/20261020.md`.
 - `github-mcp` `repo_archive` 툴 추가(아카이브만, 해제는 GitHub 웹에서 사람이 한다, 44개 → 45개). 상세는 `changelog/20261020.md`.
 
 ## 2026-10-18

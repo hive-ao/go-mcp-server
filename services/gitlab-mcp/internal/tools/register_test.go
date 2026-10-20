@@ -24,6 +24,8 @@ func newFakeGitlabCLI(t *testing.T) string {
 	script := `#!/bin/sh
 case "$1 $2 $3" in
   "mr view 1") echo '{"status":"success","data":{"iid":1,"title":"fix bug"}}' ;;
+  "project archive grp/app") echo '{"status":"success","data":{"path_with_namespace":"grp/app","archived":true}}' ;;
+  "project unarchive grp/app") echo '{"status":"success","data":{"path_with_namespace":"grp/app","archived":false}}' ;;
   *) echo '{"status":"error","error":{"code":"404","message":"not found"}}'; exit 4 ;;
 esac
 `
@@ -57,7 +59,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 81
+		const wantCount = 83
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -98,6 +100,32 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		}
 		if !callResult.IsError {
 			t.Errorf("CallTool() IsError = false, want true for a not-found response")
+		}
+	})
+
+	t.Run("project archive and unarchive shell out with the project path", func(t *testing.T) {
+		for tool, want := range map[string]bool{"project_archive": true, "project_unarchive": false} {
+			callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+				Name:      tool,
+				Arguments: map[string]any{"project": "grp/app"},
+			})
+			if err != nil {
+				t.Fatalf("CallTool(%s) error: %v", tool, err)
+			}
+			if callResult.IsError {
+				t.Fatalf("CallTool(%s) IsError = true, want false", tool)
+			}
+			text, ok := callResult.Content[0].(*mcp.TextContent)
+			if !ok {
+				t.Fatalf("CallTool(%s) content[0] type = %T, want *mcp.TextContent", tool, callResult.Content[0])
+			}
+			var data map[string]any
+			if err := json.Unmarshal([]byte(text.Text), &data); err != nil {
+				t.Fatalf("failed to unmarshal %s result: %v", tool, err)
+			}
+			if data["archived"] != want {
+				t.Errorf("CallTool(%s) data[archived] = %v, want %v", tool, data["archived"], want)
+			}
 		}
 	})
 
