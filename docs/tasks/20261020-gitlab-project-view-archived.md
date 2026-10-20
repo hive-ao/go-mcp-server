@@ -18,4 +18,4 @@
 
 ## 진행 상태
 
-- [x] CLI archived 필드 — #83a2a098, 9d3a54a·232721c(로컬 브랜치 feat/project-view-archived)  - [ ] gitlab CLI 릴리스 v0.6.1  - [ ] MCP 릴리스  - [ ] 설치·abfi-organization 계획자 알림  - [ ] github-cli repo view archived
+- [x] CLI archived 필드 — #83a2a098, 9d3a54a·232721c(로컬 브랜치 feat/project-view-archived)  - [ ] gitlab CLI 릴리스 v0.6.1  - [ ] MCP 릴리스  - [ ] 설치·abfi-organization 계획자 알림  - [x] github-cli repo view archived — #8496b772, e4ab382·b0d69c1(로컬 브랜치 feat/repo-view-archived, worktree go-github-cli-repo-view-archived)  - [ ] github 릴리스(push·PR·태그·`GITHUB_CLI_VERSION`) — 미승인, 결정으로 올림
