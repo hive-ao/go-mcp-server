@@ -41,6 +41,12 @@ type RepoUpdateInput struct {
 	DefaultBranch string `json:"default_branch,omitempty" jsonschema:"new default branch"`
 }
 
+// RepoArchiveInput is the input for the repo_archive tool.
+type RepoArchiveInput struct {
+	climcp.ProfileInput
+	Repo string `json:"repo" jsonschema:"repository in owner/repo form"`
+}
+
 func registerRepo(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "repo_list",
@@ -82,5 +88,12 @@ func registerRepo(s *mcp.Server, bin string) {
 		args = appendStr(args, "--visibility", in.Visibility)
 		args = appendStr(args, "--default-branch", in.DefaultBranch)
 		return args
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "repo_archive",
+		Description: "Archive a GitHub repository (it becomes read-only). The GitHub API cannot unarchive; a human must unarchive it in the GitHub web UI (Settings > Danger Zone)",
+	}, bin, func(in RepoArchiveInput) []string {
+		return []string{"repo", "archive", in.Repo}
 	})
 }
