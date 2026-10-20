@@ -17,4 +17,4 @@
 
 ## 진행 상태
 
-- [x] ① SDK (PR #13 병합 be6fee3, 태그 pkg/gitlab/v0.13.0·pkg/github/v0.9.0)  - [x] ② gitlab CLI (PR #6 병합 f199285, 태그 v0.6.0, Release 통과)  - [x] ② github CLI (PR #5 병합 7d2e806, 태그 v0.4.0, Release 통과)  - [x] ③ MCP (PR #20 병합 cffd400, 태그 v0.8.0, gitlab-cli v0.6.0·github-cli v0.4.0)  - [ ] ④ 설치·알림
+- [x] ① SDK (PR #13 병합 be6fee3, 태그 pkg/gitlab/v0.13.0·pkg/github/v0.9.0)  - [x] ② gitlab CLI (PR #6 병합 f199285, 태그 v0.6.0, Release 통과)  - [x] ② github CLI (PR #5 병합 7d2e806, 태그 v0.4.0, Release 통과)  - [x] ③ MCP (PR #20 병합 cffd400, 태그 v0.8.0, gitlab-cli v0.6.0·github-cli v0.4.0)  - [x] ④ 설치·알림 (카탈로그 gitlab·github v0.8.0, CLI v0.6.0·v0.4.0 설치, abfi-organization 계획자 9bc23fb3에 알림 2026-10-20)

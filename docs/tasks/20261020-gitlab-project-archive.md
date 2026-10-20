@@ -34,4 +34,4 @@ SDK `pkg/gitlab` 태그 → CLI의 SDK 의존 버전 올림·CLI 태그 → `ser
 
 ## 진행 상태
 
-- [x] 1 SDK (77f9448, SDK 저장소 feat/aws-codedeploy 브랜치 위 — 태그 전에 브랜치/PR 정리 필요)  - [x] 2 CLI (7d8777d, feat/pipeline-create 위 — go.mod SDK 버전 미올림, 태그 뒤 올려야 HEAD 단독 빌드됨)  - [x] 3 MCP (bd867f5)  - [ ] 릴리스·설치  - [ ] abfi-organization 계획자에 알림
+- [x] 1 SDK (77f9448, SDK 저장소 feat/aws-codedeploy 브랜치 위 — 태그 전에 브랜치/PR 정리 필요)  - [x] 2 CLI (7d8777d, feat/pipeline-create 위 — go.mod SDK 버전 미올림, 태그 뒤 올려야 HEAD 단독 빌드됨)  - [x] 3 MCP (bd867f5)  - [x] 릴리스·설치  - [x] abfi-organization 계획자에 알림 (20261020-archive-release.md)
