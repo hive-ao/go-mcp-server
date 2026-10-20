@@ -30,4 +30,4 @@ SDK `pkg/github` 태그 → CLI SDK 의존 올림·태그 → `GITHUB_CLI_VERSIO
 
 ## 진행 상태
 
-- [ ] 1 SDK  - [ ] 2 CLI  - [ ] 3 MCP  - [ ] 릴리스·설치
+- [x] 1 SDK (71698cd, feat/aws-codedeploy 브랜치 위 — 태그 전 정리 필요)  - [ ] 2 CLI  - [ ] 3 MCP  - [ ] 릴리스·설치
