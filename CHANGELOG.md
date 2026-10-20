@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-10-20
+- `github-mcp` `repo_archive` 툴 추가(아카이브만, 해제는 GitHub 웹에서 사람이 한다, 44개 → 45개). 상세는 `changelog/20261020.md`.
+
 ## 2026-10-18
 - `aws-mcp` `profile` 설명을 aws-ro-cli 설정 프로필 기준으로 정정(`~/.aws`·표준 체인 안내 제거), `profile_list` 툴 추가(거부 스텁 포함 9개 → 10개). 상세는 `changelog/20261018.md`.
 - `gitlab-mcp`·`github-mcp`의 CLI 고정 버전을 프로필 지원 릴리스(gitlab-cli v0.4.0, github-cli v0.3.0)로 갱신. 상세는 `changelog/20261018.md`.
