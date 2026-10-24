@@ -3,6 +3,8 @@
 package tools
 
 import (
+	"strconv"
+
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
 )
@@ -21,6 +23,18 @@ type ProjectListInput struct {
 type ProjectViewInput struct {
 	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"GitLab project path (group/project)"`
+}
+
+// ProjectCIUpdateInput is the input for the project_ci_update tool. Only the
+// fields that are provided change.
+type ProjectCIUpdateInput struct {
+	climcp.ProfileInput
+	Project                              string `json:"project" jsonschema:"GitLab project path (group/project)"`
+	BuildTimeout                         int    `json:"build_timeout,omitempty" jsonschema:"job timeout in seconds"`
+	CIConfigPath                         string `json:"ci_config_path,omitempty" jsonschema:"CI config file path, e.g. .gitlab-ci.yml"`
+	DefaultGitDepth                      *int   `json:"default_git_depth,omitempty" jsonschema:"default git clone depth (0 = full clone)"`
+	PipelineVariablesMinimumOverrideRole string `json:"pipeline_variables_minimum_override_role,omitempty" jsonschema:"minimum role allowed to set pipeline variables: no_one_allowed, developer, maintainer, or owner"`
+	RestrictUserDefinedVariables         *bool  `json:"restrict_user_defined_variables,omitempty" jsonschema:"restrict user-defined variables (legacy setting)"`
 }
 
 func registerProject(s *mcp.Server, bin string) {
@@ -58,5 +72,26 @@ func registerProject(s *mcp.Server, bin string) {
 		Description: "Unarchive a GitLab project (restores write access)",
 	}, bin, func(in ProjectViewInput) []string {
 		return []string{"project", "unarchive", in.Project}
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "project_ci_view",
+		Description: "Show a GitLab project's CI/CD settings (job timeout, CI config path, pipeline variables minimum override role, etc.)",
+	}, bin, func(in ProjectViewInput) []string {
+		return []string{"project", "ci", "view", in.Project}
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "project_ci_update",
+		Description: "Update a GitLab project's CI/CD settings — only the provided fields change",
+	}, bin, func(in ProjectCIUpdateInput) []string {
+		args := []string{"project", "ci", "update", in.Project}
+		args = appendInt(args, "--build-timeout", in.BuildTimeout)
+		args = appendStr(args, "--ci-config-path", in.CIConfigPath)
+		if in.DefaultGitDepth != nil {
+			args = append(args, "--default-git-depth="+strconv.Itoa(*in.DefaultGitDepth))
+		}
+		args = appendStr(args, "--pipeline-variables-minimum-override-role", in.PipelineVariablesMinimumOverrideRole)
+		return appendOptBool(args, "--restrict-user-defined-variables", in.RestrictUserDefinedVariables)
 	})
 }

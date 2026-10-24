@@ -49,6 +49,12 @@ type LabelDeleteInput struct {
 	Name    string `json:"name" jsonschema:"label name"`
 }
 
+// ScheduleDeleteInput is the input for the pipeline_schedule_delete tool (always refused).
+type ScheduleDeleteInput struct {
+	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project)"`
+	ID      int    `json:"id" jsonschema:"pipeline schedule ID"`
+}
+
 func registerDelete(s *mcp.Server) {
 	climcp.RegisterRefusedTool[ProjectDeleteInput](s, &mcp.Tool{
 		Name:        "project_delete",
@@ -79,4 +85,9 @@ func registerDelete(s *mcp.Server) {
 		Name:        "label_delete",
 		Description: "Delete a GitLab label (always refused — irreversible, requires a human)",
 	}, "label delete는 지원하지 않습니다: 라벨을 삭제하면 그 라벨이 붙어 있던 모든 이슈·MR에서 연결이 되돌릴 수 없이 사라집니다. GitLab 웹 UI에서 사람이 직접 삭제해야 합니다")
+
+	climcp.RegisterRefusedTool[ScheduleDeleteInput](s, &mcp.Tool{
+		Name:        "pipeline_schedule_delete",
+		Description: "Delete a GitLab pipeline schedule (always refused — requires a human; use pipeline_schedule_update with active=false to stop it)",
+	}, "pipeline schedule delete는 지원하지 않습니다: 스케줄 삭제는 지원하지 않는 작업입니다. 멈추기만 하면 되면 pipeline_schedule_update로 active=false를 주세요 — 정말 지워야 하면 사람이 GitLab 프로젝트 > Build > Pipeline schedules에서 직접 삭제해야 합니다")
 }
