@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-10-24
+- `gitlab-mcp` 파이프라인 스케줄 툴(`pipeline_schedule_list`·`_view`·`_create`·`_update`·`_run`), 프로젝트 CI/CD 설정 툴(`project_ci_view`·`project_ci_update`), 스케줄 삭제 거부 툴(`pipeline_schedule_delete`) 추가(83개 → 91개). 상세는 `changelog/20261024.md`.
+- `gitlab-mcp` `pipeline_schedule_update`에 입력 `unset_variables`(→ `--unset-var`, 스케줄 변수 떼기) 추가. 감싸는 `gitlab-cli`에 `--unset-var`가 필요하다.
+- `github-mcp` Actions 설정 툴 추가 — `variable_list`·`variable_get`·`variable_set`, `workflow_enable`·`workflow_disable`·`workflow_run`, `actions_permission_view`·`actions_permission_update`, 삭제 거부 스텁 `variable_delete`(45개 → 54개). 상세는 `changelog/20261024.md`.
+- `gitlab-mcp`가 받는 gitlab-cli를 v0.7.0, `github-mcp`가 받는 github-cli를 v0.5.0으로 올림(스케줄·CI 설정·`--unset-var`, Actions 변수·워크플로·권한 명령 지원). MCP v0.9.0. 상세는 `changelog/20261024.md`.
+
 ## 2026-10-20
 - `gitlab-mcp` `project_archive`·`project_unarchive` 툴 추가(81개 → 83개). 상세는 `changelog/20261020.md`.
 - `github-mcp` `repo_archive` 툴 추가(아카이브만, 해제는 GitHub 웹에서 사람이 한다, 44개 → 45개). 상세는 `changelog/20261020.md`.

@@ -25,6 +25,12 @@ type LabelDeleteInput struct {
 	Name string `json:"name,omitempty" jsonschema:"label name github-cli would delete"`
 }
 
+// VariableDeleteInput is the input for the variable_delete tool (always refused).
+type VariableDeleteInput struct {
+	Repo string `json:"repo,omitempty" jsonschema:"repository (owner/repo) github-cli would target"`
+	Name string `json:"name,omitempty" jsonschema:"Actions variable name github-cli would delete"`
+}
+
 func registerDelete(s *mcp.Server) {
 	climcp.RegisterRefusedTool[RepoDeleteInput](s, &mcp.Tool{
 		Name:        "repo_delete",
@@ -35,4 +41,9 @@ func registerDelete(s *mcp.Server) {
 		Name:        "label_delete",
 		Description: "Delete a GitHub label (always refused — irreversible, requires a human)",
 	}, "label_delete는 지원하지 않습니다: 그 라벨이 붙어 있던 모든 이슈·PR 연결이 되돌릴 수 없이 사라지는 작업입니다. GitHub 웹 UI의 Issues > Labels에서 사람이 직접 삭제해야 합니다")
+
+	climcp.RegisterRefusedTool[VariableDeleteInput](s, &mcp.Tool{
+		Name:        "variable_delete",
+		Description: "Delete a GitHub Actions repository variable (always refused — requires a human)",
+	}, "variable_delete는 지원하지 않습니다: 그 변수를 쓰는 워크플로가 다음 실행부터 값을 잃습니다. GitHub 저장소의 Settings > Secrets and variables > Actions > Variables에서 사람이 직접 삭제해야 합니다")
 }
