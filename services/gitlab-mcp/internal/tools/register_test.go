@@ -26,6 +26,7 @@ case "$1 $2 $3" in
   "mr view 1") echo '{"status":"success","data":{"iid":1,"title":"fix bug"}}' ;;
   "project archive grp/app") echo '{"status":"success","data":{"path_with_namespace":"grp/app","archived":true}}' ;;
   "project unarchive grp/app") echo '{"status":"success","data":{"path_with_namespace":"grp/app","archived":false}}' ;;
+  "pipeline schedule "*|"project ci "*) printf '{"status":"success","data":{"argv":"%s"}}\n' "$*" ;;
   *) echo '{"status":"error","error":{"code":"404","message":"not found"}}'; exit 4 ;;
 esac
 `
@@ -59,7 +60,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 83
+		const wantCount = 91
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -126,6 +127,61 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 			if data["archived"] != want {
 				t.Errorf("CallTool(%s) data[archived] = %v, want %v", tool, data["archived"], want)
 			}
+		}
+	})
+
+	t.Run("schedule and CI settings tools pass their flags to the CLI", func(t *testing.T) {
+		cases := []struct {
+			tool string
+			args map[string]any
+			want string
+		}{
+			{"pipeline_schedule_list", map[string]any{"project": "grp/app"}, "pipeline schedule list --project grp/app"},
+			{"pipeline_schedule_view", map[string]any{"id": 7}, "pipeline schedule view 7"},
+			{"pipeline_schedule_create", map[string]any{
+				"description": "expire", "ref": "main", "cron": "0 3 * * *", "cron_timezone": "Asia/Seoul",
+				"active": false, "inputs": []string{"job=expire"}, "variables": []string{"A=1", "B=2"},
+			}, "pipeline schedule create --description expire --ref main --cron 0 3 * * * --cron-timezone Asia/Seoul --active=false --input job=expire --var A=1 --var B=2"},
+			{"pipeline_schedule_update", map[string]any{"id": 7, "cron": "0 4 * * *", "inputs": []string{"job=expire"}},
+				"pipeline schedule update 7 --cron 0 4 * * * --input job=expire"},
+			{"pipeline_schedule_run", map[string]any{"id": 7}, "pipeline schedule run 7 --yes"},
+			{"project_ci_view", map[string]any{"project": "grp/app"}, "project ci view grp/app"},
+			{"project_ci_update", map[string]any{
+				"project": "grp/app", "pipeline_variables_minimum_override_role": "no_one_allowed", "default_git_depth": 0,
+			}, "project ci update grp/app --default-git-depth=0 --pipeline-variables-minimum-override-role no_one_allowed"},
+		}
+		for _, c := range cases {
+			callResult, err := session.CallTool(ctx, &mcp.CallToolParams{Name: c.tool, Arguments: c.args})
+			if err != nil {
+				t.Fatalf("CallTool(%s) error: %v", c.tool, err)
+			}
+			if callResult.IsError {
+				t.Fatalf("CallTool(%s) IsError = true, content: %v", c.tool, callResult.Content)
+			}
+			text := callResult.Content[0].(*mcp.TextContent).Text
+			var data map[string]string
+			if err := json.Unmarshal([]byte(text), &data); err != nil {
+				t.Fatalf("failed to unmarshal %s result %q: %v", c.tool, text, err)
+			}
+			if want := c.want + " --agent --json"; data["argv"] != want {
+				t.Errorf("%s argv = %q, want %q", c.tool, data["argv"], want)
+			}
+		}
+	})
+
+	t.Run("pipeline_schedule_delete is refused without shelling out", func(t *testing.T) {
+		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name:      "pipeline_schedule_delete",
+			Arguments: map[string]any{"id": 7},
+		})
+		if err != nil {
+			t.Fatalf("CallTool() error: %v", err)
+		}
+		if !callResult.IsError {
+			t.Fatal("CallTool() IsError = false, want true")
+		}
+		if text := callResult.Content[0].(*mcp.TextContent).Text; !strings.Contains(text, "Pipeline schedules") {
+			t.Errorf("text = %q, want it to point to Build > Pipeline schedules", text)
 		}
 	})
 

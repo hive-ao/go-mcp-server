@@ -10,6 +10,7 @@ import "github.com/modelcontextprotocol/go-sdk/mcp"
 func RegisterAll(s *mcp.Server, bin string) {
 	registerMR(s, bin)
 	registerPipeline(s, bin)
+	registerSchedule(s, bin)
 	registerComment(s, bin)
 	registerDiscussion(s, bin)
 	registerProfile(s, bin)
