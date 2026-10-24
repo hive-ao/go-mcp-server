@@ -307,6 +307,11 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `pipeline_job_cancel` | `pipeline job cancel` | 쓰기 (되돌릴 수 있음 — `pipeline_job_retry`, 2026-07-22 신설) |
 | `pipeline_job_play` | `pipeline job play` | 쓰기 (되돌릴 수 있음 — `pipeline_job_cancel`로 실행 후 취소 가능, 2026-09-10 신설) |
 | `pipeline_job_trace` | `pipeline job trace` | 읽기 (job 실패 로그, 2026-07-22 신설) |
+| `pipeline_schedule_list`/`view` | `pipeline schedule list`/`view` | 읽기 (2026-10-24 신설) |
+| `pipeline_schedule_create`/`update` | `pipeline schedule create`/`update` | 쓰기 (되돌릴 수 있음 — cron·ref·inputs·변수, 2026-10-24 신설) |
+| `pipeline_schedule_run` | `pipeline schedule run --yes` | 쓰기 (되돌릴 수 있음 — `pipeline_cancel`, 2026-10-24 신설) |
+| `pipeline_schedule_delete` | — | **항상 거부** (CLI에도 삭제 명령 없음 — 웹 UI Build › Pipeline schedules) |
+| `project_ci_view`/`update` | `project ci view`/`update` | 읽기/쓰기 (되돌릴 수 있음 — `ci_pipeline_variables_minimum_override_role` 등, 2026-10-24 신설) |
 | `comment_list` | `comment list` | 읽기 |
 | `comment_create` | `comment create` | 쓰기 (`--body` 필수화) |
 | `comment_update` | `comment update` | 쓰기 (`--body` 필수화) |
@@ -546,6 +551,12 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `run_cancel` | `run cancel` | 쓰기 (되돌릴 수 있음 — `run_rerun`, 2026-07-22 신설) |
 | `run_job_rerun` | `run job rerun` | 쓰기 (되돌릴 수 있음, 2026-07-22 신설) |
 | `run_job_log` | `run job log` | 읽기 (job 실패 로그, 2026-07-22 신설. CLI가 URL을 직접 GET해 내용을 반환) |
+| `workflow_enable`/`disable` | `workflow enable`/`disable` | 쓰기 (서로 되돌림, 2026-10-24 신설) |
+| `workflow_run` | `workflow run --ref --yes` | 쓰기 (되돌릴 수 있음 — `run_cancel`, inputs는 `--input KEY=VALUE`, 2026-10-24 신설) |
+| `variable_list`/`get` | `variable list`/`get` | 읽기 (Actions 저장소 변수, 2026-10-24 신설) |
+| `variable_set` | `variable set` | 쓰기 (되돌릴 수 있음 — 생성·수정 겸용 upsert, 2026-10-24 신설) |
+| `variable_delete` | — | **항상 거부** (CLI에는 `variable delete`가 있지만 감싸지 않음 — Settings › Secrets and variables › Actions) |
+| `actions_permission_view`/`update` | `actions permission view`/`update` | 읽기/쓰기 (되돌릴 수 있음, 2026-10-24 신설) |
 | `profile_list` | `config profile list` | 읽기. 프로필 이름·호스트·기본 여부(토큰 없음) |
 | `repo_delete` | `repo delete` | **항상 거부** (CLI 자체도 이미 거부) |
 | `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부) |

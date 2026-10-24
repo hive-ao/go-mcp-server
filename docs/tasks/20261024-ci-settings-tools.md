@@ -42,7 +42,7 @@
 
 ## 진행 상태
 
-- [ ] gitlab-mcp — #a643b56e (선행 go-gitlab-cli #9b9a85b0)
-- [ ] github-mcp — #420ef305 (선행 go-github-cli #720e7242)
-- [ ] 릴리스(CLI 핀 올림·PR·태그·설치) — 사람 결정, CLI 릴리스 뒤
-- [ ] `docs/mcp-design.md` 도구 목록 — 계획자
+- [x] gitlab-mcp — #a643b56e, b79cb69(로컬 브랜치 feat/gitlab-mcp-ci-settings, worktree /Volumes/Develop/workspace/devtools/.wt-gitlab-ci), 83→91개. CLI e3fd79e(go-gitlab-cli feat/pipeline-create) 기준
+- [x] github-mcp — #420ef305, 6a7abd5(로컬 브랜치 feat/github-mcp-actions-settings), 45→54개. CLI 68d7859 기준 — 실제 이름은 `variable list/get/set`(upsert)·`actions permission`
+- [ ] 릴리스 — 사람 결정. 순서: SDK ArchiveProject 태그 → gitlab-cli·github-cli 릴리스(그 저장소 계획자) → 두 브랜치 PR에 `GITLAB_CLI_VERSION`·`GITHUB_CLI_VERSION` 올림 → MCP 태그 → 카탈로그 설치 → terraform-ephemeral-env E9 보류 두 건
+- [x] `docs/mcp-design.md` 도구 표 — 계획자
