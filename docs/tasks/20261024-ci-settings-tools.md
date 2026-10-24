@@ -48,3 +48,4 @@
 - [x] `docs/mcp-design.md` 도구 표 — 계획자
 - [ ] 스케줄 변수 떼기(`pipeline schedule update --unset-variable`류) — terraform-ephemeral-env 계획자 요청(10-24, #9b9a85b0 스레드). 판단: 삭제 정책 대상 아님 → `pipeline_schedule_update` 입력으로 감싼다. go-gitlab-cli 할일 id가 오면 선행으로 걸어 MCP 할일을 올린다
 - 릴리스 할일: CLI #987a99b9(gitlab-cli)·#a561074e(github-cli) 넘김 → MCP v0.9.0 #653fdd6c(결정 8a201f63 승인). 설치·E9 알림은 계획자
+- 스케줄 변수 떼기: CLI #c6c6af04(go-gitlab-cli 백로그) → MCP #7c39e607. MCP 릴리스는 #2db60fbb로 재등록(선행에 #7c39e607 추가, 구 #653fdd6c 중단)
