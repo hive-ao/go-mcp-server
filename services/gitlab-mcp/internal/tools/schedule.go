@@ -49,6 +49,7 @@ type ScheduleUpdateInput struct {
 	Active       *bool    `json:"active,omitempty" jsonschema:"activate (true) or deactivate (false) the schedule"`
 	Inputs       []string `json:"inputs,omitempty" jsonschema:"inputs as KEY=VALUE entries — only the named inputs are added or changed"`
 	Variables    []string `json:"variables,omitempty" jsonschema:"CI variables as KEY=VALUE entries — updated if present, created otherwise"`
+	UnsetVars    []string `json:"unset_variables,omitempty" jsonschema:"schedule CI variable keys to remove (only keys the schedule has); re-add with variables"`
 }
 
 func registerSchedule(s *mcp.Server, bin string) {
@@ -84,7 +85,7 @@ func registerSchedule(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "pipeline_schedule_update",
-		Description: "Update a GitLab pipeline schedule — only the provided fields change (cron, ref, active, inputs, variables)",
+		Description: "Update a GitLab pipeline schedule — only the provided fields change (cron, ref, active, inputs, variables, unset_variables)",
 	}, bin, func(in ScheduleUpdateInput) []string {
 		args := []string{"pipeline", "schedule", "update", strconv.Itoa(in.ID)}
 		args = appendStr(args, "--project", in.Project)
@@ -94,7 +95,8 @@ func registerSchedule(s *mcp.Server, bin string) {
 		args = appendStr(args, "--cron-timezone", in.CronTimezone)
 		args = appendOptBool(args, "--active", in.Active)
 		args = appendStrSlice(args, "--input", in.Inputs)
-		return appendStrSlice(args, "--var", in.Variables)
+		args = appendStrSlice(args, "--var", in.Variables)
+		return appendStrSlice(args, "--unset-var", in.UnsetVars)
 	})
 
 	climcp.RegisterCLITool(s, &mcp.Tool{

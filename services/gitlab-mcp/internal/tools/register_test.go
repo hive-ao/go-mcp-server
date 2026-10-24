@@ -144,6 +144,8 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 			}, "pipeline schedule create --description expire --ref main --cron 0 3 * * * --cron-timezone Asia/Seoul --active=false --input job=expire --var A=1 --var B=2"},
 			{"pipeline_schedule_update", map[string]any{"id": 7, "cron": "0 4 * * *", "inputs": []string{"job=expire"}},
 				"pipeline schedule update 7 --cron 0 4 * * * --input job=expire"},
+			{"pipeline_schedule_update", map[string]any{"id": 7, "variables": []string{"A=1"}, "unset_variables": []string{"EPH_JOB", "OLD"}},
+				"pipeline schedule update 7 --var A=1 --unset-var EPH_JOB --unset-var OLD"},
 			{"pipeline_schedule_run", map[string]any{"id": 7}, "pipeline schedule run 7 --yes"},
 			{"project_ci_view", map[string]any{"project": "grp/app"}, "project ci view grp/app"},
 			{"project_ci_update", map[string]any{
