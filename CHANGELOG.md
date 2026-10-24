@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-10-24
+- `gitlab-mcp` 파이프라인 스케줄 툴(`pipeline_schedule_list`·`_view`·`_create`·`_update`·`_run`), 프로젝트 CI/CD 설정 툴(`project_ci_view`·`project_ci_update`), 스케줄 삭제 거부 툴(`pipeline_schedule_delete`) 추가(83개 → 91개). 상세는 `changelog/20261024.md`.
+
 ## 2026-10-20
 - `gitlab-mcp` `project_archive`·`project_unarchive` 툴 추가(81개 → 83개). 상세는 `changelog/20261020.md`.
 - `github-mcp` `repo_archive` 툴 추가(아카이브만, 해제는 GitHub 웹에서 사람이 한다, 44개 → 45개). 상세는 `changelog/20261020.md`.
