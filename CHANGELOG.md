@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-10-24
+- `github-mcp` Actions 설정 툴 추가 — `variable_list`·`variable_get`·`variable_set`, `workflow_enable`·`workflow_disable`·`workflow_run`, `actions_permission_view`·`actions_permission_update`, 삭제 거부 스텁 `variable_delete`(45개 → 54개). 상세는 `changelog/20261024.md`.
+
 ## 2026-10-20
 - `gitlab-mcp` `project_archive`·`project_unarchive` 툴 추가(81개 → 83개). 상세는 `changelog/20261020.md`.
 - `github-mcp` `repo_archive` 툴 추가(아카이브만, 해제는 GitHub 웹에서 사람이 한다, 44개 → 45개). 상세는 `changelog/20261020.md`.
