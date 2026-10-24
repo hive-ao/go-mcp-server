@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -24,6 +25,8 @@ func newFakeGitHubCLI(t *testing.T) string {
 case "$1 $2" in
   "repo view") echo '{"status":"success","data":{"name":"repo-a","full_name":"owner/repo-a"}}' ;;
   "repo archive") echo "{\"status\":\"success\",\"data\":{\"full_name\":\"$3\",\"archived\":true}}" ;;
+  "variable set") echo "{\"status\":\"success\",\"data\":{\"name\":\"$3\",\"value\":\"$5\"}}" ;;
+  "workflow run"|"workflow enable"|"actions permission") echo "{\"status\":\"success\",\"data\":{\"argv\":\"$*\"}}" ;;
   *) echo '{"status":"error","error":{"code":"404","message":"not found"}}'; exit 4 ;;
 esac
 `
@@ -57,7 +60,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 45 // repo(6) + issue(9) + pr(13) + label(5) + webhook(1) + file(1) + workflow(1) + run(8) + profile(1)
+		const wantCount = 54 // repo(6) + issue(9) + pr(13) + label(5) + webhook(1) + file(1) + workflow(1) + run(8) + variable(4) + workflow toggle/run(3) + actions(2) + profile(1)
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -110,6 +113,74 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		}
 		if data["full_name"] != "owner/repo-a" || data["archived"] != true {
 			t.Errorf("CallTool() data = %v, want full_name=owner/repo-a archived=true", data)
+		}
+	})
+
+	// callData calls a tool and returns the decoded data of its success envelope.
+	callData := func(t *testing.T, name string, args map[string]any) map[string]any {
+		t.Helper()
+		res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
+		if err != nil {
+			t.Fatalf("CallTool(%s) error: %v", name, err)
+		}
+		if res.IsError {
+			t.Fatalf("CallTool(%s) IsError = true: %v", name, res.Content)
+		}
+		text, ok := res.Content[0].(*mcp.TextContent)
+		if !ok {
+			t.Fatalf("CallTool(%s) content[0] type = %T", name, res.Content[0])
+		}
+		var data map[string]any
+		if err := json.Unmarshal([]byte(text.Text), &data); err != nil {
+			t.Fatalf("failed to unmarshal %s result: %v", name, err)
+		}
+		return data
+	}
+
+	t.Run("variable_set passes name and value", func(t *testing.T) {
+		data := callData(t, "variable_set", map[string]any{"repo": "owner/repo-a", "name": "DEPLOY_ENV", "value": "prod"})
+		if data["name"] != "DEPLOY_ENV" || data["value"] != "prod" {
+			t.Errorf("variable_set data = %v, want name=DEPLOY_ENV value=prod", data)
+		}
+	})
+
+	t.Run("workflow_run passes workflow, ref and inputs", func(t *testing.T) {
+		data := callData(t, "workflow_run", map[string]any{"workflow": "deploy.yml", "ref": "main", "inputs": []string{"env=prod", "dry=true"}})
+		argv, _ := data["argv"].(string)
+		for _, want := range []string{"workflow run deploy.yml", "--ref main", "--input env=prod", "--input dry=true"} {
+			if !strings.Contains(argv, want) {
+				t.Errorf("workflow_run argv = %q, want it to contain %q", argv, want)
+			}
+		}
+	})
+
+	t.Run("workflow_enable passes the workflow", func(t *testing.T) {
+		data := callData(t, "workflow_enable", map[string]any{"workflow": "ci.yml"})
+		if argv, _ := data["argv"].(string); !strings.Contains(argv, "workflow enable ci.yml") {
+			t.Errorf("workflow_enable argv = %q", argv)
+		}
+	})
+
+	t.Run("actions_permission_update passes explicit false and only set fields", func(t *testing.T) {
+		data := callData(t, "actions_permission_update", map[string]any{"enabled": false, "default_workflow_permissions": "read"})
+		argv, _ := data["argv"].(string)
+		for _, want := range []string{"actions permission update", "--enabled=false", "--default-workflow-permissions read"} {
+			if !strings.Contains(argv, want) {
+				t.Errorf("actions_permission_update argv = %q, want it to contain %q", argv, want)
+			}
+		}
+		if strings.Contains(argv, "--allowed-actions") || strings.Contains(argv, "--verified-allowed") {
+			t.Errorf("actions_permission_update argv = %q, must not pass unset fields", argv)
+		}
+	})
+
+	t.Run("variable_delete is refused without shelling out", func(t *testing.T) {
+		res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "variable_delete", Arguments: map[string]any{"name": "DEPLOY_ENV"}})
+		if err != nil {
+			t.Fatalf("CallTool() error: %v", err)
+		}
+		if !res.IsError {
+			t.Fatal("variable_delete IsError = false, want true")
 		}
 	})
 
