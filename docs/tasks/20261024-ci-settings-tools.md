@@ -47,5 +47,5 @@
 - [ ] 릴리스 — 사람 결정. 순서: SDK ArchiveProject 태그 → gitlab-cli·github-cli 릴리스(그 저장소 계획자) → 두 브랜치 PR에 `GITLAB_CLI_VERSION`·`GITHUB_CLI_VERSION` 올림 → MCP 태그 → 카탈로그 설치 → terraform-ephemeral-env E9 보류 두 건
 - [x] `docs/mcp-design.md` 도구 표 — 계획자
 - [x] 스케줄 변수 떼기(`pipeline schedule update --unset-var KEY`(여러 번, go-gitlab-cli 계획자 확정)) — terraform-ephemeral-env 계획자 요청(10-24, #9b9a85b0 스레드). 판단: 삭제 정책 대상 아님 → `pipeline_schedule_update` 입력으로 감싼다. go-gitlab-cli 할일 id가 오면 선행으로 걸어 MCP 할일을 올린다
-- 릴리스 할일: CLI #987a99b9(gitlab-cli, v0.7.0 예정·PR #8)·#a561074e(github-cli, v0.5.0 완료 10-24) 넘김 → MCP v0.9.0 #653fdd6c(결정 8a201f63 승인). 설치·E9 알림은 계획자
+- 릴리스 할일: CLI #987a99b9(gitlab-cli, v0.7.0 완료 10-24·run 40064936141)·#a561074e(github-cli, v0.5.0 완료 10-24) 넘김 → MCP v0.9.0 #653fdd6c(결정 8a201f63 승인). 설치·E9 알림은 계획자
 - 스케줄 변수 떼기: CLI #c6c6af04 완료(54bc2eb) → MCP #7c39e607 완료(f9e2cb9, feat/gitlab-mcp-ci-settings). MCP 릴리스는 #2db60fbb로 재등록(선행에 #7c39e607 추가, 구 #653fdd6c 중단)
