@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-10-26
+- `gitlab-mcp` 프로젝트 트리거·CI 변수 툴(`project_trigger_list`·`project_trigger_create`·`project_variable_list`·`project_variable_set`)과 삭제 거부 툴(`project_variable_delete`·`project_trigger_delete`) 추가(91개 → 97개). 상세는 `changelog/20261026.md`.
+
 ## 2026-10-24
 - `gitlab-mcp` 파이프라인 스케줄 툴(`pipeline_schedule_list`·`_view`·`_create`·`_update`·`_run`), 프로젝트 CI/CD 설정 툴(`project_ci_view`·`project_ci_update`), 스케줄 삭제 거부 툴(`pipeline_schedule_delete`) 추가(83개 → 91개). 상세는 `changelog/20261024.md`.
 - `gitlab-mcp` `pipeline_schedule_update`에 입력 `unset_variables`(→ `--unset-var`, 스케줄 변수 떼기) 추가. 감싸는 `gitlab-cli`에 `--unset-var`가 필요하다.

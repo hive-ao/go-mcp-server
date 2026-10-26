@@ -26,7 +26,7 @@ case "$1 $2 $3" in
   "mr view 1") echo '{"status":"success","data":{"iid":1,"title":"fix bug"}}' ;;
   "project archive grp/app") echo '{"status":"success","data":{"path_with_namespace":"grp/app","archived":true}}' ;;
   "project unarchive grp/app") echo '{"status":"success","data":{"path_with_namespace":"grp/app","archived":false}}' ;;
-  "pipeline schedule "*|"project ci "*) printf '{"status":"success","data":{"argv":"%s"}}\n' "$*" ;;
+  "pipeline schedule "*|"project ci "*|"project trigger "*|"project variable "*) printf '{"status":"success","data":{"argv":"%s"}}\n' "$*" ;;
   *) echo '{"status":"error","error":{"code":"404","message":"not found"}}'; exit 4 ;;
 esac
 `
@@ -60,7 +60,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 91
+		const wantCount = 97
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -151,6 +151,16 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 			{"project_ci_update", map[string]any{
 				"project": "grp/app", "pipeline_variables_minimum_override_role": "no_one_allowed", "default_git_depth": 0,
 			}, "project ci update grp/app --default-git-depth=0 --pipeline-variables-minimum-override-role no_one_allowed"},
+			{"project_trigger_list", map[string]any{"project": "grp/app"}, "project trigger list grp/app"},
+			{"project_trigger_create", map[string]any{"project": "grp/app", "description": "notify", "out": "/tmp/tok"},
+				"project trigger create grp/app --description notify --out /tmp/tok"},
+			{"project_variable_list", map[string]any{"project": "grp/app"}, "project variable list grp/app"},
+			{"project_variable_set", map[string]any{
+				"project": "grp/app", "key": "EPH_NOTIFY_TOKEN", "value_file": "/tmp/tok",
+				"protected": true, "masked": true, "type": "env_var", "environment_scope": "prod",
+			}, "project variable set grp/app EPH_NOTIFY_TOKEN --value-file /tmp/tok --protected --masked --type env_var --environment-scope prod"},
+			{"project_variable_set", map[string]any{"project": "grp/app", "key": "K", "value": "v", "raw": true},
+				"project variable set grp/app K --value v --raw"},
 		}
 		for _, c := range cases {
 			callResult, err := session.CallTool(ctx, &mcp.CallToolParams{Name: c.tool, Arguments: c.args})
@@ -167,6 +177,40 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 			}
 			if want := c.want + " --agent --json"; data["argv"] != want {
 				t.Errorf("%s argv = %q, want %q", c.tool, data["argv"], want)
+			}
+		}
+	})
+
+	t.Run("project_trigger_create without out fails before shelling out", func(t *testing.T) {
+		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name:      "project_trigger_create",
+			Arguments: map[string]any{"project": "grp/app"},
+		})
+		if err == nil && !callResult.IsError {
+			t.Fatal("CallTool() succeeded without out, want a schema validation failure")
+		}
+	})
+
+	t.Run("variable and trigger delete tools are refused", func(t *testing.T) {
+		cases := []struct {
+			tool string
+			args map[string]any
+			want string
+		}{
+			{"project_variable_delete", map[string]any{"project": "grp/app", "key": "K"}, "Variables"},
+			{"project_trigger_delete", map[string]any{"project": "grp/app", "id": 3}, "Pipeline trigger tokens"},
+		}
+		for _, c := range cases {
+			tool, want := c.tool, c.want
+			callResult, err := session.CallTool(ctx, &mcp.CallToolParams{Name: tool, Arguments: c.args})
+			if err != nil {
+				t.Fatalf("CallTool(%s) error: %v", tool, err)
+			}
+			if !callResult.IsError {
+				t.Fatalf("CallTool(%s) IsError = false, want true", tool)
+			}
+			if text := callResult.Content[0].(*mcp.TextContent).Text; !strings.Contains(text, want) {
+				t.Errorf("%s text = %q, want it to mention %q", tool, text, want)
 			}
 		}
 	})

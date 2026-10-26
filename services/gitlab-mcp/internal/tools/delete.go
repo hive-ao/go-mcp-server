@@ -55,6 +55,18 @@ type ScheduleDeleteInput struct {
 	ID      int    `json:"id" jsonschema:"pipeline schedule ID"`
 }
 
+// ProjectVariableDeleteInput is the input for the project_variable_delete tool (always refused).
+type ProjectVariableDeleteInput struct {
+	Project string `json:"project" jsonschema:"GitLab project path (group/project)"`
+	Key     string `json:"key" jsonschema:"variable key"`
+}
+
+// ProjectTriggerDeleteInput is the input for the project_trigger_delete tool (always refused).
+type ProjectTriggerDeleteInput struct {
+	Project string `json:"project" jsonschema:"GitLab project path (group/project)"`
+	ID      int    `json:"id,omitempty" jsonschema:"trigger ID"`
+}
+
 func registerDelete(s *mcp.Server) {
 	climcp.RegisterRefusedTool[ProjectDeleteInput](s, &mcp.Tool{
 		Name:        "project_delete",
@@ -90,4 +102,14 @@ func registerDelete(s *mcp.Server) {
 		Name:        "pipeline_schedule_delete",
 		Description: "Delete a GitLab pipeline schedule (always refused — requires a human; use pipeline_schedule_update with active=false to stop it)",
 	}, "pipeline schedule delete는 지원하지 않습니다: 스케줄 삭제는 지원하지 않는 작업입니다. 멈추기만 하면 되면 pipeline_schedule_update로 active=false를 주세요 — 정말 지워야 하면 사람이 GitLab 프로젝트 > Build > Pipeline schedules에서 직접 삭제해야 합니다")
+
+	climcp.RegisterRefusedTool[ProjectVariableDeleteInput](s, &mcp.Tool{
+		Name:        "project_variable_delete",
+		Description: "Delete a GitLab project CI/CD variable (always refused — irreversible, requires a human)",
+	}, "project variable delete는 지원하지 않습니다: 변수 삭제는 지원하지 않는 작업입니다. 사람이 GitLab 프로젝트 > Settings > CI/CD > Variables에서 직접 삭제해야 합니다")
+
+	climcp.RegisterRefusedTool[ProjectTriggerDeleteInput](s, &mcp.Tool{
+		Name:        "project_trigger_delete",
+		Description: "Delete a GitLab pipeline trigger token (always refused — irreversible, requires a human)",
+	}, "project trigger delete는 지원하지 않습니다: 트리거 토큰 삭제는 지원하지 않는 작업입니다. 사람이 GitLab 프로젝트 > Settings > CI/CD > Pipeline trigger tokens에서 직접 삭제해야 합니다")
 }
