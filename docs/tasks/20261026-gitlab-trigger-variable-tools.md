@@ -37,6 +37,6 @@
 
 ## 진행 상태
 
-- [ ] gitlab-mcp 도구 — 할일 등록 대기
+- [ ] gitlab-mcp 도구 — #ade57dff (원문 #056c7a18에서 이음)
 - [ ] 릴리스 — gitlab-cli v0.8.0 뒤 `GITLAB_CLI_VERSION` 올림·MCP 태그·카탈로그 설치(사람 승인)
 - [ ] `docs/mcp-design.md` 도구 표 — 계획자
