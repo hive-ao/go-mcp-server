@@ -2,6 +2,7 @@
 
 ## 2026-11-03
 - `gitlab-mcp` 새 파이프라인 실행 툴 `pipeline_create` 추가(97개 → 98개) — `inputs`(JSON 객체, 형 유지)·`variables`. 상세는 `changelog/20261103.md`.
+- `gitlab-mcp`가 받는 gitlab-cli를 v0.9.0으로 올림(프로젝트 트리거·CI 변수·`pipeline create --input-json` 지원). MCP v0.10.0. 상세는 `changelog/20261103.md`.
 
 ## 2026-10-26
 - `gitlab-mcp` 프로젝트 트리거·CI 변수 툴(`project_trigger_list`·`project_trigger_create`·`project_variable_list`·`project_variable_set`)과 삭제 거부 툴(`project_variable_delete`·`project_trigger_delete`) 추가(91개 → 97개). 상세는 `changelog/20261026.md`.
