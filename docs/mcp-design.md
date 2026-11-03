@@ -312,6 +312,10 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `pipeline_schedule_run` | `pipeline schedule run --yes` | 쓰기 (되돌릴 수 있음 — `pipeline_cancel`, 2026-10-24 신설) |
 | `pipeline_schedule_delete` | — | **항상 거부** (CLI에도 삭제 명령 없음 — 웹 UI Build › Pipeline schedules) |
 | `project_ci_view`/`update` | `project ci view`/`update` | 읽기/쓰기 (되돌릴 수 있음 — `ci_pipeline_variables_minimum_override_role` 등, 2026-10-24 신설) |
+| `pipeline_create` | `pipeline create --yes` | 쓰기 (되돌릴 수 있음 — `pipeline_cancel`. `inputs`는 JSON 객체 → `--input-json`으로 형 유지, 2026-11-03 신설) |
+| `project_trigger_list`/`create` | `project trigger list`/`create --out` | 읽기/쓰기 (토큰은 `out` 파일에만, 응답에 없음 — 2026-10-26 신설) |
+| `project_variable_list`/`set` | `project variable list`/`set` | 읽기/쓰기 (값은 응답에 없음, 시크릿은 `value_file` — 2026-10-26 신설) |
+| `project_trigger_delete`·`project_variable_delete` | — | **항상 거부** (웹 UI Settings › CI/CD) |
 | `comment_list` | `comment list` | 읽기 |
 | `comment_create` | `comment create` | 쓰기 (`--body` 필수화) |
 | `comment_update` | `comment update` | 쓰기 (`--body` 필수화) |

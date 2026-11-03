@@ -29,6 +29,6 @@
 
 ## 진행 상태
 
-- [ ] gitlab-mcp `pipeline_create` — #387d5d51 (원문 #20232c8b에서 이음)
+- [x] gitlab-mcp `pipeline_create` — #387d5d51 완료 3ff7b26 (feat/gitlab-mcp-trigger-variable, 툴 98개, push 전)
 - [ ] 릴리스 — `GITLAB_CLI_VERSION` v0.9.0·MCP 태그·카탈로그 설치(사람 허락, #ade57dff 몫과 함께)
-- [ ] `docs/mcp-design.md`·스킬 도구 표 — 계획자
+- [x] `docs/mcp-design.md` 도구 표 — 계획자 (트리거·변수 포함)
