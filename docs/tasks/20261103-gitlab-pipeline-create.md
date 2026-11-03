@@ -30,5 +30,5 @@
 ## 진행 상태
 
 - [x] gitlab-mcp `pipeline_create` — #387d5d51 완료 3ff7b26 (feat/gitlab-mcp-trigger-variable, 툴 98개, push 전)
-- [ ] 릴리스 — #423d63c7 (v0.10.0, 결정 승인 11-03). 카탈로그 gitlab 설치·원문 #20232c8b 등록 세션 알림은 계획자
+- [x] 릴리스 — #423d63c7 완료 11-03: PR #23 병합 329fa60, 태그 v0.10.0, run 41570758668. 카탈로그 gitlab v0.10.0(CLI v0.9.0) 설치·verify ok, 원문 #20232c8b·#056c7a18 스레드에 알림. 남은 것: worktree .wt-gitlab-trigger-var·브랜치 feat/gitlab-mcp-trigger-variable 정리(사람)
 - [x] `docs/mcp-design.md` 도구 표 — 계획자 (트리거·변수 포함)
