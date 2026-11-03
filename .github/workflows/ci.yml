@@ -3,7 +3,6 @@ name: ci
 on:
   push:
     branches: ["**"]
-    tags: ["v*"]
   pull_request:
 
 env:
@@ -25,32 +24,3 @@ jobs:
           for m in pkg/climcp pkg/eventmcp services/gitlab-mcp services/dooray-mcp services/git-mcp services/github-mcp services/grafana-mcp services/kafka-mcp services/ga4-mcp services/cloudflare-mcp services/aws-mcp services/quality-mcp services/sonarqube-mcp services/youtube-mcp services/slack-mcp services/gitlab-webhook-mcp services/dooray-webhook-mcp services/github-poll-mcp services/gitlab-poll-mcp services/dooray-poll-mcp services/slack-poll-mcp; do
             (cd "$m" && go vet ./... && go test ./... && go build ./...) || exit 1
           done
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: pkg/climcp/go.mod
-          cache: false
-      - name: private module 인증
-        run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
-      - name: darwin·linux 바이너리 빌드 (stdio MCP 13개)
-        run: |
-          mkdir dist
-          for svc in gitlab-mcp dooray-mcp git-mcp github-mcp grafana-mcp kafka-mcp slack-mcp ga4-mcp cloudflare-mcp aws-mcp quality-mcp sonarqube-mcp youtube-mcp; do
-            for os in darwin linux; do
-              for arch in arm64 amd64; do
-                (cd "services/$svc" && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -ldflags="-s -w" -o "../../dist/$svc-$os-$arch" ./cmd/) || exit 1
-              done
-            done
-          done
-      - name: GitHub Release 발행
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist/* --title "${{ github.ref_name }}" --generate-notes
