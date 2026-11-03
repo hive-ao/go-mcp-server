@@ -26,6 +26,7 @@ case "$1 $2 $3" in
   "mr view 1") echo '{"status":"success","data":{"iid":1,"title":"fix bug"}}' ;;
   "project archive grp/app") echo '{"status":"success","data":{"path_with_namespace":"grp/app","archived":true}}' ;;
   "project unarchive grp/app") echo '{"status":"success","data":{"path_with_namespace":"grp/app","archived":false}}' ;;
+  "pipeline create "*) a=$(printf '%s' "$*" | sed 's/"/\\"/g'); printf '{"status":"success","data":{"argv":"%s"}}\n' "$a" ;;
   "pipeline schedule "*|"project ci "*|"project trigger "*|"project variable "*) printf '{"status":"success","data":{"argv":"%s"}}\n' "$*" ;;
   *) echo '{"status":"error","error":{"code":"404","message":"not found"}}'; exit 4 ;;
 esac
@@ -60,7 +61,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 97
+		const wantCount = 98
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -146,6 +147,11 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 				"pipeline schedule update 7 --cron 0 4 * * * --input job=expire"},
 			{"pipeline_schedule_update", map[string]any{"id": 7, "variables": []string{"A=1"}, "unset_variables": []string{"EPH_JOB", "OLD"}},
 				"pipeline schedule update 7 --var A=1 --unset-var EPH_JOB --unset-var OLD"},
+			{"pipeline_create", map[string]any{
+				"project": "grp/app", "ref": "main", "variables": []string{"A=1"},
+				"inputs": map[string]any{"job": "expire", "dry_run": true, "count": 3, "tags": []string{"a", "b"}},
+			}, `pipeline create --project grp/app --ref main --var A=1 --input-json count=3 --input-json dry_run=true --input-json job="expire" --input-json tags=["a","b"] --yes`},
+			{"pipeline_create", map[string]any{"ref": "main"}, "pipeline create --ref main --yes"},
 			{"pipeline_schedule_run", map[string]any{"id": 7}, "pipeline schedule run 7 --yes"},
 			{"project_ci_view", map[string]any{"project": "grp/app"}, "project ci view grp/app"},
 			{"project_ci_update", map[string]any{
