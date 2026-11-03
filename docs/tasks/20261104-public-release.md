@@ -75,6 +75,6 @@
 
 - [ ] go-mcp-server — #1dbb54b3 (선행)
 - [ ] go-dooray-cli — #dadaa6a8 (선행 #1dbb54b3)
-- [ ] CLI 12개 — 그 경로 계획자에게 백로그로 넘김(전부 선행 #1dbb54b3): aws 0c549696 · cloudflare 7c708183 · ga4 2f358e72 · git 61164a44 · github 866c4e8f · gitlab 49ea6c83 · grafana a9537981 · kafka c3e8f880 · quality 6aada2cc · slack 053605f1 · sonar 747403aa · youtube 749c0ed0
+- [ ] CLI 12개 — 그 경로 계획자에게 백로그로 넘김(전부 선행 #1dbb54b3): aws 0c549696→#6353fabf(그 경로 계획 docs/tasks/20261104-public-release.md, 첫 실행 v0.4.0 예상) · cloudflare 7c708183 · ga4 2f358e72 · git 61164a44 · github 866c4e8f · gitlab 49ea6c83 · grafana a9537981 · kafka c3e8f880 · quality 6aada2cc · slack 053605f1 · sonar 747403aa · youtube 749c0ed0
 - [ ] 머지 → 첫 실제 실행 확인(run id·잡 시간) — 계획자, 저장소마다
 - [ ] `RELEASE_DENY_PATTERNS` 14개 저장소 — 계획자
