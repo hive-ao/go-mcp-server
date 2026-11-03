@@ -73,7 +73,8 @@
 
 ## 진행 상태
 
-- [ ] go-mcp-server — #1dbb54b3 (선행)
+- [x] go-mcp-server — #1dbb54b3 완료 d591e02(검증 결과는 할일 메모: tools/list 13개 일반·garble 동일, garble 1플랫폼 38s). 태그 push는 점검 뒤로 옮겼다(점검 실패 때 태그가 남지 않게). PR #24 머지 ed588cd(11-04).
+  - 머지 push run 41681070934는 설계대로 건너뜀(v0.10.0 이후 코드 변경 없음). 첫 실제 실행은 workflow_dispatch(→ v0.10.1) — 보호 환경(prod)이라 `run-request`가 거절돼 사람이 친다. 미확인: 시크릿 HIVE_RELEASES_TOKEN·SDK_GITHUB_TOKEN 동작·잡 시간·hive-releases `mcp/v0.10.1`이 Latest가 아님.
 - [ ] go-dooray-cli — #dadaa6a8 (선행 #1dbb54b3)
 - [ ] CLI 12개 — 그 경로 계획자에게 백로그로 넘김(전부 선행 #1dbb54b3): aws 0c549696→#6353fabf(그 경로 계획 docs/tasks/20261104-public-release.md, 첫 실행 v0.4.0 예상) · cloudflare 7c708183 · ga4 2f358e72 · git 61164a44 · github 866c4e8f · gitlab 49ea6c83(todo로 승격, 그 경로 계획 docs/work-20261104-public-release.md 3dd55cad) · grafana a9537981 · kafka c3e8f880 · quality 6aada2cc · slack 053605f1 · sonar 747403aa · youtube 749c0ed0
 - [ ] 머지 → 첫 실제 실행 확인(run id·잡 시간) — 계획자, 저장소마다
