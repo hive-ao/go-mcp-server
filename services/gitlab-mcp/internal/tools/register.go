@@ -15,6 +15,8 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerDiscussion(s, bin)
 	registerProfile(s, bin)
 	registerProject(s, bin)
+	registerTrigger(s, bin)
+	registerVariable(s, bin)
 	registerGroup(s, bin)
 	registerFile(s, bin)
 	registerIssue(s, bin)
