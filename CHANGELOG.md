@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-04
+- `scripts/release/check-strings.sh`가 없는 파일을 통과시키던 문제(fail-open) 수정 — 파일이 없으면 오류로 실패한다. 상세는 `changelog/20261104.md`.
 - 릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그(feat→minor, 그 밖 patch)를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `mcp/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검(`scripts/release/check-strings.sh`)·tools/list 대조(`scripts/release/tools-list-diff.sh`). `ci.yml`의 `release` 잡·태그 트리거 삭제. 상세는 `changelog/20261104.md`.
 
 ## 2026-11-03
