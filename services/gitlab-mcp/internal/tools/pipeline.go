@@ -3,6 +3,8 @@
 package tools
 
 import (
+	"encoding/json"
+	"sort"
 	"strconv"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -31,6 +33,38 @@ type PipelineViewInput struct {
 	ID      int    `json:"id" jsonschema:"pipeline ID"`
 	Page    int    `json:"page,omitempty" jsonschema:"page number (default: 1) — used by pipeline_jobs only"`
 	PerPage int    `json:"per_page,omitempty" jsonschema:"items per page, max 100 (default: 20) — used by pipeline_jobs only"`
+}
+
+// PipelineCreateInput is the input for the pipeline_create tool.
+type PipelineCreateInput struct {
+	climcp.ProfileInput
+	Project   string         `json:"project,omitempty" jsonschema:"GitLab project path (group/project); omit to use the server's default project"`
+	Ref       string         `json:"ref" jsonschema:"branch or tag to run the new pipeline on"`
+	Variables []string       `json:"variables,omitempty" jsonschema:"pipeline CI variables as KEY=VALUE entries (rejected when the project disallows pipeline variables)"`
+	Inputs    map[string]any `json:"inputs,omitempty" jsonschema:"spec:inputs as a JSON object; values keep their type (boolean, number, array, string)"`
+}
+
+// pipelineCreateArgs builds the gitlab-cli arguments for pipeline_create.
+// Each input becomes --input-json KEY=<JSON value> in key order so the value
+// type is preserved and the argument order is deterministic.
+func pipelineCreateArgs(in PipelineCreateInput) []string {
+	args := []string{"pipeline", "create"}
+	args = appendStr(args, "--project", in.Project)
+	args = appendStr(args, "--ref", in.Ref)
+	args = appendStrSlice(args, "--var", in.Variables)
+	keys := make([]string, 0, len(in.Inputs))
+	for k := range in.Inputs {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		raw, err := json.Marshal(in.Inputs[k])
+		if err != nil {
+			continue
+		}
+		args = append(args, "--input-json", k+"="+string(raw))
+	}
+	return append(args, "--yes")
 }
 
 // PipelineJobInput is the input for the pipeline_job tool.
@@ -84,6 +118,11 @@ func registerPipeline(s *mcp.Server, bin string) {
 		args := []string{"pipeline", "job", "view", strconv.Itoa(in.JobID)}
 		return appendStr(args, "--project", in.Project)
 	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "pipeline_create",
+		Description: "Create (run) a new GitLab pipeline on a ref, with optional spec:inputs (typed JSON object) and CI variables",
+	}, bin, pipelineCreateArgs)
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "pipeline_retry",
