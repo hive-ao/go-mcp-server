@@ -8,6 +8,7 @@
 - "그냥 비공개 저장소 전체 일괄 명령으로 키를 넣어주면 되잖아."
 
 사전 결정(사람 11-04, 원문 #ff610c25): 승인 — "gofk"(해라) · "해라" · "아니다"(사람이 누르게 넘기지 말고 승인으로 올려라).
+사전 결정(사람 11-04 02:01, 결정 답 「추천대로」): ① #1dbb54b3이 끝나면 go-mcp-server ci/public-release PR을 만들어 main에 머지해 첫 자동 릴리스를 돌린다 — 한다. ② CLI 13개도 할일이 끝날 때마다 각 ci/public-release PR을 main에 머지해 첫 자동 릴리스를 돌린다 — 한다.
 논의 세션이 정한 것(원문 그대로 옮김): 원본마다 garble 빌드본을 hive-releases Release로 · 태그 접두어 `mcp/vX.Y.Z`·`<x>-cli/vX.Y.Z`(하이브는 접두어 없음) · 자산 이름 그대로 · main push 때 커밋 종류로 자동 태그(feat→minor, 그 밖→patch, 릴리스 대상 변경 없으면 안 함) · 사람이 태그 치는 단계 없음 · 공개 빌드본만 garble, Go·garble 버전 고정 · 업로드 전 바이너리 문자열 점검 · 빌드는 릴리스 대상 변경이 있을 때만.
 
 연결: 하이브 #cf80cef5(설치가 접두어로 Release를 고른다) · hive-node-packages #1920e992(명세가 hive-releases를 가리킨다, 이 묶음 완료가 선행) · 묶음 5a18883d「MCP 공개 릴리스」.
