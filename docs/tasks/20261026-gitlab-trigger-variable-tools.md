@@ -37,6 +37,6 @@
 
 ## 진행 상태
 
-- [ ] gitlab-mcp 도구 — #ade57dff (원문 #056c7a18에서 이음)
+- [x] gitlab-mcp 도구 — #ade57dff 완료 45075b0 (feat/gitlab-mcp-trigger-variable, push 전). 릴리스는 `20261103-gitlab-pipeline-create.md`와 함께 v0.9.0으로
 - [ ] 릴리스 — gitlab-cli v0.8.0 뒤 `GITLAB_CLI_VERSION` 올림·MCP 태그·카탈로그 설치(사람 승인)
 - [ ] `docs/mcp-design.md` 도구 표 — 계획자
