@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-04
+- 릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그(feat→minor, 그 밖 patch)를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `mcp/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검(`scripts/release/check-strings.sh`)·tools/list 대조(`scripts/release/tools-list-diff.sh`). `ci.yml`의 `release` 잡·태그 트리거 삭제. 상세는 `changelog/20261104.md`.
+
 ## 2026-11-03
 - `gitlab-mcp` 새 파이프라인 실행 툴 `pipeline_create` 추가(97개 → 98개) — `inputs`(JSON 객체, 형 유지)·`variables`. 상세는 `changelog/20261103.md`.
 - `gitlab-mcp`가 받는 gitlab-cli를 v0.9.0으로 올림(프로젝트 트리거·CI 변수·`pipeline create --input-json` 지원). MCP v0.10.0. 상세는 `changelog/20261103.md`.
