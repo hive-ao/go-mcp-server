@@ -1,34 +1,36 @@
 # MCP 서버 설계
 
+> CLI 13개는 `hive-ao/go-platform-cli`(비공개 모노레포)의 `cli/<이름>`으로 옮겼다(2026-11-04) — 옛 `go-<이름>-cli` 저장소를 가리키던 곳을 그 위치로 바꿨다. 공개 Release 태그·자산 이름은 그대로다.
+
 ## 목적
 
 기존에 각자 독립적으로 개발된 명령 프로그램(CLI)을 MCP(Model Context Protocol) 서버로 노출해, Claude Code·Codex 같은 MCP 호스트가 `mcp.json` 표준 설정만으로 이 명령들을 도구(tool)로 호출할 수 있게 한다.
 
 1차 대상:
 
-- `gitlab-cli` (`/Volumes/Develop/workspace/devtools/go-gitlab-cli`) → `services/gitlab-mcp`
-- `dooray-cli` (`/Volumes/Develop/workspace/devtools/go-dooray-cli`) → `services/dooray-mcp`
+- `gitlab-cli` (`go-platform-cli`의 `cli/gitlab`) → `services/gitlab-mcp`
+- `dooray-cli` (`go-platform-cli`의 `cli/dooray`) → `services/dooray-mcp`
 
 두 CLI 모두 이 저장소 밖의 별도 프로젝트로 계속 개발된다. CLI에 명령이 추가되면 해당 MCP 서버에도 대응하는 툴을 추가한다(자동 반영 아님, 아래 "왜 자동 미러링을 하지 않는가" 참고).
 
 **구현 완료.** `pkg/climcp`, `services/gitlab-mcp`(81개 툴, 2026-09-10 `pipeline_job_play` 추가), `services/dooray-mcp`(60개 툴, 2026-09-08 드라이브 18개 추가) 모두 이 설계대로 구현했다. 아래 내용은 설계 결정과 그 근거이며, 실제 코드가 최종 근거다.
 
-이후 `git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
+이후 `git-cli`(`go-platform-cli`의 `cli/git`) → `services/git-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-07-13). `git-cli`는 gitlab-cli/dooray-cli와 달리 여러 저장소를 한 번에 다루는 pass-through 도구라 envelope 모양이 다르다 — `data`가 단일 객체가 아니라 저장소별 결과 배열이다. 자세한 내용은 아래 "git-mcp: 저장소별 결과 배열" 절 참고.
 
-같은 날 `github-cli`(`/Volumes/Develop/workspace/devtools/go-github-cli`) → `services/github-mcp`(44개 툴)도 동일 패턴으로 추가했다(2026-07-13). `github-cli`는 gitlab-cli/dooray-cli와 동일하게 API 호출 1번 = 결과 1개 구조라 envelope 모양(단일 객체 `data`)도 동일하다 — git-mcp의 저장소별 배열 예외에 해당하지 않는다.
+같은 날 `github-cli`(`go-platform-cli`의 `cli/github`) → `services/github-mcp`(44개 툴)도 동일 패턴으로 추가했다(2026-07-13). `github-cli`는 gitlab-cli/dooray-cli와 동일하게 API 호출 1번 = 결과 1개 구조라 envelope 모양(단일 객체 `data`)도 동일하다 — git-mcp의 저장소별 배열 예외에 해당하지 않는다.
 
-`grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`) → `services/grafana-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-07-19). envelope 모양은 다른 넷과 동일(단일 객체 `data`)하지만, `grafana-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라 노출 툴이 전부 읽기 전용이고 `internal/tools/delete.go`(항상-거부 삭제 스텁)가 없다는 점이 다른 넷과 다르다. 2026-08-23에 Prometheus/Alerting/Annotations/Tempo 조회 18개를 추가해 10개 → 28개가 됐고, 2026-10-18에 `profile_list`를 더해 29개다 — 자세한 내용은 아래 "grafana-mcp" 절 참고.
+`grafana-cli`(`go-platform-cli`의 `cli/grafana`) → `services/grafana-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-07-19). envelope 모양은 다른 넷과 동일(단일 객체 `data`)하지만, `grafana-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라 노출 툴이 전부 읽기 전용이고 `internal/tools/delete.go`(항상-거부 삭제 스텁)가 없다는 점이 다른 넷과 다르다. 2026-08-23에 Prometheus/Alerting/Annotations/Tempo 조회 18개를 추가해 10개 → 28개가 됐고, 2026-10-18에 `profile_list`를 더해 29개다 — 자세한 내용은 아래 "grafana-mcp" 절 참고.
 
-`kafka-cli`(`/Users/sk.choi/develop/devtools/go-kafka-cli`) → `services/kafka-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-08-23). `kafka-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/kafka`)도 조회 전용이지만, grafana-mcp와 달리 `internal/tools/delete.go`(`topic_delete` 항상-거부 스텁 1개)가 있다 — 자세한 내용은 아래 "kafka-mcp" 절 참고.
+`kafka-cli`(`go-platform-cli`의 `cli/kafka`) → `services/kafka-mcp`(10개 툴)도 동일 패턴으로 추가했다(2026-08-23). `kafka-cli`가 감싸는 내부 SDK(`go-integrations-sdk/pkg/kafka`)도 조회 전용이지만, grafana-mcp와 달리 `internal/tools/delete.go`(`topic_delete` 항상-거부 스텁 1개)가 있다 — 자세한 내용은 아래 "kafka-mcp" 절 참고.
 
-`ga4-cli`(`go-ga4-cli`) → `services/ga4-mcp`(7개 툴)도 동일 패턴으로 추가했다(2026-10-09). 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이고 항상-거부 스텁이 없다 — 아래 "ga4-mcp" 절 참고.
-`cloudflare-cli`(`go-cloudflare-cli`) → `services/cloudflare-mcp`(툴 7개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "cloudflare-mcp" 절 참고.
-`aws-ro-cli`(`go-aws-cli`) → `services/aws-mcp`(툴 9개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "aws-mcp" 절 참고.
-`sonar-cli`(`go-sonar-cli`) → `services/sonarqube-mcp`(툴 7개, 전부 읽기 전용)도 같은 패턴이다(2026-10-10) — 아래 "sonarqube-mcp" 절 참고.
-`quality-cli`(`go-quality-cli`, SDK `go-integrations-sdk/pkg/coverage`) → `services/quality-mcp`(툴 2개)도 같은 패턴이다(2026-10-09) — 아래 "quality-mcp" 절 참고.
-`youtube-cli`(`go-youtube-cli`, SDK `go-integrations-sdk/pkg/youtube`) → `services/youtube-mcp`(툴 17개 + 거부 5개)도 같은 패턴이다(2026-10-09) — 아래 "youtube-mcp" 절 참고.
+`ga4-cli`(`go-platform-cli/cli/ga4`) → `services/ga4-mcp`(7개 툴)도 동일 패턴으로 추가했다(2026-10-09). 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이고 항상-거부 스텁이 없다 — 아래 "ga4-mcp" 절 참고.
+`cloudflare-cli`(`go-platform-cli/cli/cloudflare`) → `services/cloudflare-mcp`(툴 7개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "cloudflare-mcp" 절 참고.
+`aws-ro-cli`(`go-platform-cli/cli/aws`) → `services/aws-mcp`(툴 9개 + 거부 1개)도 같은 패턴이다(2026-10-09) — 아래 "aws-mcp" 절 참고.
+`sonar-cli`(`go-platform-cli/cli/sonar`) → `services/sonarqube-mcp`(툴 7개, 전부 읽기 전용)도 같은 패턴이다(2026-10-10) — 아래 "sonarqube-mcp" 절 참고.
+`quality-cli`(`go-platform-cli/cli/quality`, SDK `go-integrations-sdk/pkg/coverage`) → `services/quality-mcp`(툴 2개)도 같은 패턴이다(2026-10-09) — 아래 "quality-mcp" 절 참고.
+`youtube-cli`(`go-platform-cli/cli/youtube`, SDK `go-integrations-sdk/pkg/youtube`) → `services/youtube-mcp`(툴 17개 + 거부 5개)도 같은 패턴이다(2026-10-09) — 아래 "youtube-mcp" 절 참고.
 
-`slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`) → `services/slack-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
+`slack-cli`(`go-platform-cli`의 `cli/slack`) → `services/slack-mcp`(13개 툴)도 동일 패턴으로 추가했다(2026-08-23). 다른 다섯과 달리 이 서비스는 **쓰기(메시지 송신)가 존재 이유다** — `message_send`/`message_reply`/`dm_send`가 노출되며, `internal/tools/delete.go`(`message_delete` 항상-거부 스텁 1개)는 kafka-mcp와 같은 이유로 있다. Socket Mode(이벤트 수신)는 감싸는 SDK에 없어 어느 툴에도 없다 — 자세한 내용은 아래 "slack-mcp" 절 참고.
 
 ## 핵심 결정: 빌드된 CLI 바이너리를 서브프로세스로 실행한다
 
@@ -259,7 +261,7 @@ func registerMRCreate(s *mcp.Server, bin string) {
 
 ### 마크다운 파일 기반 명령 (Dooray) — 해결됨
 
-`dooray-cli`의 `post create/update`, `wiki create/update`는 로컬 마크다운 파일 경로를 인자로 받는다. 구현 단계에서 `go-dooray-cli/internal/mdparse`를 확인한 결과, frontmatter는 쓰지 않는다 — 첫 `# 제목` 줄을 subject로, **파일 전체 내용**(그 `#` 줄 포함)을 그대로 body로 사용하는 단순한 파서다.
+`dooray-cli`의 `post create/update`, `wiki create/update`는 로컬 마크다운 파일 경로를 인자로 받는다. 구현 단계에서 `go-platform-cli/cli/dooray/internal/mdparse`를 확인한 결과, frontmatter는 쓰지 않는다 — 첫 `# 제목` 줄을 subject로, **파일 전체 내용**(그 `#` 줄 포함)을 그대로 body로 사용하는 단순한 파서다.
 
 그래서 `climcp.RunWithTempFile(ctx, bin, args, content string)` + `RegisterCLIToolWithTempFile`을 추가해, MCP 입력의 `subject`/`body` 필드로 `# {subject}\n\n{body}\n` 형태의 임시 마크다운 파일을 만들고 그 경로를 CLI에 넘긴 뒤 삭제한다 (`services/dooray-mcp/internal/tools/markdown.go`의 `renderMarkdown`).
 
@@ -445,19 +447,19 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `drive_file_delete`(영구삭제) | *(CLI 명령 자체 없음)* | **항상 거부** — `drive_file_move`(`destination_folder_id: "trash"`) 사용 권장 |
 | `drive_shared_link_delete` | *(CLI 명령 자체 없음)* | **항상 거부** |
 
-`project_list`/`project_get`, `post_comment_get`, `wiki_comment_get`, `member_me`는 최초 화이트리스트에서 빠졌던 읽기 전용 명령이다 — 사용자가 실제 사용 중 "왜 읽기가 없냐"고 지적해 `go-dooray-cli/README.md`의 전체 커맨드 표를 다시 대조해 추가했다 (2026-07-08). `member_me`는 `member` 카테고리를 통째로 "관리자 권한"이라 제외했던 기존 사유가 잘못 적용된 사례였다 — README에 "Admin API 불필요"라고 명시돼 있다.
+`project_list`/`project_get`, `post_comment_get`, `wiki_comment_get`, `member_me`는 최초 화이트리스트에서 빠졌던 읽기 전용 명령이다 — 사용자가 실제 사용 중 "왜 읽기가 없냐"고 지적해 `go-platform-cli/cli/dooray/README.md`의 전체 커맨드 표를 다시 대조해 추가했다 (2026-07-08). `member_me`는 `member` 카테고리를 통째로 "관리자 권한"이라 제외했던 기존 사유가 잘못 적용된 사례였다 — README에 "Admin API 불필요"라고 명시돼 있다.
 
-**`tag list`/`get`/`create`/`group update`, `post tag set`를 뒤늦게 추가함(2026-07-16)**: 최초 화이트리스트 확정 때 "별도 논의 없었다"는 이유만으로 범위 밖에 뒀는데, 실사용 중 `post_list`/`post_get`이 `tags` 필터·워크플로 이름은 보여주면서 정작 그 값을 조회할 방법이 없다는 게 드러나 뒤늦게 채워 넣었다(`member_me`가 잘못된 사유로 빠졌던 것과 같은 종류의 공백 — 사용자 확인). SDK(`go-integrations-sdk/pkg/dooray/tag.go`)와 `go-dooray-cli`(`internal/cli/tag/`, `internal/cli/post/tag.go`)엔 이미 구현돼 있어 `dooray-mcp`에 툴 등록만 추가하면 됐다. `tag update`(이름/색상 변경)는 CLI 자체가 API 미지원으로 항상 거부하는 스텁이라 `project update`와 동일하게 노출하지 않았다 — "삭제가 아닌 항상-거부 CLI 스텁"은 `RegisterRefusedTool`로 노출하지 않는 기존 판단(project update/tag update 제외 근거)을 그대로 유지한다.
+**`tag list`/`get`/`create`/`group update`, `post tag set`를 뒤늦게 추가함(2026-07-16)**: 최초 화이트리스트 확정 때 "별도 논의 없었다"는 이유만으로 범위 밖에 뒀는데, 실사용 중 `post_list`/`post_get`이 `tags` 필터·워크플로 이름은 보여주면서 정작 그 값을 조회할 방법이 없다는 게 드러나 뒤늦게 채워 넣었다(`member_me`가 잘못된 사유로 빠졌던 것과 같은 종류의 공백 — 사용자 확인). SDK(`go-integrations-sdk/pkg/dooray/tag.go`)와 `go-platform-cli/cli/dooray`(`internal/cli/tag/`, `internal/cli/post/tag.go`)엔 이미 구현돼 있어 `dooray-mcp`에 툴 등록만 추가하면 됐다. `tag update`(이름/색상 변경)는 CLI 자체가 API 미지원으로 항상 거부하는 스텁이라 `project update`와 동일하게 노출하지 않았다 — "삭제가 아닌 항상-거부 CLI 스텁"은 `RegisterRefusedTool`로 노출하지 않는 기존 판단(project update/tag update 제외 근거)을 그대로 유지한다.
 
 **`member_search`를 추가함(2026-10-08)**: 메신저 DM이 organizationMemberId만 받는데 이름으로 찾을 길이 없어 "이름으로 보내"가 막혔다. Admin API 없이 일반 토큰의 `GET /common/v1/members`(필터 필수)로 SDK `SearchMembers` → CLI `member search` → 이 툴 순서로 채웠다. 같은 김에 `messenger_channel_members`는 이름·이메일을 기본으로 싣고, `messenger_channel_list`는 `with_names`일 때만 direct 채널 상대 이름을 붙인다(채널 수만큼 조회가 늘어서). 부서는 일반 API로 얻지 않는다. 경위는 `docs/tasks/20261008-dooray-member-search.md`.
 
 제외: `member list`/`member get`·`organization list`(Admin API 필요), `cache clear`, `project create`, `project update`/`tag update`(CLI가 항상 거부, 삭제류가 아니므로 굳이 노출하지 않음) — 관리자 권한 또는 API 미지원 스텁. `messenger`·`project_list`/`get`·`*_comment_get`·`member_me`는 애초 화이트리스트 확정 시 범위 밖이었다가 이후 사용자 지적으로 추가했다. 삭제류(`post_delete` 등)는 제외가 아니라 항상-거부 툴로 등록한다.
 
-**`workflow_list`를 추가함(2026-07-16)**: `post_workflow`는 처음부터 있었지만 그 `workflow_id`를 조회할 방법이 SDK/CLI/MCP 어디에도 없었다 — 태그 공백과 증상은 같지만(`post_get`/`post_list`가 이름만 보여주고 ID를 조회할 방법이 없었음) 원인은 다르다. 태그는 SDK/CLI에 이미 구현이 있었던 반면, 워크플로는 SDK 자체에 조회 함수가 없어 `go-integrations-sdk`(`pkg/dooray/workflow.go`, `ListWorkflows`, `v0.3.0`) → `go-dooray-cli`(`workflow list`, `v0.2.0`) → 이 저장소 순서로 3개 저장소를 모두 고쳐야 했다. `post_workflow`/`post_get`/`post_list`의 `Description`에도 `workflow_list`를 먼저 호출하라는 안내를 추가했다.
+**`workflow_list`를 추가함(2026-07-16)**: `post_workflow`는 처음부터 있었지만 그 `workflow_id`를 조회할 방법이 SDK/CLI/MCP 어디에도 없었다 — 태그 공백과 증상은 같지만(`post_get`/`post_list`가 이름만 보여주고 ID를 조회할 방법이 없었음) 원인은 다르다. 태그는 SDK/CLI에 이미 구현이 있었던 반면, 워크플로는 SDK 자체에 조회 함수가 없어 `go-integrations-sdk`(`pkg/dooray/workflow.go`, `ListWorkflows`, `v0.3.0`) → `go-platform-cli/cli/dooray`(`workflow list`, `v0.2.0`) → 이 저장소 순서로 3개 저장소를 모두 고쳐야 했다. `post_workflow`/`post_get`/`post_list`의 `Description`에도 `workflow_list`를 먼저 호출하라는 안내를 추가했다.
 
 **토큰(사용자) 여럿 — `profile` 입력(2026-10-14)**: 모든 dooray-mcp 툴(삭제 거부 스텁 제외)이 선택 입력 `profile`을 받아 `dooray-cli --profile <이름>`으로 넘긴다(생략하면 붙지 않아 기존과 동일). gitlab-mcp와 같은 `climcp.ProfileInput` 임베드 방식이고 `profile_list`가 `config profile list`를 감싼다. 쓰기 툴은 토큰 주인 이름으로 나가므로 툴 설명이 `member_me`로 확인하라고 안내한다. 계획: [20261014-dooray-profile.md](tasks/20261014-dooray-profile.md).
 
-**드라이브(Drive) 16개 툴 + 항상-거부 2개를 추가함(2026-09-08)**: 사용자가 두레이 드라이브 연동을 SDK/CLI/MCP 세 저장소 모두에 요청해, `go-integrations-sdk`(`pkg/dooray/drive.go`) → `go-dooray-cli`(`drive`/`drive file`/`drive folder`/`drive shared-link`) → 이 저장소 순서로 구현했다. `drive_file_upload`/`drive_file_update`/`drive_file_download`는 위 "바이너리 파일 기반 명령" 절의 신규 헬퍼(`RunWithNamedFile`/`RunWithOutputFile`)를 쓴다. `drive_file_delete`(영구삭제)/`drive_shared_link_delete`는 대응하는 CLI 명령 자체가 없다(SDK가 정책상 제공하지 않아 CLI도 커맨드를 안 만듦) — 그래도 `kafka-mcp`의 `topic_delete`(CLI에 삭제 커맨드가 없어도 삭제 요청이 실제로 들어올 개연성이 높아 항상-거부 스텁을 둔 사례)와 같은 이유로 두 툴 다 화이트리스트에 올리고 `RegisterRefusedTool`로 등록했다. SDK가 아직 실 토큰으로 검증되지 않아(`go-integrations-sdk/docs/tasks/20260908-dooray-drive-sdk.md`의 "오픈 이슈") 이 세 저장소 모두 실 API 호출 검증은 남아 있다.
+**드라이브(Drive) 16개 툴 + 항상-거부 2개를 추가함(2026-09-08)**: 사용자가 두레이 드라이브 연동을 SDK/CLI/MCP 세 저장소 모두에 요청해, `go-integrations-sdk`(`pkg/dooray/drive.go`) → `go-platform-cli/cli/dooray`(`drive`/`drive file`/`drive folder`/`drive shared-link`) → 이 저장소 순서로 구현했다. `drive_file_upload`/`drive_file_update`/`drive_file_download`는 위 "바이너리 파일 기반 명령" 절의 신규 헬퍼(`RunWithNamedFile`/`RunWithOutputFile`)를 쓴다. `drive_file_delete`(영구삭제)/`drive_shared_link_delete`는 대응하는 CLI 명령 자체가 없다(SDK가 정책상 제공하지 않아 CLI도 커맨드를 안 만듦) — 그래도 `kafka-mcp`의 `topic_delete`(CLI에 삭제 커맨드가 없어도 삭제 요청이 실제로 들어올 개연성이 높아 항상-거부 스텁을 둔 사례)와 같은 이유로 두 툴 다 화이트리스트에 올리고 `RegisterRefusedTool`로 등록했다. SDK가 아직 실 토큰으로 검증되지 않아(`go-integrations-sdk/docs/tasks/20260908-dooray-drive-sdk.md`의 "오픈 이슈") 이 세 저장소 모두 실 API 호출 검증은 남아 있다.
 
 **업무 기능을 확장함(2026-07-26)**: 담당자·참조자 지정, 일정
 메타데이터, 공식 목록 필터 전체, 단계 관리와 상·하위 조회를 SDK → CLI
@@ -503,7 +505,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 }
 ```
 
-`pkg/climcp.Run()`은 envelope의 `status`가 `"error"`일 때만 실패로 취급하고 `data`를 버린다 — 이 동작은 수정하지 않았다. 대신 `git-cli` 쪽에서 **저장소 일부의 실패를 envelope 전체의 실패로 승격시키지 않도록** 설계했다(`go-git-cli`의 `docs/design.md` "AI 에이전트 모드" 참고). 즉 git-mcp 툴을 호출하는 AI는 `IsError`뿐 아니라 `data[].success`/`data[].blocked` 필드도 함께 확인해야 개별 저장소의 실제 결과를 알 수 있다 — 각 툴의 `Description`에 이 점을 명시했다.
+`pkg/climcp.Run()`은 envelope의 `status`가 `"error"`일 때만 실패로 취급하고 `data`를 버린다 — 이 동작은 수정하지 않았다. 대신 `git-cli` 쪽에서 **저장소 일부의 실패를 envelope 전체의 실패로 승격시키지 않도록** 설계했다(`go-platform-cli/cli/git`의 `docs/design.md` "AI 에이전트 모드" 참고). 즉 git-mcp 툴을 호출하는 AI는 `IsError`뿐 아니라 `data[].success`/`data[].blocked` 필드도 함께 확인해야 개별 저장소의 실제 결과를 알 수 있다 — 각 툴의 `Description`에 이 점을 명시했다.
 
 ### github-mcp
 
@@ -513,7 +515,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 - `repo_create`/`repo_update` — webhook·protected_branches drift 재적용 부수효과가 있지만(`project_create`/`update` 제외 판단과 유사한 상황) 포함.
 - `webhook_apply` — 저장소에 실제 webhook을 등록하는 쓰기지만 포함.
 
-**`repo_create`/`repo_update`는 코드 변경 없이 Actions Secrets 지원까지 자동으로 이어받는다(2026-07-13)**: `go-github-cli`가 `repo.secrets` config를 `applyExtras`로 반영하도록 바뀌면(`go-github-cli/docs/work-20260713-3.md`), `github-mcp`는 그 CLI를 서브프로세스로 그대로 호출할 뿐이라 별도 MCP 코드 수정 없이 동일하게 동작한다 — `go-gitlab-cli`의 `project.variables`(같은 날 신설)도 같은 이유로 `gitlab-mcp` 코드 변경이 필요 없지만, `gitlab-mcp`는 애초에 `project_create`/`project_update` 툴 자체를 노출하지 않아(위 "제외" 참고) 이 기능을 MCP로 호출할 경로가 없다 — 필요해지면 `project_create`/`update` 노출 여부부터 별도로 재검토해야 한다.
+**`repo_create`/`repo_update`는 코드 변경 없이 Actions Secrets 지원까지 자동으로 이어받는다(2026-07-13)**: `go-platform-cli/cli/github`가 `repo.secrets` config를 `applyExtras`로 반영하도록 바뀌면(`go-platform-cli/cli/github/docs/work-20260713-3.md`), `github-mcp`는 그 CLI를 서브프로세스로 그대로 호출할 뿐이라 별도 MCP 코드 수정 없이 동일하게 동작한다 — `go-platform-cli/cli/gitlab`의 `project.variables`(같은 날 신설)도 같은 이유로 `gitlab-mcp` 코드 변경이 필요 없지만, `gitlab-mcp`는 애초에 `project_create`/`project_update` 툴 자체를 노출하지 않아(위 "제외" 참고) 이 기능을 MCP로 호출할 경로가 없다 — 필요해지면 `project_create`/`update` 노출 여부부터 별도로 재검토해야 한다.
 
 | 툴 | github-cli 호출 | 비고 |
 |---|---|---|
@@ -550,7 +552,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `repo_delete` | `repo delete` | **항상 거부** (CLI 자체도 이미 거부) |
 | `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부) |
 
-제외: `pr_delete`/`issue_delete`/`issue_comment_delete`/`pr_comment_delete` — CLI 자체에 명령이 없다(GitHub API에 애초에 이슈/PR 삭제 엔드포인트가 없거나 SDK가 감싸지 않음). `pr review resolve`에 대응하는 것도 없다 — GitHub가 GraphQL로만 지원해 `go-github-cli`가 아직 감싸지 않았다(`go-github-cli/docs/design.md` "현재 구현 한계" 참고).
+제외: `pr_delete`/`issue_delete`/`issue_comment_delete`/`pr_comment_delete` — CLI 자체에 명령이 없다(GitHub API에 애초에 이슈/PR 삭제 엔드포인트가 없거나 SDK가 감싸지 않음). `pr review resolve`에 대응하는 것도 없다 — GitHub가 GraphQL로만 지원해 `go-platform-cli/cli/github`가 아직 감싸지 않았다(`go-platform-cli/cli/github/docs/design.md` "현재 구현 한계" 참고).
 
 **`run_rerun`/`run_cancel`/`run_job_rerun`을 별도 논의 없이 포함한 이유(2026-07-22)**: `gitlab-mcp`의 `pipeline_retry`/`pipeline_cancel`(위 참고)과 동일한 근거 — 재시도로 취소를, 취소로 실행 중이던 재시도를 서로 되돌릴 수 있어 `pr_merge`(되돌릴 수 없어 별도 논의)와 다른 등급이다. `run_job_log`는 SDK(`pkg/github`)가 presigned URL만 반환하는 것과 달리 CLI가 그 URL을 직접 GET해 로그 내용을 반환하므로, `pipeline_job_trace`와 동일하게 순수 읽기 툴로 분류한다.
 
@@ -558,7 +560,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 ### grafana-mcp
 
-`grafana-cli`는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라, CLI 자체에 생성·수정·삭제 명령이 원천적으로 없다 — `gitlab-mcp`의 `mr_delete`처럼 "CLI 명령은 있지만 항상 거부"하는 스텁조차 만들 근거가 없다(호출할 SDK 함수 자체가 없음, `go-grafana-cli/docs/design.md` "비자명한 설계 결정" 참고). 그래서 화이트리스트도 다른 넷과 달리 삭제류 절이 없다 — 노출 툴 전부가 읽기다.
+`grafana-cli`는 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라, CLI 자체에 생성·수정·삭제 명령이 원천적으로 없다 — `gitlab-mcp`의 `mr_delete`처럼 "CLI 명령은 있지만 항상 거부"하는 스텁조차 만들 근거가 없다(호출할 SDK 함수 자체가 없음, `go-platform-cli/cli/grafana/docs/design.md` "비자명한 설계 결정" 참고). 그래서 화이트리스트도 다른 넷과 달리 삭제류 절이 없다 — 노출 툴 전부가 읽기다.
 
 **2026-08-23 확장:** Prometheus/Alerting/Annotations/Tempo 조회 18개 추가(10개 → 28개). 조회 전용 방침은 그대로다. Incidents·OnCall·Sift·Pyroscope는 이 Grafana 인스턴스에 플러그인·데이터소스가 없어 범위에서 뺐다(2026-08-23 확인, `docs/features/grafana-mcp.md` 참고).
 
@@ -621,7 +623,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 ### ga4-mcp
 
-`ga4-cli`(`go-ga4-cli`)가 감싸는 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이고 `analytics.readonly` 스코프 하나만 쓰므로 삭제·쓰기 명령이 원천적으로 없다 — 항상-거부 스텁도 두지 않는다(GA4 속성·전환 이벤트 삭제 요청이 들어올 개연성이 낮다). 인증(서비스 계정 키·ADC)은 CLI 설정이 소유하고 MCP는 자격증명을 모른다. 속성은 `property`(생략하면 CLI의 기본 속성)로 지정한다. 설계 근거: `docs/tasks/20261009-ga4-mcp.md`.
+`ga4-cli`(`go-platform-cli/cli/ga4`)가 감싸는 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이고 `analytics.readonly` 스코프 하나만 쓰므로 삭제·쓰기 명령이 원천적으로 없다 — 항상-거부 스텁도 두지 않는다(GA4 속성·전환 이벤트 삭제 요청이 들어올 개연성이 낮다). 인증(서비스 계정 키·ADC)은 CLI 설정이 소유하고 MCP는 자격증명을 모른다. 속성은 `property`(생략하면 CLI의 기본 속성)로 지정한다. 설계 근거: `docs/tasks/20261009-ga4-mcp.md`.
 
 | 툴 | ga4-cli 호출 | 비고 |
 |---|---|---|
@@ -639,7 +641,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 ### sonarqube-mcp
 
-`sonar-cli`(`go-sonar-cli`)가 감싸는 내부 SDK(`go-integrations-sdk/pkg/sonarqube`)가 조회 전용이라 삭제·쓰기 명령이 없다 — 항상-거부 스텁도 두지 않는다. 자체 설치형(Server)과 SonarQube Cloud를 같은 툴로 지원하며, 어느 인스턴스인지는 CLI 프로필(`url`·`token`·`type`·`organization`)이 정하고 툴은 `profile` 입력으로 고른다. 인증은 CLI 설정이 소유하고 MCP는 자격증명을 모른다. 설계 근거: `docs/tasks/20261009-sonarqube-mcp.md`.
+`sonar-cli`(`go-platform-cli/cli/sonar`)가 감싸는 내부 SDK(`go-integrations-sdk/pkg/sonarqube`)가 조회 전용이라 삭제·쓰기 명령이 없다 — 항상-거부 스텁도 두지 않는다. 자체 설치형(Server)과 SonarQube Cloud를 같은 툴로 지원하며, 어느 인스턴스인지는 CLI 프로필(`url`·`token`·`type`·`organization`)이 정하고 툴은 `profile` 입력으로 고른다. 인증은 CLI 설정이 소유하고 MCP는 자격증명을 모른다. 설계 근거: `docs/tasks/20261009-sonarqube-mcp.md`.
 
 토큰 절약 기본값은 이 서버가 정한다 — `issue_list`는 새 코드 + 심각도 `HIGH,BLOCKER,CRITICAL` + 50건이 기본이고(`new_code=false`·`severity=ALL`·`limit`으로 넓힘), `coverage_files`는 새 코드 + 20개, `uncovered_lines`는 소스 본문 없이 줄 번호만 돌려준다.
 
@@ -657,7 +659,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 ### cloudflare-mcp
 
-`cloudflare-cli`(`go-cloudflare-cli`, SDK `go-integrations-sdk/pkg/cloudflare`는 공식 `cloudflare-go/v4` 래퍼)는 조회와 **DNS 레코드 추가 하나**만 한다. 추가는 기존 것을 바꾸거나 없애지 않고 같은 타입·이름이 있으면 `conflict`로 만들지 않으므로 "위험하지 않은 생성"으로 노출한다. 레코드 수정·삭제는 CLI에 없고, `dns_record_delete`는 항상-거부 스텁이다. 인증(API 토큰)은 CLI 프로필이 소유하고 MCP는 모른다. 모든 툴은 `profile`(CLI 프로필=계정)을 받고 생략하면 기본 프로필이다. 설계 근거: `docs/tasks/20261009-cloudflare-mcp.md`.
+`cloudflare-cli`(`go-platform-cli/cli/cloudflare`, SDK `go-integrations-sdk/pkg/cloudflare`는 공식 `cloudflare-go/v4` 래퍼)는 조회와 **DNS 레코드 추가 하나**만 한다. 추가는 기존 것을 바꾸거나 없애지 않고 같은 타입·이름이 있으면 `conflict`로 만들지 않으므로 "위험하지 않은 생성"으로 노출한다. 레코드 수정·삭제는 CLI에 없고, `dns_record_delete`는 항상-거부 스텁이다. 인증(API 토큰)은 CLI 프로필이 소유하고 MCP는 모른다. 모든 툴은 `profile`(CLI 프로필=계정)을 받고 생략하면 기본 프로필이다. 설계 근거: `docs/tasks/20261009-cloudflare-mcp.md`.
 
 | 툴 | cloudflare-cli 호출 | 비고 |
 |---|---|---|
@@ -674,7 +676,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 ### aws-mcp
 
-`aws-ro-cli`(`go-aws-cli`, SDK `go-integrations-sdk/pkg/aws`는 공식 `aws-sdk-go-v2` 래퍼)는 이름 그대로 **조회 전용**이라 쓰기 툴이 없다. AWS의 "위험하지 않은 생성·수정"은 서비스마다 갈리고 비용·보안 영향이 있어 1차에 넣지 않았다. `s3_object_delete`는 항상-거부 스텁이다. 비밀 값은 돌려주지 않는다 — SSM은 이름·타입·수정 시각만, S3는 객체 본문을 읽지 않는다. 인증은 `aws-ro-cli` 설정 파일(`~/.aws-ro-cli/config.yaml`)의 프로필 값만 쓰고(`~/.aws`·`AWS_*`·SSO 표준 체인은 읽지 않는다, 2026-10-18 — 계획 [20261017-aws-own-profiles.md](tasks/20261017-aws-own-profiles.md)) MCP는 자격증명을 모른다. 모든 툴(`profile_list`·거부 스텁 제외)은 `profile`(aws-ro-cli 프로필 이름, 생략하면 `default`)·`region`(생략하면 프로필의 리전)을 받는다. 이 서버를 AI 세션에 등록하면 해당 프로필의 조회 권한에 닿으므로 읽기 전용 IAM 프로필을 쓰는 것을 권한다. 설계 근거: `docs/tasks/20261009-aws-mcp.md`.
+`aws-ro-cli`(`go-platform-cli/cli/aws`, SDK `go-integrations-sdk/pkg/aws`는 공식 `aws-sdk-go-v2` 래퍼)는 이름 그대로 **조회 전용**이라 쓰기 툴이 없다. AWS의 "위험하지 않은 생성·수정"은 서비스마다 갈리고 비용·보안 영향이 있어 1차에 넣지 않았다. `s3_object_delete`는 항상-거부 스텁이다. 비밀 값은 돌려주지 않는다 — SSM은 이름·타입·수정 시각만, S3는 객체 본문을 읽지 않는다. 인증은 `aws-ro-cli` 설정 파일(`~/.aws-ro-cli/config.yaml`)의 프로필 값만 쓰고(`~/.aws`·`AWS_*`·SSO 표준 체인은 읽지 않는다, 2026-10-18 — 계획 [20261017-aws-own-profiles.md](tasks/20261017-aws-own-profiles.md)) MCP는 자격증명을 모른다. 모든 툴(`profile_list`·거부 스텁 제외)은 `profile`(aws-ro-cli 프로필 이름, 생략하면 `default`)·`region`(생략하면 프로필의 리전)을 받는다. 이 서버를 AI 세션에 등록하면 해당 프로필의 조회 권한에 닿으므로 읽기 전용 IAM 프로필을 쓰는 것을 권한다. 설계 근거: `docs/tasks/20261009-aws-mcp.md`.
 
 | 툴 | aws-ro-cli 호출 | 비고 |
 |---|---|---|
@@ -767,14 +769,14 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 - 받을 저장소는 서비스별 `<CLI>_CLI_RELEASE_REPO`(`GITLAB_CLI_RELEASE_REPO`/`DOORAY_CLI_RELEASE_REPO`/`GIT_CLI_RELEASE_REPO`/`GITHUB_CLI_RELEASE_REPO`, 기본 `hive-ao/hive-releases`) 환경변수로 바꾼다. CLI 이름 자체나 `APP_NAME`, 빌드 대상 OS(`darwin`)는 이 스크립트의 정체성을 정의하는 상수라 오버라이드 대상에서 제외했다.
 - CLI가 이미 설치되어 있으면 버전 확인 없이 건너뛴다 — dooray-cli의 "PATH 우선순위 주의"(아래 참고)와 마찬가지로, 새 버전을 받으려면 기존 바이너리를 지우거나 버전 고정 파일을 올린 뒤 재실행해야 한다.
 
-| MCP 서비스 | CLI | GitLab 프로젝트 경로 | 버전 고정 파일 |
+| MCP 서비스 | CLI | CLI 소스 | 버전 고정 파일 |
 |---|---|---|---|
-| `github-mcp` | `github-cli` | `sk.choi/go-github-cli` | `GITHUB_CLI_VERSION` |
-| `git-mcp` | `git-cli` | `sk.choi/go-git-cli` | `GIT_CLI_VERSION` |
-| `gitlab-mcp` | `gitlab-cli` | `frefins/go-gitlab-cli` | `GITLAB_CLI_VERSION` |
-| `dooray-mcp` | `dooray-cli` | `frefins/go-dooray-cli` | `DOORAY_CLI_VERSION` |
+| `github-mcp` | `github-cli` | `hive-ao/go-platform-cli` `cli/github` | `GITHUB_CLI_VERSION` |
+| `git-mcp` | `git-cli` | `hive-ao/go-platform-cli` `cli/git` | `GIT_CLI_VERSION` |
+| `gitlab-mcp` | `gitlab-cli` | `hive-ao/go-platform-cli` `cli/gitlab` | `GITLAB_CLI_VERSION` |
+| `dooray-mcp` | `dooray-cli` | `hive-ao/go-platform-cli` `cli/dooray` | `DOORAY_CLI_VERSION` |
 
-`grafana-mcp`는 이 표에 없다 — `go-grafana-cli`에 publish CI(`.gitlab-ci.yml`)는 이미 있지만 아직 발행된 git tag가 없어 받아올 버전이 없다(2026-07-19). `grafana-mcp/build.sh`는 PATH 탐색 + `GRAFANA_MCP_CLI_BIN` 오버라이드만 지원한다. 태그가 생기면 이 표에 추가하고 `build.sh`에 동일한 다운로드 옵션을 넣는 후속 작업으로 넘긴다.
+`grafana-mcp`는 이 표에 없다 — `go-platform-cli/cli/grafana`에 publish CI(`.gitlab-ci.yml`)는 이미 있지만 아직 발행된 git tag가 없어 받아올 버전이 없다(2026-07-19). `grafana-mcp/build.sh`는 PATH 탐색 + `GRAFANA_MCP_CLI_BIN` 오버라이드만 지원한다. 태그가 생기면 이 표에 추가하고 `build.sh`에 동일한 다운로드 옵션을 넣는 후속 작업으로 넘긴다.
 
 ## 바이너리 경로 해석
 
@@ -782,11 +784,11 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 1. `envVar`(예: `GITLAB_MCP_CLI_BIN`, `DOORAY_MCP_CLI_BIN`, `GIT_MCP_CLI_BIN`, `GITHUB_MCP_CLI_BIN`, `GRAFANA_MCP_CLI_BIN`)가 설정되어 있으면 그 경로를 그대로 사용.
 2. 아니면 `exec.LookPath(name)`으로 PATH에서 탐색.
-3. 둘 다 실패하면 서버 시작을 중단하고 "`gitlab-cli`가 설치되어 있지 않습니다. go-gitlab-cli를 먼저 빌드/설치하세요" 형태의 안내 에러로 종료.
+3. 둘 다 실패하면 서버 시작을 중단하고 "`gitlab-cli`가 설치되어 있지 않습니다. go-platform-cli의 cli/gitlab을 먼저 빌드/설치하세요" 형태의 안내 에러로 종료.
 
 바이너리 자동 설치(`go install` 등)는 이번 범위에 포함하지 않는다 — 아래 "현재 구현 한계" 참고.
 
-**PATH 우선순위 주의:** `go-dooray-cli`의 `build.sh`는 `/usr/local/bin`에, `go-gitlab-cli`의 `build.sh`는 `~/.local/bin`에 설치한다. macOS 기본 `PATH`에서는 `/usr/local/bin`이 `~/.local/bin`보다 먼저 온다. 즉 `dooray-cli`를 재빌드하지 않고 오래 방치하면, `exec.LookPath`가 항상 그 오래된 `/usr/local/bin/dooray-cli`를 먼저 찾는다 — `dooray-mcp`가 최신 명령(`post list`, `--agent` 등)을 호출해도 구버전 바이너리엔 그 서브커맨드 자체가 없어 실패한다. `dooray-cli`를 최신으로 유지하려면 `go-dooray-cli`에서 주기적으로 `./build.sh`를 다시 실행해야 한다.
+**PATH 우선순위 주의:** `go-platform-cli/cli/dooray`의 `build.sh`는 `/usr/local/bin`에, `go-platform-cli/cli/gitlab`의 `build.sh`는 `~/.local/bin`에 설치한다. macOS 기본 `PATH`에서는 `/usr/local/bin`이 `~/.local/bin`보다 먼저 온다. 즉 `dooray-cli`를 재빌드하지 않고 오래 방치하면, `exec.LookPath`가 항상 그 오래된 `/usr/local/bin/dooray-cli`를 먼저 찾는다 — `dooray-mcp`가 최신 명령(`post list`, `--agent` 등)을 호출해도 구버전 바이너리엔 그 서브커맨드 자체가 없어 실패한다. `dooray-cli`를 최신으로 유지하려면 `go-platform-cli/cli/dooray`에서 주기적으로 `./build.sh`를 다시 실행해야 한다.
 
 ## mcp.json 연결
 
@@ -806,8 +808,8 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 ## 현재 구현 한계
 
-- `go install` 기반 바이너리 자동 설치(brew/npm의 Go 버전)는 여전히 미구현이고 시도할 계획도 없다. `go-gitlab-cli`의 `go.mod` module 경로가 현재 `go-gitlab-cli`로만 되어 있어 실제 호스팅 주소(`gitlab.frefins.link/frefins/go-gitlab-cli`)와 다르고, `go-dooray-cli`도 module이 `github.com/syaku/go-dooray-cli`로 선언돼 있지만 실제로는 같은 사설 GitLab에 있어 `go install`이 어디서 받아올지 알 수 없는 상태다 — 대신 아래 "CLI 바이너리 배포" 절의 공개 Release 다운로드 방식(4개 CLI 모두 적용, `go install`이 아니라 컴파일된 바이너리를 받는 방식이라 module 경로 문제와 무관)으로 대체했다.
+- `go install` 기반 바이너리 자동 설치(brew/npm의 Go 버전)는 여전히 미구현이고 시도할 계획도 없다. `go-platform-cli/cli/gitlab`의 `go.mod` module 경로가 현재 `go-platform-cli/cli/gitlab`로만 되어 있어 실제 호스팅 주소(`gitlab.frefins.link/frefins/go-gitlab-cli`)와 다르고, `go-platform-cli/cli/dooray`도 module이 `github.com/syaku/go-dooray-cli`로 선언돼 있지만 실제로는 같은 사설 GitLab에 있어 `go install`이 어디서 받아올지 알 수 없는 상태다 — 대신 아래 "CLI 바이너리 배포" 절의 공개 Release 다운로드 방식(4개 CLI 모두 적용, `go install`이 아니라 컴파일된 바이너리를 받는 방식이라 module 경로 문제와 무관)으로 대체했다.
 - CI/CD, Docker 배포(`deployments/docker-compose.yml`)는 아직 구성하지 않았다. stdio 기반 MCP 서버는 Docker 배포와 성격이 맞지 않아 필요성이 생기면 그때 재검토한다.
 - `mr_close`/`pr_merge`는 항상 `--yes`를 붙여 확인 프롬프트를 건너뛴다 (`--agent` 모드가 이미 프롬프트를 생략하므로 중복 안전장치).
-- `git-mcp`는 `git-cli`가 `--agent --json` 모드를 지원하는 버전(`go-git-cli`의 `docs/work-20260713-2.md` 이후)이어야 동작한다. 오래된 `git-cli`가 PATH에 남아 있으면 `git-cli`가 `--agent`/`--json` 플래그를 알 수 없는 pass-through 인자로 그대로 git에 넘겨 실패한다 — dooray-cli의 "PATH 우선순위 주의"와 같은 종류의 문제이므로, `git-cli`를 최신으로 유지하려면 `go-git-cli`에서 `./build.sh`를 다시 실행해야 한다.
-- `github-mcp`의 `pr_review_create`는 `go-github-cli`의 `--comment path:line:body` 반복 플래그를 그대로 흘려보낸다 — `comments[].body`에 `\n`이 있으면 공백으로 치환해 한 줄로 만든다(`path:line:body` 파싱이 콜론 기준이라 개행이 있으면 안전하지 않기 때문). 여러 줄 인라인 댓글이 필요해지면 별도로 재검토한다.
+- `git-mcp`는 `git-cli`가 `--agent --json` 모드를 지원하는 버전(`go-platform-cli/cli/git`의 `docs/work-20260713-2.md` 이후)이어야 동작한다. 오래된 `git-cli`가 PATH에 남아 있으면 `git-cli`가 `--agent`/`--json` 플래그를 알 수 없는 pass-through 인자로 그대로 git에 넘겨 실패한다 — dooray-cli의 "PATH 우선순위 주의"와 같은 종류의 문제이므로, `git-cli`를 최신으로 유지하려면 `go-platform-cli/cli/git`에서 `./build.sh`를 다시 실행해야 한다.
+- `github-mcp`의 `pr_review_create`는 `go-platform-cli/cli/github`의 `--comment path:line:body` 반복 플래그를 그대로 흘려보낸다 — `comments[].body`에 `\n`이 있으면 공백으로 치환해 한 줄로 만든다(`path:line:body` 파싱이 콜론 기준이라 개행이 있으면 안전하지 않기 때문). 여러 줄 인라인 댓글이 필요해지면 별도로 재검토한다.
