@@ -26,7 +26,7 @@ env:
   PUBLIC_RELEASE_REPO: ${{ vars.PUBLIC_RELEASE_REPO }}
   RELEASE_DENY_PATTERNS: ${{ vars.RELEASE_DENY_PATTERNS }}
   TAG_PREFIX: mcp
-  SERVICES: gitlab-mcp dooray-mcp git-mcp github-mcp grafana-mcp kafka-mcp slack-mcp ga4-mcp cloudflare-mcp aws-mcp quality-mcp mariadb-mcp sqlite-mcp client-mcp sonarqube-mcp youtube-mcp
+  SERVICES: gitlab-mcp dooray-mcp git-mcp github-mcp grafana-mcp kafka-mcp slack-mcp ga4-mcp cloudflare-mcp aws-mcp quality-mcp mariadb-mcp docker-mcp terraform-mcp sqlite-mcp client-mcp sonarqube-mcp youtube-mcp
 
 jobs:
   release:
@@ -78,7 +78,7 @@ jobs:
         if: steps.version.outputs.skip != 'true'
         run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
 
-      - name: 일반 빌드 (stdio MCP 13개 × 4)
+      - name: 일반 빌드 (stdio MCP 18개 × 4)
         if: steps.version.outputs.skip != 'true'
         run: |
           set -euo pipefail
