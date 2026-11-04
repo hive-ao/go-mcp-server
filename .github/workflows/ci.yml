@@ -21,6 +21,6 @@ jobs:
         run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
       - name: vet, test, build (모듈 15개)
         run: |
-          for m in pkg/climcp pkg/eventmcp services/gitlab-mcp services/dooray-mcp services/git-mcp services/github-mcp services/grafana-mcp services/kafka-mcp services/ga4-mcp services/cloudflare-mcp services/aws-mcp services/quality-mcp services/mariadb-mcp services/sonarqube-mcp services/youtube-mcp services/slack-mcp services/gitlab-webhook-mcp services/dooray-webhook-mcp services/github-poll-mcp services/gitlab-poll-mcp services/dooray-poll-mcp services/slack-poll-mcp; do
+          for m in pkg/climcp pkg/eventmcp services/gitlab-mcp services/dooray-mcp services/git-mcp services/github-mcp services/grafana-mcp services/kafka-mcp services/ga4-mcp services/cloudflare-mcp services/aws-mcp services/quality-mcp services/mariadb-mcp services/docker-mcp services/terraform-mcp services/sonarqube-mcp services/youtube-mcp services/slack-mcp services/gitlab-webhook-mcp services/dooray-webhook-mcp services/github-poll-mcp services/gitlab-poll-mcp services/dooray-poll-mcp services/slack-poll-mcp; do
             (cd "$m" && go vet ./... && go test ./... && go build ./...) || exit 1
           done
