@@ -3,12 +3,14 @@
 package tools
 
 // baseDirArgs builds the CLI arguments for a pass-through git-cli
-// invocation. --baseDir must be the very first token — git-cli's root
-// command has flag parsing disabled and only recognizes a leading
-// "--baseDir <value>" pair before treating the rest as the git command
-// itself (see go-platform-cli/cli/git's internal/cli/root.go splitBaseDir).
+// invocation. --path must be the very first token — git-cli's root command
+// has flag parsing disabled and only recognizes a leading "--path <value>"
+// pair before treating the rest as the git command itself (see
+// go-platform-cli/cli/git internal/cli/root.go). git-cli renamed --baseDir
+// to --path; the old flag is not recognized (it made every tool fail with
+// "등록된 저장소가 없습니다").
 func baseDirArgs(baseDir string, rest ...string) []string {
-	return append([]string{"--baseDir", baseDir}, rest...)
+	return append([]string{"--path", baseDir}, rest...)
 }
 
 // appendStr appends flag/value to args, skipping empty values.

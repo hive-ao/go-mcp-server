@@ -1,0 +1,35 @@
+# mariadb-mcp
+
+`mariadb-cli`(`go-platform-cli`의 `cli/mariadb`)를 MCP(Model Context Protocol) 서버로 감싼다. `mariadb-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 바꾼다.
+
+## 툴
+
+| 툴 | 하는 일 |
+|---|---|
+| `query` | SQL 한 문장. 읽기는 `columns`·`rows`, 쓰기는 `rows_affected` |
+
+- `SELECT`·`SHOW`·`DESC`·`EXPLAIN`·`WITH … SELECT`·`VALUES`·`HELP`·`INSERT`·`UPDATE`는 실행한다.
+- `DELETE`·`DROP`·`TRUNCATE`는 **기본으로 막힌다**(`code: "blocked"`). 사람이 `~/.config/hive-cli/allow.yaml`의 `mariadb-cli` 목록에 `query DELETE` 등을 넣었을 때만 열린다 — 이 서버는 그 파일을 읽거나 우회하지 않고 `mariadb-cli`의 판단을 그대로 돌려준다.
+- 여러 문장, `EXECUTE`·`PREPARE`·`CALL`·`OUTFILE`·`DUMPFILE`은 늘 막힌다.
+- 가드는 DB에 접속하기 전에 돈다.
+
+## 설정
+
+접속 값은 MCP 서버 설정의 환경변수로 준다(툴 입력으로 덮을 수 있다). **비밀번호는 환경변수로만** — 툴 입력에 없다.
+
+| 환경변수 | 뜻 |
+|---|---|
+| `MARIADB_HOST` | 호스트(필수) |
+| `MARIADB_PORT` | 포트(기본 3306) |
+| `MARIADB_USER` | 사용자(필수) |
+| `MARIADB_PASSWORD` | 비밀번호 |
+| `MARIADB_DATABASE` | 데이터베이스(선택) |
+| `MARIADB_MCP_CLI_BIN` | `mariadb-cli` 경로(없으면 PATH에서 찾는다) |
+
+## 빌드 및 설치
+
+```bash
+./build.sh
+```
+
+mariadb-mcp를 `~/.local/bin`에 설치하고, `mariadb-cli`가 없으면 공개 저장소 `hive-ao/hive-releases`의 `mariadb-cli/<MARIADB_CLI_VERSION>` Release에서 인증 없이 받는다(`MARIADB_CLI_RELEASE_REPO`로 저장소 변경).
