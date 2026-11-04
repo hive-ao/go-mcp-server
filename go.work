@@ -7,6 +7,7 @@ use (
 	./services/cloudflare-mcp
 	./services/dooray-mcp
 	./services/dooray-poll-mcp
+	./services/docker-mcp
 	./services/dooray-webhook-mcp
 	./services/ga4-mcp
 	./services/git-mcp
@@ -23,6 +24,7 @@ use (
 	./services/quality-mcp
 	./services/slack-mcp
 	./services/sonarqube-mcp
+	./services/terraform-mcp
 	./services/youtube-mcp
 	./services/slack-poll-mcp
 )
