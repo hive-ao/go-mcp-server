@@ -53,3 +53,4 @@
 - 15:30 결과: go-git-cli PR #4, go-gitlab-cli PR #13, go-kafka-cli PR #7이 만들어졌고 셋 다 머지 결정 대기다. 세 저장소 모두 main push가 release.yml을 돌려 patch 태그와 공개 발행이 뒤따른다. kafka는 먼저 @develop을 @v1.0.0으로 고정한다(#ba9b8da0).
 - 15:40: go-mcp-server PR #27을 squash 머지했다(5d92ea6). main 내용이 docs 브랜치와 같다. 그 뒤 커밋(239c356 등)은 다음 PR에 함께 싣는다. build.sh 할일은 #21ae627b로 넘겼다.
 - 15:45: go-gitlab-cli #13(fa76409)·go-kafka-cli #7(8243068)·go-quality-cli #4(a0aaa30)을 merge 커밋으로 머지했다. 세 저장소 모두 release run 성공(gitlab 41786679080·kafka 41786684777·quality 41786688403). go-dooray-cli #6 머지 6d54ec5, ahead 0. PR #3은 사유 댓글을 달고 닫았다. go-git-cli #4는 충돌로 머지가 거절돼 #02232c8b를 다시 열었다(main을 merge해 충돌 해소 후 push).
+- 15:55: go-git-cli #4 머지(97f173c), release 41786904385·ci 성공. 요청받은 6개 저장소 모두 main에 반영됐다.
