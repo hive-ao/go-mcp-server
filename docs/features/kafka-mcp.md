@@ -1,5 +1,7 @@
 # kafka-mcp — Kafka 조회 MCP 서버
 
+> CLI는 `go-platform-cli` 모노레포로 옮겼다(2026-11-04) — `go-grafana-cli` → `go-platform-cli/cli/grafana`·`go-kafka-cli` → `go-platform-cli/cli/kafka`. 아래 이력의 옛 저장소 이름은 그때 기록 그대로다.
+
 Kafka 클러스터를 AI가 조회할 수 있게 하는 기능. `go-integrations-sdk` → `go-kafka-cli` → `services/kafka-mcp` 3계층으로 구현한다.
 
 이 문서가 이 기능의 **유일한 진입점**이다. 저장소 3곳에 작업이 걸쳐 있다.
@@ -38,12 +40,12 @@ Kafka 클러스터를 AI가 조회할 수 있게 하는 기능. `go-integrations
 ## 🛠 Task Breakdown
 
 - **1단계 SDK**: franz-go/kadm을 감싼 조회 함수 10개 → [작업 문서](../../../go-integrations-sdk/docs/work-20260823-kafka-sdk.md)
-- **2단계 CLI**: `go-grafana-cli`와 동일 구조(조회 전용 SDK 위의 CLI) → [작업 문서](../../../go-kafka-cli/docs/work-20260823-kafka-cli.md)
+- **2단계 CLI**: `go-grafana-cli`와 동일 구조(조회 전용 SDK 위의 CLI) → [작업 문서](../../../go-platform-cli/cli/kafka/docs/work-20260823-kafka-cli.md)
 - **3단계 MCP**: 툴 8개 + 거부 스텁 1개 → [작업 문서](../work-20260823-kafka-mcp.md)
 
 ## 2단계 상세 — go-kafka-cli
 
-계획이 [`go-kafka-cli/docs/work-20260823-kafka-cli.md`](../../../go-kafka-cli/docs/work-20260823-kafka-cli.md)로 이동했다 (2026-08-23 저장소 생성).
+계획이 [`go-kafka-cli/docs/work-20260823-kafka-cli.md`](../../../go-platform-cli/cli/kafka/docs/work-20260823-kafka-cli.md)로 이동했다 (2026-08-23 저장소 생성).
 
 ## ✅ 결과
 

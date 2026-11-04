@@ -1,6 +1,6 @@
 # dooray-mcp
 
-`dooray-cli`(`/Volumes/Develop/workspace/devtools/go-dooray-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `dooray-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+`dooray-cli`(`go-platform-cli`의 `cli/dooray`)를 MCP(Model Context Protocol) 서버로 감싼다. `dooray-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
 
 ## 사전 준비
 
@@ -11,7 +11,7 @@
 
 `dooray-cli` 자체의 설정(`~/.config/dooray-cli/config.yaml` 또는 `DOORAY_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
 
-**`dooray-cli`를 최신으로 유지한다.** `dooray-mcp`는 `post list`, `--agent` 등 최신 명령을 전제로 만들어졌다 — 오래된 `dooray-cli` 바이너리엔 이 서브커맨드 자체가 없어 모든 호출이 실패한다. `go-dooray-cli`의 `build.sh`는 `/usr/local/bin`에 설치하는데, macOS PATH에서 `/usr/local/bin`이 `~/.local/bin`보다 먼저 오므로 오래된 바이너리가 있으면 항상 그게 먼저 잡힌다. 문제가 있으면 `go-dooray-cli`에서 `./build.sh`를 다시 실행해 재설치한다.
+**`dooray-cli`를 최신으로 유지한다.** `dooray-mcp`는 `post list`, `--agent` 등 최신 명령을 전제로 만들어졌다 — 오래된 `dooray-cli` 바이너리엔 이 서브커맨드 자체가 없어 모든 호출이 실패한다. `go-platform-cli/cli/dooray`의 `build.sh`는 `/usr/local/bin`에 설치하는데, macOS PATH에서 `/usr/local/bin`이 `~/.local/bin`보다 먼저 오므로 오래된 바이너리가 있으면 항상 그게 먼저 잡힌다. 문제가 있으면 `go-platform-cli/cli/dooray`에서 `./build.sh`를 다시 실행해 재설치한다.
 
 ## 빌드 및 설치
 
@@ -21,7 +21,7 @@
 
 현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin/dooray-mcp`에 설치한다 (sudo 불필요). arm64/amd64 산출물은 `./dist/`에 남는다.
 
-`dooray-cli`가 아직 설치되어 있지 않으면 `go-dooray-cli` 소스 체크아웃 없이 공개 저장소 `hive-ao/hive-releases`의 GitHub Release에서 `DOORAY_CLI_VERSION` 파일에 고정된 버전의 바이너리를 인증 없이 받아 `~/.local/bin/dooray-cli`에 함께 설치한다. 받을 저장소는 `DOORAY_CLI_RELEASE_REPO` 환경변수로 바꿀 수 있다(기본값 `hive-ao/hive-releases`). `dooray-cli`가 이미 설치되어 있으면 버전과 무관하게 건너뛴다.
+`dooray-cli`가 아직 설치되어 있지 않으면 소스(`go-platform-cli`의 `cli/dooray`) 체크아웃 없이 공개 저장소 `hive-ao/hive-releases`의 GitHub Release에서 `DOORAY_CLI_VERSION` 파일에 고정된 버전의 바이너리를 인증 없이 받아 `~/.local/bin/dooray-cli`에 함께 설치한다. 받을 저장소는 `DOORAY_CLI_RELEASE_REPO` 환경변수로 바꿀 수 있다(기본값 `hive-ao/hive-releases`). `dooray-cli`가 이미 설치되어 있으면 버전과 무관하게 건너뛴다.
 
 ## mcp.json 연결 (Claude Code, Codex 등)
 

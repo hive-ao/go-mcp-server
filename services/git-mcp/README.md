@@ -1,6 +1,6 @@
 # git-mcp
 
-`git-cli`(`/Volumes/Develop/workspace/devtools/go-git-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `git-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+`git-cli`(`go-platform-cli`의 `cli/git`)를 MCP(Model Context Protocol) 서버로 감싼다. `git-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
 
 ## 사전 준비
 
@@ -9,7 +9,7 @@
 - PATH에 설치 (기본으로 탐색하는 방식)
 - `GIT_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
-`git-cli`는 `--agent --json` 모드를 지원하는 버전이어야 한다(`go-git-cli`의 `docs/work-20260713-2.md` 이후). 이 서버는 자격증명을 다루지 않는다 — git 자체 인증(SSH key, credential helper 등)을 그대로 사용한다.
+`git-cli`는 `--agent --json` 모드를 지원하는 버전이어야 한다(`go-platform-cli`의 `cli/git/docs/work-20260713-2.md` 이후). 이 서버는 자격증명을 다루지 않는다 — git 자체 인증(SSH key, credential helper 등)을 그대로 사용한다.
 
 ## 빌드 및 설치
 
@@ -19,7 +19,7 @@
 
 현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin/git-mcp`에 설치한다 (sudo 불필요). arm64/amd64 산출물은 `./dist/`에 남는다.
 
-`git-cli`가 아직 설치되어 있지 않으면 `go-git-cli` 소스 체크아웃 없이 공개 저장소 `hive-ao/hive-releases`의 GitHub Release에서 `GIT_CLI_VERSION` 파일에 고정된 버전의 바이너리를 인증 없이 받아 `~/.local/bin/git-cli`에 함께 설치한다. 받을 저장소는 `GIT_CLI_RELEASE_REPO` 환경변수로 바꿀 수 있다(기본값 `hive-ao/hive-releases`). `git-cli`가 이미 설치되어 있으면 버전과 무관하게 건너뛴다.
+`git-cli`가 아직 설치되어 있지 않으면 소스(`go-platform-cli`의 `cli/git`) 체크아웃 없이 공개 저장소 `hive-ao/hive-releases`의 GitHub Release에서 `GIT_CLI_VERSION` 파일에 고정된 버전의 바이너리를 인증 없이 받아 `~/.local/bin/git-cli`에 함께 설치한다. 받을 저장소는 `GIT_CLI_RELEASE_REPO` 환경변수로 바꿀 수 있다(기본값 `hive-ao/hive-releases`). `git-cli`가 이미 설치되어 있으면 버전과 무관하게 건너뛴다.
 
 ## mcp.json 연결 (Claude Code, Codex 등)
 
@@ -51,6 +51,6 @@ PATH에 설치했다면 `"command": "git-mcp"`만으로 충분하다. 등록 절
 
 ### 공통 입력
 
-`repo_status`/`repo_log`/`repo_diff`/`repo_branch_list`/`repo_remote_list`/`repo_fetch`/`repo_pull`/`repo_checkout`는 모두 `base_dir`(git-cli의 `--baseDir`와 동일 — 절대/상대/glob 경로)을 받는다. 결과는 저장소별 배열이며, 개별 `success`/`blocked` 필드로 각 저장소의 결과를 판단해야 한다 — 하나의 호출이 성공과 실패를 동시에 포함할 수 있다(자세한 이유는 `go-git-cli`의 `docs/design.md` "AI 에이전트 모드" 참고).
+`repo_status`/`repo_log`/`repo_diff`/`repo_branch_list`/`repo_remote_list`/`repo_fetch`/`repo_pull`/`repo_checkout`는 모두 `base_dir`(git-cli의 `--baseDir`와 동일 — 절대/상대/glob 경로)을 받는다. 결과는 저장소별 배열이며, 개별 `success`/`blocked` 필드로 각 저장소의 결과를 판단해야 한다 — 하나의 호출이 성공과 실패를 동시에 포함할 수 있다(자세한 이유는 `go-platform-cli`의 `cli/git/docs/design.md` "AI 에이전트 모드" 참고).
 
 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고. 새 `git-cli` 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.

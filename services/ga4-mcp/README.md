@@ -1,6 +1,6 @@
 # ga4-mcp
 
-`ga4-cli`(`go-ga4-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `ga4-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+`ga4-cli`(`go-platform-cli`의 `cli/ga4`)를 MCP(Model Context Protocol) 서버로 감싼다. `ga4-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
 
 `ga4-cli`의 내부 SDK(`go-integrations-sdk/pkg/ga4`)가 조회 전용이라 노출 툴 전부 읽기 전용이다.
 
@@ -8,7 +8,7 @@
 
 `ga4-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
 
-- PATH에 설치 — `go-ga4-cli` 소스를 체크아웃해 `./build.sh`로 빌드
+- PATH에 설치 — `go-platform-cli` 소스를 체크아웃해 `cli/ga4`에서 `./build.sh`로 빌드
 - `GA4_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
 `ga4-cli` 자체의 설정(`~/.ga4-cli/config.yaml` 또는 `GA4_CLI_*` 환경변수)이 되어 있어야 한다 — 아래 「자격증명 준비」. 이 서버는 자격증명을 다루지 않는다.

@@ -1,5 +1,7 @@
 # slack-mcp — Slack MCP 서버
 
+> CLI는 `go-platform-cli` 모노레포로 옮겼다(2026-11-04) — `go-grafana-cli` → `go-platform-cli/cli/grafana`·`go-slack-cli` → `go-platform-cli/cli/slack`. 아래 이력의 옛 저장소 이름은 그때 기록 그대로다.
+
 AI가 Slack으로 메시지를 보내고 채널·스레드·사용자를 조회할 수 있게 하는 기능. `go-integrations-sdk/pkg/slack` → `go-slack-cli` → `services/slack-mcp` 3계층으로 구현한다.
 
 이 문서가 이 기능의 **유일한 진입점**이다. 저장소 3곳에 작업이 걸쳐 있다.
@@ -36,12 +38,12 @@ AI가 Slack으로 메시지를 보내고 채널·스레드·사용자를 조회�
 ## 🛠 Task Breakdown
 
 - **1단계 SDK**: 송신·조회 함수 12개 + `APIError`. 수신·삭제 없음 → [작업 문서](../../../go-integrations-sdk/docs/work-20260823-slack-sdk.md)
-- **2단계 CLI**: `go-grafana-cli` 구조를 따른다 → [작업 문서](../../../go-slack-cli/docs/work-20260823-slack-cli.md)
+- **2단계 CLI**: `go-grafana-cli` 구조를 따른다 → [작업 문서](../../../go-platform-cli/cli/slack/docs/work-20260823-slack-cli.md)
 - **3단계 MCP**: 툴 12개 (읽기 7 + 쓰기 4 + 거부 스텁 1) → [작업 문서](../work-20260823-slack-mcp.md)
 
 ## 2단계 상세 — go-slack-cli
 
-계획이 [`go-slack-cli/docs/work-20260823-slack-cli.md`](../../../go-slack-cli/docs/work-20260823-slack-cli.md)로 이동했다 (2026-08-23 저장소 생성).
+계획이 [`go-slack-cli/docs/work-20260823-slack-cli.md`](../../../go-platform-cli/cli/slack/docs/work-20260823-slack-cli.md)로 이동했다 (2026-08-23 저장소 생성).
 
 ## ✅ 결과
 

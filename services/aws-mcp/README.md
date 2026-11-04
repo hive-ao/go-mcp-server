@@ -1,6 +1,6 @@
 # aws-mcp
 
-`aws-ro-cli`(`go-aws-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `aws-ro-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+`aws-ro-cli`(`go-platform-cli`의 `cli/aws`)를 MCP(Model Context Protocol) 서버로 감싼다. `aws-ro-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
 
 `aws-ro-cli`가 조회 전용이라 노출 툴 전부 읽기 전용이고, `s3_object_delete`는 항상 거부된다. 비밀 값은 돌려주지 않는다(SSM은 값 없음, S3는 본문을 읽지 않음).
 
@@ -8,7 +8,7 @@
 
 `aws-ro-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
 
-- PATH에 설치 — `go-aws-cli` 저장소를 clone해 `./build.sh`로 빌드
+- PATH에 설치 — `go-platform-cli` 저장소를 clone해 `cli/aws`에서 `./build.sh`로 빌드
 - `AWS_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
 자격증명은 `aws-ro-cli` 설정 파일(`~/.aws-ro-cli/config.yaml`)의 프로필에 넣은 값만 쓴다 — `~/.aws`·`AWS_*` 환경변수·SSO는 읽지 않는다. 프로필은 `aws-ro-cli config init --profile <이름> [--region <리전>]`으로 넣는다(키는 `AWS_RO_CLI_ACCESS_KEY_ID`·`AWS_RO_CLI_SECRET_ACCESS_KEY` 또는 프롬프트). 이 서버는 자격증명을 다루지 않는다. 설정 파일 프로필을 지원하는 `aws-ro-cli`(v0.1.1 다음 릴리스)가 필요하다. 이 서버를 등록하면 AI가 그 프로필의 조회 권한에 닿으므로 읽기 전용 IAM 프로필을 쓰는 것을 권한다.

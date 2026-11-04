@@ -9,7 +9,7 @@ Cloudflare 존·DNS·Workers·Pages를 조회하고 DNS 레코드를 추가한�
 
 ## 사전 확인
 
-`cloudflare` MCP 서버가 연결되어 있는지 확인한다. `auth` 오류가 나면 토큰이 없거나 그 작업의 권한이 없는 것이다 — CLI 설정을 직접 바꾸려 하지 말고 사용자에게 `go-cloudflare-cli`의 「토큰 권한」 절차를 안내한다. 계정이 여럿이면 `profile`로 고른다.
+`cloudflare` MCP 서버가 연결되어 있는지 확인한다. `auth` 오류가 나면 토큰이 없거나 그 작업의 권한이 없는 것이다 — CLI 설정을 직접 바꾸려 하지 말고 사용자에게 `go-platform-cli/cli/cloudflare`의 「토큰 권한」 절차를 안내한다. 계정이 여럿이면 `profile`로 고른다.
 
 ## tool 선택
 
