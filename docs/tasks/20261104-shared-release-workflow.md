@@ -55,3 +55,4 @@
 - 15:45: go-gitlab-cli #13(fa76409)·go-kafka-cli #7(8243068)·go-quality-cli #4(a0aaa30)을 merge 커밋으로 머지했다. 세 저장소 모두 release run 성공(gitlab 41786679080·kafka 41786684777·quality 41786688403). go-dooray-cli #6 머지 6d54ec5, ahead 0. PR #3은 사유 댓글을 달고 닫았다. go-git-cli #4는 충돌로 머지가 거절돼 #02232c8b를 다시 열었다(main을 merge해 충돌 해소 후 push).
 - 15:55: go-git-cli #4 머지(97f173c), release 41786904385·ci 성공. 요청받은 6개 저장소 모두 main에 반영됐다.
 - 16:00: go-workflows에 main을 만들었다(develop 67edd42와 같음). 기본 브랜치를 main으로 바꾸고 README에 「작업은 develop, 태그는 main」 규칙을 적었다. v1.0.0은 main에서 닿는다(사람 결정 11-04 15:55).
+- 16:15: go-mcp-server PR #28(ci/public-release → main, build.sh 공개 hive-releases 다운로드) 머지 6d6b8e8(squash, 사람 결정 11-04 15:45). 먼저 squash된 #25·#27과 문서 3개(CHANGELOG.md·changelog/20261104.md·이 문서)가 충돌해, main 내용을 모두 담은 브랜치 쪽으로 푼 병합 커밋 f6ab6e0을 push했다. CI 성공, 머지 뒤 main과 브랜치 트리 동일. #02232c8b(go-git-cli #4)는 15:55에 이미 머지돼 후속 없음.
