@@ -33,6 +33,8 @@
 
 ## 조각 (의존 순서)
 
+- 1 결과(2026-11-04): go-workflows develop 1557ea8(ci.yml·release.yml). go-kafka-cli 브랜치 ci/shared-release-workflow d33280d에서 ci run 41778536439·release run 41783146947(plan·build 4종·publish) 성공, 브랜치라 태그·Release 안 생김(kafka 태그 v0.2.1 그대로). 조각 2는 go-workflows에 태그(v1.0.0, 사람 관문)를 단 뒤 `@v1.0.0`으로 부르게 등록한다 — go-kafka-cli도 @develop을 태그로 바꾸고 PR까지.
+
 1. 공용 저장소에 재사용 워크플로 작성 + 소비 저장소 하나(go-kafka-cli — 가장 작다)를 브랜치에서 전환해 workflow_dispatch로 끝까지(점검·대조, 게시 단계는 main 가드) 도는지 확인.
 2. 나머지 CLI 12곳 + go-mcp-server를 전환 — 저장소마다 한 할일, 1이 끝난 뒤. 각 저장소의 `scripts/release/check-strings.sh`·`*-diff.sh`는 지우고(git rm) release.yml을 호출 한 덩어리로 바꾼다.
 3. 묶음이 끝나면 이 문서 「✅ 결과」와 `docs/tasks/README.md`.
