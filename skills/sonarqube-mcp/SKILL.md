@@ -11,7 +11,7 @@ SonarQube 분석 결과(품질 게이트·이슈·커버리지)를 조회 전용
 
 `sonarqube` MCP 서버가 연결되어 있는지 확인한다. 인스턴스(Server/Cloud)는 `sonar-cli` 프로필이
 정하고 툴의 `profile`로 고른다. `auth` 오류면 토큰이 없거나 만료·권한 부족이다 — CLI 설정을
-직접 바꾸려 하지 말고 사용자에게 `go-sonar-cli`의 「토큰 준비」 절차를 안내한다.
+직접 바꾸려 하지 말고 사용자에게 `go-platform-cli/cli/sonar`의 「토큰 준비」 절차를 안내한다.
 
 ## tool 선택
 

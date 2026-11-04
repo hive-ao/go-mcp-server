@@ -11,7 +11,7 @@ import (
 // caller can discover the operation and always receives a clear "a human
 // must do this directly" message, instead of the tool not existing at all.
 // github-cli's own repo/label delete commands already refuse to run (see
-// go-github-cli/docs/design.md), but per this repo's CLAUDE.md policy the
+// go-platform-cli/cli/github/docs/design.md), but per this repo's CLAUDE.md policy the
 // MCP layer registers its own refusal independent of the CLI's behavior.
 
 // RepoDeleteInput is the input for the repo_delete tool (always refused).

@@ -1,6 +1,6 @@
 # grafana-mcp
 
-`grafana-cli`(`/Volumes/Develop/workspace/devtools/go-grafana-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `grafana-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+`grafana-cli`(`go-platform-cli`의 `cli/grafana`)를 MCP(Model Context Protocol) 서버로 감싼다. `grafana-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
 
 `grafana-cli`의 내부 SDK(`go-integrations-sdk/pkg/grafana`)가 조회 전용이라, 이 서버가 노출하는 툴도 전부 읽기 전용이다 — 다른 4개 서비스(`gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`)와 달리 항상-거부 삭제 스텁(`internal/tools/delete.go`)이 없다.
 
@@ -8,14 +8,14 @@
 
 `grafana-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
 
-- PATH에 설치 (기본으로 탐색하는 방식) — `go-grafana-cli` 소스를 체크아웃해 `./build.sh`로 직접 빌드
+- PATH에 설치 (기본으로 탐색하는 방식) — `go-platform-cli` 소스를 체크아웃해 `cli/grafana`에서 `./build.sh`로 직접 빌드
 - `GRAFANA_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
 `grafana-cli` 자체의 설정(`~/.grafana-cli/config.yaml` 또는 `GRAFANA_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
 
 `grafana-cli`는 연결 프로필(Grafana 인스턴스·조직 한 개 = 호스트·토큰 한 벌 = 프로필 한 개)을 여럿 둘 수 있다. 이 서버의 모든 툴은 선택 입력 `profile`을 받아 CLI에 전역 플래그 `--profile <이름>`으로 넘긴다. 생략하면 `--profile`을 붙이지 않아 CLI의 기본 프로필을 쓴다. `profile_list` 툴이 설정된 프로필(이름·호스트·기본 여부)을 알려 준다. `--profile`은 `internal/tools` 각 입력 구조체가 `climcp.ProfileInput`을 임베드하면 `pkg/climcp`가 한 곳에서 붙인다. 프로필을 지원하는 `grafana-cli`(v0.2.0 이상)여야 동작한다(생략하면 구버전도 그대로 동작).
 
-`go-grafana-cli`에는 아직 발행된 git tag가 없어, `gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`의 `build.sh`처럼 공개 릴리스 저장소에서 CLI 바이너리를 자동 다운로드하는 옵션은 이 서비스에 없다 — 태그가 생기면 후속 작업으로 추가한다.
+`gitlab-mcp`/`dooray-mcp`/`git-mcp`/`github-mcp`의 `build.sh`처럼 공개 릴리스 저장소에서 CLI 바이너리를 자동 다운로드하는 옵션은 이 서비스에 아직 없다 — 후속 작업으로 추가한다.
 
 ## 빌드 및 설치
 

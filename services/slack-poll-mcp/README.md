@@ -32,7 +32,7 @@ cp config.yaml.example config.yaml
 | `targets[].poll_interval` | 폴링 주기 (`time.ParseDuration` 형식, 기본 `"30s"`) |
 | `targets[].event_type` | 저장되는 이벤트의 `type` 값 (기본 `"message_received"`) |
 
-`targets[].token_env`가 가리키는 환경변수에는 다음 스코프의 봇 토큰이 필요하다: `channels:read`, `groups:read`, `channels:history`, `groups:history`(발급 절차는 [`go-slack-cli/README.md`](https://gitlab.frefins.link/frefins/go-slack-cli)의 "Slack 봇 토큰 발급" 참고 — 쓰기 스코프는 폴링에 불필요). 비공개 채널을 폴링하려면 봇을 그 채널에 미리 초대해야 한다.
+`targets[].token_env`가 가리키는 환경변수에는 다음 스코프의 봇 토큰이 필요하다: `channels:read`, `groups:read`, `channels:history`, `groups:history`(발급 절차는 [`go-platform-cli/cli/slack/README.md`](https://github.com/hive-ao/go-platform-cli/blob/main/cli/slack/README.md)의 "Slack 봇 토큰 발급" 참고 — 쓰기 스코프는 폴링에 불필요). 비공개 채널을 폴링하려면 봇을 그 채널에 미리 초대해야 한다.
 
 ## 실행
 

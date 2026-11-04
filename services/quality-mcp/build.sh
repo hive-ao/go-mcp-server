@@ -25,14 +25,14 @@ cp "$SRC" "$INSTALL_DIR/${APP_NAME}"
 echo ""
 echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"
 
-# quality-cli 바이너리는 이 스크립트가 받지 않는다 — go-quality-cli 저장소를 clone해
-# ./build.sh로 빌드하거나, 설치된 quality-cli를 PATH에 두거나 QUALITY_MCP_CLI_BIN으로 경로를 지정한다.
+# quality-cli 바이너리는 이 스크립트가 받지 않는다 — go-platform-cli 저장소를 clone해
+# cli/quality에서 ./build.sh로 빌드하거나, 설치된 quality-cli를 PATH에 두거나 QUALITY_MCP_CLI_BIN으로 경로를 지정한다.
 if command -v quality-cli >/dev/null 2>&1; then
   echo ""
   echo "quality-cli 이미 설치되어 있습니다: $(command -v quality-cli)"
 else
   echo ""
   echo "quality-cli가 설치되어 있지 않습니다."
-  echo "go-quality-cli 저장소를 clone해 ./build.sh를 실행하거나,"
+  echo "go-platform-cli 저장소를 clone해 cli/quality에서 ./build.sh를 실행하거나,"
   echo "QUALITY_MCP_CLI_BIN 환경변수로 바이너리 경로를 직접 지정하세요."
 fi
