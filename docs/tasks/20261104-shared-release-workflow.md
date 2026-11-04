@@ -51,3 +51,4 @@
 - PR #3(feat/build-github-release)은 지금 배포 방식(공개 hive-releases)과 겹쳐 닫는다. 댓글·닫기는 분류기 허용 결정 대기 중이다. build.sh가 hive-releases에서 받도록 바꾸는 일은 따로 남았다.
 - 다른 저장소 할일: go-git-cli #02232c8b · go-gitlab-cli #21e176e2 · go-quality-cli #25088c99 · go-kafka-cli #b64015d9 · go-dooray-cli #48b6efb6 (구독 중). 다 끝나면 a73bf1a3에 ahead_by를 보고한다.
 - 15:30 결과: go-git-cli PR #4, go-gitlab-cli PR #13, go-kafka-cli PR #7이 만들어졌고 셋 다 머지 결정 대기다. 세 저장소 모두 main push가 release.yml을 돌려 patch 태그와 공개 발행이 뒤따른다. kafka는 먼저 @develop을 @v1.0.0으로 고정한다(#ba9b8da0).
+- 15:40: go-mcp-server PR #27을 squash 머지했다(5d92ea6). main 내용이 docs 브랜치와 같다. 그 뒤 커밋(239c356 등)은 다음 PR에 함께 싣는다. build.sh 할일은 #21ae627b로 넘겼다.
