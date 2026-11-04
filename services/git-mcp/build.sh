@@ -1,15 +1,6 @@
 #!/bin/bash
 set -e
 
-# 저장소 루트의 .env가 있으면 로드한다 (이미 shell에 export된 값이 우선).
-ENV_FILE="$(dirname "$0")/../../.env"
-if [ -z "${GITLAB_PACKAGE_TOKEN:-}" ] && [ -f "$ENV_FILE" ]; then
-  set -a
-  # shellcheck disable=SC1090
-  source "$ENV_FILE"
-  set +a
-fi
-
 APP_NAME="git-mcp"
 BUILD_DIR="./dist"
 INSTALL_DIR="$HOME/.local/bin"
@@ -34,28 +25,21 @@ cp "$SRC" "$INSTALL_DIR/${APP_NAME}"
 echo ""
 echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"
 
-# git-cli 바이너리: go-git-cli 소스 체크아웃 없이 GitLab Package Registry에서 받는다.
-# GIT_CLI_GITLAB_PROJECT/GITLAB_API_URL 환경변수로 오버라이드 가능 (기본값은 이 프로젝트 기준).
+# git-cli 바이너리: 소스 체크아웃 없이 공개 릴리스 저장소에서 인증 없이 받는다.
+# GIT_CLI_RELEASE_REPO 환경변수로 받을 저장소(owner/repo)를 바꾼다. 기본값 hive-ao/hive-releases.
+# 받는 경로: https://github.com/<저장소>/releases/download/git-cli/<버전>/git-cli-<os>-<arch>
 GIT_CLI_BIN="$INSTALL_DIR/git-cli"
-GIT_CLI_GITLAB_PROJECT="${GIT_CLI_GITLAB_PROJECT:-sk.choi/go-git-cli}"
-GITLAB_PROJECT_PATH="${GIT_CLI_GITLAB_PROJECT//\//%2F}"
-GITLAB_API_URL="${GITLAB_API_URL:-https://gitlab.frefins.link/api/v4}"
+GIT_CLI_RELEASE_REPO="${GIT_CLI_RELEASE_REPO:-hive-ao/hive-releases}"
 
 if [ -x "$GIT_CLI_BIN" ]; then
   echo ""
   echo "git-cli 이미 설치되어 있어 건너뜁니다: $GIT_CLI_BIN"
-elif [ -z "$GITLAB_PACKAGE_TOKEN" ]; then
-  echo ""
-  echo "git-cli가 설치되어 있지 않습니다."
-  echo "GITLAB_PACKAGE_TOKEN 환경변수(scope: read_api)를 설정하면 go-git-cli 소스 없이"
-  echo "GitLab Package Registry에서 바이너리를 받아 함께 설치합니다."
-  echo "직접 빌드하려면 go-git-cli 저장소의 build.sh를 실행하세요."
 else
-  GIT_CLI_VERSION="$(cat "$(dirname "$0")/GIT_CLI_VERSION")"
-  URL="${GITLAB_API_URL}/projects/${GITLAB_PROJECT_PATH}/packages/generic/git-cli/${GIT_CLI_VERSION}/git-cli-${SUFFIX}"
+  GIT_CLI_VERSION="$(tr -d '[:space:]' < "$(dirname "$0")/GIT_CLI_VERSION")"
+  URL="https://github.com/${GIT_CLI_RELEASE_REPO}/releases/download/git-cli/${GIT_CLI_VERSION}/git-cli-${SUFFIX}"
   echo ""
   echo "git-cli ${GIT_CLI_VERSION} 다운로드 중: $URL"
-  curl --fail --header "PRIVATE-TOKEN: ${GITLAB_PACKAGE_TOKEN}" -o "$GIT_CLI_BIN" "$URL"
+  curl -fL -o "$GIT_CLI_BIN" "$URL"
   chmod +x "$GIT_CLI_BIN"
   echo "Installed: $GIT_CLI_BIN (git-cli ${GIT_CLI_VERSION})"
 fi

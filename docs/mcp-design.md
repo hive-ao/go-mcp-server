@@ -747,9 +747,9 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 `.github/workflows/ci.yml`의 `release` job이 `v*` 태그에서 stdio MCP 13개(gitlab·dooray·git·github·grafana·kafka·slack·ga4·cloudflare·aws·quality·sonarqube·youtube)를 darwin arm64/amd64로 빌드해 한 Release에 `<서비스>-darwin-<arch>` 자산으로 올린다. 저장소 태그 하나가 전 서비스의 버전이다. webhook·poll형 상시 daemon은 대상이 아니다. 하이브 같은 소비자는 이 자산과, 그 MCP가 감싸는 CLI 저장소의 `<cli>-darwin-<arch>` 자산을 최신 Release에서 받아 `~/.local/bin`에 실행 권한과 함께 설치한다.
 
-### CLI 바이너리 배포 (GitLab Package Registry)
+### CLI 바이너리 배포 (공개 hive-releases Release)
 
-> **현황(2026-10-01)**: CLI 저장소는 GitHub `hive-ao`로 이관됐고 태그 push 시 GitHub Release로 바이너리를 발행한다. 아래는 GitLab Package Registry 시절의 설계이며, 이 저장소 `build.sh`의 다운로드 경로를 GitHub Release 기준으로 옮기는 작업은 아직 남아 있다.
+> **현황(2026-11-04)**: CLI 저장소는 GitHub `hive-ao`로 이관됐고 태그 push 시 garble 빌드본을 공개 저장소 `hive-ao/hive-releases` Release(태그 `<cli>/<버전>`, 자산 `<cli>-<os>-<arch>`)에 올린다. `build.sh`는 이 Release에서 인증 없이 받는다. 아래 검토 이력의 GitLab Package Registry 방식은 이 방식으로 대체됐다.
 
 각 MCP 서비스를 쓰려면 대응하는 CLI 바이너리가 필요한데, 지금까지는 원본 CLI 저장소를 직접 체크아웃해 빌드해야 했다. 저장소가 아직 비공개라 Homebrew tap 같은 공개 배포 경로는 못 쓴다(2026-07-13 `github-cli`로 먼저 검토·적용, `docs/idea-` 문서 없이 대화로 결정 후 바로 채택 — 아래 대안 비교 참고). 같은 날 나머지 세 CLI(`gitlab-cli`/`dooray-cli`/`git-cli`)에도 동일 패턴을 확장했다.
 
@@ -759,12 +759,12 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 |---|---|---|
 | `go:embed`로 각 MCP 바이너리에 대응 CLI를 내장 | `go-devopsman`이 React 정적 자산을 embed하는 것과 같은 패턴 | 기각 — 두 프로젝트의 빌드 순서·버전이 다시 얽혀, `mcp-design.md`가 이미 기각한 "CLI 로직 이식"(위 "핵심 결정" 표의 안 B)과 같은 종류의 결합도 문제가 재발함 |
 | `build.sh`가 CLI 소스를 직접 clone/build | 로컬에 두 소스 다 있어야 함 | 기각 — "소스코드를 다 갖고 있어야 하는" 문제가 그대로 남음 |
-| **GitLab Package Registry(Generic package)에서 컴파일된 바이너리만 다운로드** | 각 CLI가 태그 push 시 바이너리를 올리고, 대응 MCP 서비스의 `build.sh`가 그 바이너리만 받음 | **채택** |
+| GitLab Package Registry(Generic package)에서 컴파일된 바이너리만 다운로드 | 각 CLI가 태그 push 시 GitLab에 올리고 `build.sh`가 읽기 토큰으로 받음 | 대체됨 — 인증이 필요해 공개 Release 방식으로 바꿨다 |
+| **공개 `hive-ao/hive-releases` Release에서 컴파일된 바이너리만 다운로드** | 각 CLI가 태그 push 시 공개 저장소에 올리고 `build.sh`가 인증 없이 `curl -fL`로 받음 | **채택** |
 
-- 각 CLI 저장소의 `.gitlab-ci.yml`에 `publish` 스테이지 추가 — `$CI_COMMIT_TAG`가 있을 때만 동작, darwin arm64/amd64를 빌드해 `CI_JOB_TOKEN`으로 프로젝트의 Generic package에 업로드. main push마다는 올리지 않는다.
-- 각 MCP 서비스의 `build.sh`는 버전 고정 파일(npm `package.json`의 의존성 버전 고정과 같은 역할)에 명시된 버전을 `GITLAB_PACKAGE_TOKEN` 환경변수(GitLab PAT, scope: `read_api`)로 인증해 GitLab Package Registry API에서 받아 설치한다. 토큰이 없으면 다운로드를 건너뛰고 안내만 출력 — 기존 로컬 빌드 방식(CLI 저장소를 직접 체크아웃해 `build.sh` 실행)은 그대로 유효하다.
-- `GITLAB_PACKAGE_TOKEN`은 매번 shell에 `export`하는 대신 저장소 루트의 `.env`(`.env.example` 참고, 커밋 안 함)로도 줄 수 있다(2026-07-14) — `config.yaml`은 각 CLI(`gitlab-cli` 등) 런타임 설정이라 빌드 스크립트가 참조하기엔 성격이 안 맞다는 사용자 판단으로, 4개 서비스의 `build.sh`가 자신의 위치 기준 `../../.env`를 `GITLAB_PACKAGE_TOKEN`이 비어있을 때만 로드하도록 했다(shell에 이미 export된 값이 우선).
-- GitLab 호스트(`GITLAB_API_URL`, 기본 `https://gitlab.frefins.link/api/v4`)와 프로젝트 경로(서비스별 `<CLI>_GITLAB_PROJECT` — `GITHUB_CLI_GITLAB_PROJECT`/`GIT_CLI_GITLAB_PROJECT`/`GITLAB_CLI_GITLAB_PROJECT`/`DOORAY_CLI_GITLAB_PROJECT`)도 환경변수로 오버라이드 가능하다(2026-07-14, 사용자가 "패키지 저장소 위치도 하드코딩하지 말고 환경변수로" 요청). 기본값은 각 `build.sh`에 이 프로젝트 기준으로 내장되어 있어 평소엔 비워둬도 된다 — 다른 GitLab 인스턴스나 fork된 프로젝트를 쓸 때만 채운다. CLI 이름 자체(`github-cli` 등)나 `APP_NAME`, 빌드 대상 OS(`darwin`)는 이 스크립트의 정체성을 정의하는 상수라 오버라이드 대상에서 제외했다.
+- 각 CLI 저장소의 릴리스 워크플로가 태그 push 시 darwin·linux × arm64·amd64 바이너리를 만들어 `hive-ao/hive-releases`에 `<cli>/<버전>` 태그 Release로 올린다.
+- 각 MCP 서비스의 `build.sh`는 버전 고정 파일(npm `package.json`의 의존성 버전 고정과 같은 역할)에 명시된 버전을 `https://github.com/hive-ao/hive-releases/releases/download/<cli>/<버전>/<cli>-<os>-<arch>`에서 인증 없이 받아 설치한다. 토큰이 필요 없다.
+- 받을 저장소는 서비스별 `<CLI>_CLI_RELEASE_REPO`(`GITLAB_CLI_RELEASE_REPO`/`DOORAY_CLI_RELEASE_REPO`/`GIT_CLI_RELEASE_REPO`/`GITHUB_CLI_RELEASE_REPO`, 기본 `hive-ao/hive-releases`) 환경변수로 바꾼다. CLI 이름 자체나 `APP_NAME`, 빌드 대상 OS(`darwin`)는 이 스크립트의 정체성을 정의하는 상수라 오버라이드 대상에서 제외했다.
 - CLI가 이미 설치되어 있으면 버전 확인 없이 건너뛴다 — dooray-cli의 "PATH 우선순위 주의"(아래 참고)와 마찬가지로, 새 버전을 받으려면 기존 바이너리를 지우거나 버전 고정 파일을 올린 뒤 재실행해야 한다.
 
 | MCP 서비스 | CLI | GitLab 프로젝트 경로 | 버전 고정 파일 |
@@ -806,7 +806,7 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 ## 현재 구현 한계
 
-- `go install` 기반 바이너리 자동 설치(brew/npm의 Go 버전)는 여전히 미구현이고 시도할 계획도 없다. `go-gitlab-cli`의 `go.mod` module 경로가 현재 `go-gitlab-cli`로만 되어 있어 실제 호스팅 주소(`gitlab.frefins.link/frefins/go-gitlab-cli`)와 다르고, `go-dooray-cli`도 module이 `github.com/syaku/go-dooray-cli`로 선언돼 있지만 실제로는 같은 사설 GitLab에 있어 `go install`이 어디서 받아올지 알 수 없는 상태다 — 대신 아래 "CLI 바이너리 배포" 절의 GitLab Package Registry 다운로드 방식(4개 CLI 모두 적용, `go install`이 아니라 컴파일된 바이너리를 사설 레지스트리에서 받는 방식이라 module 경로 문제와 무관)으로 대체했다. PATH에도 없고 `GITLAB_PACKAGE_TOKEN`도 없으면 안내 에러로 종료한다.
+- `go install` 기반 바이너리 자동 설치(brew/npm의 Go 버전)는 여전히 미구현이고 시도할 계획도 없다. `go-gitlab-cli`의 `go.mod` module 경로가 현재 `go-gitlab-cli`로만 되어 있어 실제 호스팅 주소(`gitlab.frefins.link/frefins/go-gitlab-cli`)와 다르고, `go-dooray-cli`도 module이 `github.com/syaku/go-dooray-cli`로 선언돼 있지만 실제로는 같은 사설 GitLab에 있어 `go install`이 어디서 받아올지 알 수 없는 상태다 — 대신 아래 "CLI 바이너리 배포" 절의 공개 Release 다운로드 방식(4개 CLI 모두 적용, `go install`이 아니라 컴파일된 바이너리를 받는 방식이라 module 경로 문제와 무관)으로 대체했다.
 - CI/CD, Docker 배포(`deployments/docker-compose.yml`)는 아직 구성하지 않았다. stdio 기반 MCP 서버는 Docker 배포와 성격이 맞지 않아 필요성이 생기면 그때 재검토한다.
 - `mr_close`/`pr_merge`는 항상 `--yes`를 붙여 확인 프롬프트를 건너뛴다 (`--agent` 모드가 이미 프롬프트를 생략하므로 중복 안전장치).
 - `git-mcp`는 `git-cli`가 `--agent --json` 모드를 지원하는 버전(`go-git-cli`의 `docs/work-20260713-2.md` 이후)이어야 동작한다. 오래된 `git-cli`가 PATH에 남아 있으면 `git-cli`가 `--agent`/`--json` 플래그를 알 수 없는 pass-through 인자로 그대로 git에 넘겨 실패한다 — dooray-cli의 "PATH 우선순위 주의"와 같은 종류의 문제이므로, `git-cli`를 최신으로 유지하려면 `go-git-cli`에서 `./build.sh`를 다시 실행해야 한다.
