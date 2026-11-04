@@ -28,7 +28,7 @@
 
 ## 미정
 
-- private 저장소의 재사용 워크플로를 다른 private 저장소가 부르려면 공용 저장소의 Actions 설정 「Access: Accessible from repositories in the organization」이 필요하다. hive-ao 요금제에서 이 설정이 열리는지는 확인 전 — 첫 조각에서 소비 저장소 하나로 확인한다. 안 되면 대안: 공용 저장소를 public으로(스크립트에 비밀 없음) 또는 각 저장소에 동기화 봇.
+- private 저장소의 재사용 워크플로를 다른 private 저장소가 부르려면 공용 저장소의 Actions 설정 「Access: Accessible from repositories in the organization」이 필요하다. hive-ao 요금제에서 이 설정이 열리는지는 확인 전 — 첫 조각에서 소비 저장소 하나로 확인한다. 안 되면 대안: 공용 저장소를 public으로(스크립트에 비밀 없음) 또는 각 저장소에 동기화 봇. github-cli·MCP에 이 설정 API가 없어 사람이 Settings → Actions → General → Access에서 바꾼다(1-A #4be4c7ce 완료 e1098b2 때 확인).
 
 ## 조각 (의존 순서)
 
