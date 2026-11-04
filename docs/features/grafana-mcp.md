@@ -1,5 +1,7 @@
 # grafana-mcp 확장 — 공식 Grafana MCP 수준으로
 
+> CLI는 `go-platform-cli` 모노레포로 옮겼다(2026-11-04) — `go-grafana-cli` → `go-platform-cli/cli/grafana`. 아래 이력의 옛 저장소 이름은 그때 기록 그대로다.
+
 기존 `grafana` 라인(SDK 10함수 → CLI → MCP)에 조회 영역을 추가한다. 공식 Grafana MCP가 커버하는 범위를 목표로 하되, **우리 환경에 실재하고 설계 원칙에 맞는 것만** 넣는다.
 
 이 문서가 이 확장의 **유일한 진입점**이다. 저장소 3곳에 작업이 걸쳐 있다.
@@ -41,7 +43,7 @@
 ## 🛠 Task Breakdown
 
 - **1단계 SDK**: Prometheus 7 / Alerting 5 / Annotations 2 / Tempo 4 → [작업 문서](../../../go-integrations-sdk/docs/work-20260823-grafana-expansion.md)
-- **2단계 CLI**: 서브커맨드 그룹 `prometheus`·`alert`·`annotation`·`tempo` 신설 → [작업 문서](../../../go-grafana-cli/docs/work-20260823-expansion.md)
+- **2단계 CLI**: 서브커맨드 그룹 `prometheus`·`alert`·`annotation`·`tempo` 신설 → [작업 문서](../../../go-platform-cli/cli/grafana/docs/work-20260823-expansion.md)
 - **3단계 MCP**: `RegisterCLITool` 18개 추가. 거부 스텁 없음(SDK가 조회 전용) → [작업 문서](../work-20260823-grafana-mcp-expansion.md)
 
 ## 범위 요약

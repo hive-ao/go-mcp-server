@@ -25,9 +25,8 @@ cp "$SRC" "$INSTALL_DIR/${APP_NAME}"
 echo ""
 echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"
 
-# kafka-cli 바이너리는 이 스크립트가 자동으로 받지 않는다 — go-kafka-cli에
-# 아직 발행된 태그가 없어 GitLab Package Registry 다운로드 경로를 쓸 수 없다.
-# go-kafka-cli 저장소를 clone해 ./build.sh로 직접 빌드하거나, 이미 설치된
+# kafka-cli 바이너리는 이 스크립트가 자동으로 받지 않는다.
+# go-platform-cli 저장소를 clone해 cli/kafka에서 ./build.sh로 직접 빌드하거나, 이미 설치된
 # kafka-cli를 PATH에 두거나 KAFKA_MCP_CLI_BIN으로 경로를 지정한다.
 if command -v kafka-cli >/dev/null 2>&1; then
   echo ""
@@ -35,6 +34,6 @@ if command -v kafka-cli >/dev/null 2>&1; then
 else
   echo ""
   echo "kafka-cli가 설치되어 있지 않습니다."
-  echo "go-kafka-cli 저장소를 clone해 ./build.sh를 실행하거나,"
+  echo "go-platform-cli 저장소를 clone해 cli/kafka에서 ./build.sh를 실행하거나,"
   echo "KAFKA_MCP_CLI_BIN 환경변수로 바이너리 경로를 직접 지정하세요."
 fi

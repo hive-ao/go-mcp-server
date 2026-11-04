@@ -27,19 +27,21 @@
 
 ## 연관 저장소
 
-이 저장소는 독립된 4개 CLI 저장소와 1개 사설 SDK 저장소의 **최종 소비자(엔드포인트)**다 — `CLAUDE.local.md`의 "SDK → CLI → MCP" 순서에서 마지막 단계에 해당한다. 각 저장소의 버전을 이 문서에 직접 적지 않는다 — 소스 파일(고정 파일/`go.mod`)이 항상 정답이고, 숫자를 여기 복제하면 버전이 바뀔 때마다 stale해진다. 대신 역할과 "이 저장소에서 그 버전이 고정되는 위치"만 가리킨다.
+이 저장소는 CLI 모노레포 `go-platform-cli`(CLI마다 `cli/<이름>`)와 1개 사설 SDK 저장소의 **최종 소비자(엔드포인트)**다 — `CLAUDE.local.md`의 "SDK → CLI → MCP" 순서에서 마지막 단계에 해당한다. 각 저장소의 버전을 이 문서에 직접 적지 않는다 — 소스 파일(고정 파일/`go.mod`)이 항상 정답이고, 숫자를 여기 복제하면 버전이 바뀔 때마다 stale해진다. 대신 역할과 "이 저장소에서 그 버전이 고정되는 위치"만 가리킨다.
 
 | 저장소 | 역할 | remote | 이 저장소의 버전 고정 위치 |
 |---|---|---|---|
-| `go-gitlab-cli` | `gitlab-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-gitlab-cli` | `services/gitlab-mcp/GITLAB_CLI_VERSION` |
-| `go-dooray-cli` | `dooray-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-dooray-cli` | `services/dooray-mcp/DOORAY_CLI_VERSION` |
-| `go-git-cli` | `git-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/sk.choi/go-git-cli` (GitHub 이관 여부 미확인) | `services/git-mcp/GIT_CLI_VERSION` |
-| `go-github-cli` | `github-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-github-cli` | `services/github-mcp/GITHUB_CLI_VERSION` |
-| `go-grafana-cli` | `grafana-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-grafana-cli` | 없음 — 아직 git tag가 없어 릴리스 다운로드 옵션이 없다(README 참고). 저장소를 직접 체크아웃해 `./build.sh`로 빌드해야 하므로 고정 파일 대신 항상 로컬 HEAD를 쓴다. |
+| `go-platform-cli` `cli/gitlab` | `gitlab-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-platform-cli` (`cli/gitlab`, 옛 `go-gitlab-cli`) | `services/gitlab-mcp/GITLAB_CLI_VERSION` |
+| `go-platform-cli` `cli/dooray` | `dooray-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-platform-cli` (`cli/dooray`, 옛 `go-dooray-cli`) | `services/dooray-mcp/DOORAY_CLI_VERSION` |
+| `go-platform-cli` `cli/git` | `git-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-platform-cli` (`cli/git`, 옛 `go-git-cli`) | `services/git-mcp/GIT_CLI_VERSION` |
+| `go-platform-cli` `cli/github` | `github-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-platform-cli` (`cli/github`, 옛 `go-github-cli`) | `services/github-mcp/GITHUB_CLI_VERSION` |
+| `go-platform-cli` `cli/grafana` | `grafana-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-platform-cli` (`cli/grafana`, 옛 `go-grafana-cli`) | 없음 — 아직 git tag가 없어 릴리스 다운로드 옵션이 없다(README 참고). 저장소를 직접 체크아웃해 `./build.sh`로 빌드해야 하므로 고정 파일 대신 항상 로컬 HEAD를 쓴다. |
 | `go-integrations-sdk` | `gitlab-webhook-mcp`/`gitlab-poll-mcp`/`dooray-webhook-mcp`/`dooray-poll-mcp`/`github-poll-mcp`/`slack-poll-mcp`가 의존하는 사설 SDK(`pkg/gitlab`/`pkg/dooray`/`pkg/github`/`pkg/slack`) | `github.com/hive-ao/go-integrations-sdk` | 각 서비스 `go.mod`의 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/*` require 버전 |
 
 CLI 4종은 소스를 체크아웃하지 않고도 `build.sh`가 공개 저장소 `hive-ao/hive-releases`의 GitHub Release(`<cli>/<버전>/<cli>-<os>-<arch>`)에서 고정 버전 바이너리를 인증 없이 받아 설치할 수 있다(`grafana-cli` 제외) — 이 방식 때문에 "고정 파일"이 `go.mod`가 아니라 별도 텍스트 파일로 분리되어 있다. 새 CLI/SDK 릴리스가 나왔다고 자동으로 반영되지 않으므로, CLI/SDK 쪽에서 기능이 추가되면 이 저장소 쪽 고정값도 사람이 직접 올려야 한다(예: `docs/work-20260809-mcp-dependency-version-check.md`).
 
+> **현황(2026-11-04, CLI 모노레포)**: CLI 13개는 `hive-ao/go-platform-cli`(비공개)의 `cli/<이름>`으로 옮겼다. 공개 Release 태그(`<cli>/vX.Y.Z`)·자산 이름(`<cli>-<os>-<arch>`)은 그대로라 `build.sh`가 받는 경로는 바뀌지 않는다.
+>
 > **현황(2026-11-04)**: CLI 저장소는 GitHub `hive-ao` 조직으로 이관됐고, 태그 push 시 garble 빌드본을 공개 저장소 `hive-ao/hive-releases` Release(태그 `<cli>/<버전>`)에 올린다. `services/*/build.sh` 4종은 이 Release에서 인증 없이 `curl -fL`로 받는다(`<CLI>_CLI_RELEASE_REPO`로 저장소 변경 가능). GitLab Package Registry와 그 읽기 토큰은 쓰지 않는다.
 
 ## 현재 구현 한계

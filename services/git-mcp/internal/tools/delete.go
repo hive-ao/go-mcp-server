@@ -13,7 +13,7 @@ import (
 // covers not just literal deletion (CLAUDE.md's delete policy) but any
 // bulk-across-many-repos command whose blast radius is irreversible: the
 // same protected-branch guard git-cli itself enforces for these commands
-// (see go-git-cli/docs/design.md) is mirrored here as a hard refusal rather
+// (see go-platform-cli/cli/git/docs/design.md) is mirrored here as a hard refusal rather
 // than left to the CLI's per-repo branch check.
 
 // RepoResetHardInput is the input for the repo_reset_hard tool (always refused).

@@ -1,6 +1,6 @@
 # cloudflare-mcp
 
-`cloudflare-cli`(`go-cloudflare-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `cloudflare-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+`cloudflare-cli`(`go-platform-cli`의 `cli/cloudflare`)를 MCP(Model Context Protocol) 서버로 감싼다. `cloudflare-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
 
 조회 전용 툴 6개와 쓰기 툴 하나(`dns_record_create`, 추가 전용 — 같은 타입·이름이 있으면 만들지 않고 오류)를 노출한다. 레코드 수정·삭제는 없고 `dns_record_delete`는 항상 거부된다.
 
@@ -8,10 +8,10 @@
 
 `cloudflare-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
 
-- PATH에 설치 — `go-cloudflare-cli` 저장소를 clone해 `./build.sh`로 빌드
+- PATH에 설치 — `go-platform-cli` 저장소를 clone해 `cli/cloudflare`에서 `./build.sh`로 빌드
 - `CLOUDFLARE_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
-`cloudflare-cli` 자체의 설정(`~/.cloudflare-cli/config.yaml` 또는 `CLOUDFLARE_CLI_*` 환경변수)이 되어 있어야 한다. API 토큰 발급과 필요한 권한은 `go-cloudflare-cli`의 README를 따른다. 이 서버는 자격증명을 다루지 않는다.
+`cloudflare-cli` 자체의 설정(`~/.cloudflare-cli/config.yaml` 또는 `CLOUDFLARE_CLI_*` 환경변수)이 되어 있어야 한다. API 토큰 발급과 필요한 권한은 `go-platform-cli`의 `cli/cloudflare/README.md`를 따른다. 이 서버는 자격증명을 다루지 않는다.
 
 ## 빌드 및 설치
 

@@ -6,7 +6,7 @@ package tools
 // invocation. --baseDir must be the very first token — git-cli's root
 // command has flag parsing disabled and only recognizes a leading
 // "--baseDir <value>" pair before treating the rest as the git command
-// itself (see go-git-cli's internal/cli/root.go splitBaseDir).
+// itself (see go-platform-cli/cli/git's internal/cli/root.go splitBaseDir).
 func baseDirArgs(baseDir string, rest ...string) []string {
 	return append([]string{"--baseDir", baseDir}, rest...)
 }

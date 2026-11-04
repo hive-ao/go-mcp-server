@@ -1,6 +1,6 @@
 # slack-mcp
 
-`slack-cli`(`/Users/sk.choi/develop/devtools/go-slack-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `slack-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+`slack-cli`(`go-platform-cli`의 `cli/slack`)를 MCP(Model Context Protocol) 서버로 감싼다. `slack-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
 
 `slack-cli`의 내부 SDK(`go-integrations-sdk/pkg/slack`)에 메시지 삭제 함수가 없어, `message_delete`는 항상-거부 스텁이다(`internal/tools/delete.go`) — `kafka-mcp`의 `topic_delete`와 같은 이유.
 
@@ -8,14 +8,14 @@
 
 `slack-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
 
-- PATH에 설치 (기본으로 탐색하는 방식) — `go-slack-cli` 소스를 체크아웃해 `./build.sh`로 직접 빌드
+- PATH에 설치 (기본으로 탐색하는 방식) — `go-platform-cli` 소스를 체크아웃해 `cli/slack`에서 `./build.sh`로 직접 빌드
 - `SLACK_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
 `slack-cli` 자체의 설정(`~/.slack-cli/config.yaml` 또는 `SLACK_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명(봇 토큰)을 다루지 않는다.
 
 `slack-cli`는 연결 프로필(Slack 워크스페이스 한 개 = 봇 토큰 한 개 = 프로필 한 개)을 여럿 둘 수 있다. 이 서버의 모든 툴(삭제 거부 스텁 제외)은 선택 입력 `profile`을 받아 CLI에 전역 플래그 `--profile <이름>`으로 넘긴다. 생략하면 `--profile`을 붙이지 않아 CLI의 기본 프로필을 쓴다. `profile_list` 툴이 설정된 프로필(이름·기본 여부)을 알려 준다. `--profile`은 `internal/tools` 각 입력 구조체가 `climcp.ProfileInput`을 임베드하면 `pkg/climcp`가 한 곳에서 붙인다. 프로필을 지원하는 `slack-cli`(v0.2.0 이상)여야 동작한다(생략하면 구버전도 그대로 동작).
 
-`go-slack-cli`에는 아직 발행된 git tag가 없어, `gitlab-mcp`/`grafana-mcp` 등의 `build.sh`처럼 공개 릴리스 저장소에서 CLI 바이너리를 자동 다운로드하는 옵션은 이 서비스에 없다 — 태그가 생기면 후속 작업으로 추가한다.
+`gitlab-mcp`/`grafana-mcp` 등의 `build.sh`처럼 공개 릴리스 저장소에서 CLI 바이너리를 자동 다운로드하는 옵션은 이 서비스에 아직 없다 — 후속 작업으로 추가한다.
 
 ## 빌드 및 설치
 

@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-04
+- CLI 13개가 `go-platform-cli` 모노레포(`cli/<이름>`)로 옮겨져, 옛 `go-<x>-cli` 저장소를 가리키던 안내(`services/*/build.sh`·README, `skills/*/SKILL.md`, `docs/design.md`, `docs/features/*.md`, 코드 주석)를 새 위치로 바꿈. 동작 변경 없음 — 공개 Release 태그·자산 이름은 그대로. 상세는 `changelog/20261104.md`.
 - `services/{gitlab,dooray,github,git}-mcp/build.sh`가 CLI를 공개 `hive-ao/hive-releases` Release에서 인증 없이 받는다(`GITLAB_PACKAGE_TOKEN` 제거, 고정 버전 gitlab-cli v0.9.1·dooray-cli v0.4.1·github-cli v0.5.1·git-cli v0.1.3). 상세는 `changelog/20261104.md`.
 - `scripts/release/check-strings.sh`가 없는 파일을 통과시키던 문제(fail-open) 수정 — 파일이 없으면 오류로 실패한다. 상세는 `changelog/20261104.md`.
 - 릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그(feat→minor, 그 밖 patch)를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `mcp/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검(`scripts/release/check-strings.sh`)·tools/list 대조(`scripts/release/tools-list-diff.sh`). `ci.yml`의 `release` 잡·태그 트리거 삭제. 상세는 `changelog/20261104.md`.

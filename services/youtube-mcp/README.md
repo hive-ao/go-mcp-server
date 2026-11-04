@@ -1,6 +1,6 @@
 # youtube-mcp
 
-`youtube-cli`(`go-youtube-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `youtube-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+`youtube-cli`(`go-platform-cli`의 `cli/youtube`)를 MCP(Model Context Protocol) 서버로 감싼다. `youtube-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
 
 채널·영상·재생목록·댓글·자막 조회, 영상 업로드·수정·썸네일, 재생목록 생성·수정·항목 추가, 댓글 답글, 자막 업로드, 통계(YouTube Analytics) 조회를 노출한다. 삭제류 5개(`video_delete`·`playlist_delete`·`playlist_item_remove`·`comment_delete`·`caption_delete`)는 항상 거부된다. 업로드·재생목록 생성의 기본 공개 상태는 `private`이고, `public`은 사용자가 명시했을 때만 쓴다.
 
@@ -8,7 +8,7 @@
 
 `youtube-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
 
-- PATH에 설치 — `go-youtube-cli` 저장소를 clone해 `./build.sh`로 빌드
+- PATH에 설치 — `go-platform-cli` 저장소를 clone해 `cli/youtube`에서 `./build.sh`로 빌드
 - `YOUTUBE_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
 `youtube-cli` 자체의 설정과 로그인이 되어 있어야 한다 — 아래 「OAuth 준비」. 이 서버는 자격증명을 다루지 않고, 브라우저가 필요한 `auth login`은 툴로 노출하지 않는다. 툴이 `auth` 오류를 내면 사람이 터미널에서 `youtube-cli auth login`을 실행해야 한다.
