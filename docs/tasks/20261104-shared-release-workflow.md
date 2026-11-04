@@ -25,6 +25,7 @@
 - 호출 쪽은 `uses: hive-ao/<공용 저장소>/.github/workflows/release.yml@<태그>`로 **태그를 고정**한다 — 공용을 고쳐도 소비 저장소가 태그를 올리기 전에는 바뀌지 않는다(버전 올리기는 사람 관문).
 - 버전 계산의 기준 태그는 `git describe`가 아니라 **HEAD에서 닿는 `v*` 태그 중 semver 최대값**(`git tag --merged HEAD --list 'v[0-9]*' | sort -V | tail -1`)으로 한다. go-dooray-cli에서 v0.4.0이 main 밖 브랜치에만 있어 v0.3.1로 역행했고, 머지로 태그 둘이 조상이 되면 describe는 어느 쪽을 고를지 보장하지 않는다.
 - 공용 저장소 자리는 **새 저장소 `hive-ao/go-release-workflows`**로 정한다(2026-11-04, 사람 답 「이걸 다 물어봐야 하냐」에 따라 계획자가 정함). go-mcp-server 안에 두면 워크플로 태그가 MCP 릴리스 태그(`v*`)와 섞여 자동 버전 계산을 흐린다. 저장소 생성은 사람 몫이다.
+- 범위를 릴리스에서 **공용 Actions 전체**로 넓힌다(사람 답 「릴리스뿐 아니라 공용으로 쓰는 actions여야 하지 않냐」). 저장소 이름은 `hive-ao/go-workflows`로 바꾸고 `.github/workflows/ci.yml`(workflow_call)도 둔다 — CLI 12곳의 ci.yml이 같은 내용(md5 일치)이고 go-mcp-server·go-integrations-sdk·한 곳은 다르다(차이는 입력으로 받거나 전환 때 판단). 조각 1-B(go-kafka-cli)는 ci.yml·release.yml 둘 다 새 이름으로 부르게 고친 뒤 실행한다.
 
 ## 미정
 
