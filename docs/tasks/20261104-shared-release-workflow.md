@@ -24,11 +24,10 @@
 - 저장소별 차이는 입력으로 받는다: `bin`, `tag_prefix`, `main_pkg`(기본 `./cmd/`), `release_paths`(ERE), `diff_mode`(`cli-json`|`mcp-tools`|`none`), `swap_gb`. 시크릿은 호출 쪽에서 `secrets: inherit`.
 - 호출 쪽은 `uses: hive-ao/<공용 저장소>/.github/workflows/release.yml@<태그>`로 **태그를 고정**한다 — 공용을 고쳐도 소비 저장소가 태그를 올리기 전에는 바뀌지 않는다(버전 올리기는 사람 관문).
 - 버전 계산의 기준 태그는 `git describe`가 아니라 **HEAD에서 닿는 `v*` 태그 중 semver 최대값**(`git tag --merged HEAD --list 'v[0-9]*' | sort -V | tail -1`)으로 한다. go-dooray-cli에서 v0.4.0이 main 밖 브랜치에만 있어 v0.3.1로 역행했고, 머지로 태그 둘이 조상이 되면 describe는 어느 쪽을 고를지 보장하지 않는다.
-- 공용 저장소 자리 — 아래 「미정」.
+- 공용 저장소 자리는 **새 저장소 `hive-ao/go-release-workflows`**로 정한다(2026-11-04, 사람 답 「이걸 다 물어봐야 하냐」에 따라 계획자가 정함). go-mcp-server 안에 두면 워크플로 태그가 MCP 릴리스 태그(`v*`)와 섞여 자동 버전 계산을 흐린다. 저장소 생성은 사람 몫이다.
 
 ## 미정
 
-- 공용 저장소: 새 저장소(예: `hive-ao/go-release-workflows`, 계획자 추천 — 태그가 MCP 버전과 섞이지 않는다) vs go-mcp-server 안. 새 저장소는 사람이 만든다.
 - private 저장소의 재사용 워크플로를 다른 private 저장소가 부르려면 공용 저장소의 Actions 설정 「Access: Accessible from repositories in the organization」이 필요하다. hive-ao 요금제에서 이 설정이 열리는지는 확인 전 — 첫 조각에서 소비 저장소 하나로 확인한다. 안 되면 대안: 공용 저장소를 public으로(스크립트에 비밀 없음) 또는 각 저장소에 동기화 봇.
 
 ## 조각 (의존 순서)
