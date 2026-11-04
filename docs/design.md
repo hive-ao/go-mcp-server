@@ -35,12 +35,12 @@
 | `go-dooray-cli` | `dooray-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-dooray-cli` | `services/dooray-mcp/DOORAY_CLI_VERSION` |
 | `go-git-cli` | `git-mcp`가 서브프로세스로 감싸는 CLI | `gitlab.frefins.link/sk.choi/go-git-cli` (GitHub 이관 여부 미확인) | `services/git-mcp/GIT_CLI_VERSION` |
 | `go-github-cli` | `github-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-github-cli` | `services/github-mcp/GITHUB_CLI_VERSION` |
-| `go-grafana-cli` | `grafana-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-grafana-cli` | 없음 — 아직 git tag가 없어 Package Registry 다운로드 옵션이 없다(README 참고). 저장소를 직접 체크아웃해 `./build.sh`로 빌드해야 하므로 고정 파일 대신 항상 로컬 HEAD를 쓴다. |
+| `go-grafana-cli` | `grafana-mcp`가 서브프로세스로 감싸는 CLI | `github.com/hive-ao/go-grafana-cli` | 없음 — 아직 git tag가 없어 릴리스 다운로드 옵션이 없다(README 참고). 저장소를 직접 체크아웃해 `./build.sh`로 빌드해야 하므로 고정 파일 대신 항상 로컬 HEAD를 쓴다. |
 | `go-integrations-sdk` | `gitlab-webhook-mcp`/`gitlab-poll-mcp`/`dooray-webhook-mcp`/`dooray-poll-mcp`/`github-poll-mcp`/`slack-poll-mcp`가 의존하는 사설 SDK(`pkg/gitlab`/`pkg/dooray`/`pkg/github`/`pkg/slack`) | `github.com/hive-ao/go-integrations-sdk` | 각 서비스 `go.mod`의 `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/*` require 버전 |
 
-CLI 4종은 소스를 체크아웃하지 않고도 `build.sh`가 GitLab Package Registry에서 고정 버전 바이너리를 받아 설치할 수 있다(`grafana-cli` 제외) — 이 방식 때문에 "고정 파일"이 `go.mod`가 아니라 별도 텍스트 파일로 분리되어 있다. 새 CLI/SDK 릴리스가 나왔다고 자동으로 반영되지 않으므로, CLI/SDK 쪽에서 기능이 추가되면 이 저장소 쪽 고정값도 사람이 직접 올려야 한다(예: `docs/work-20260809-mcp-dependency-version-check.md`).
+CLI 4종은 소스를 체크아웃하지 않고도 `build.sh`가 공개 저장소 `hive-ao/hive-releases`의 GitHub Release(`<cli>/<버전>/<cli>-<os>-<arch>`)에서 고정 버전 바이너리를 인증 없이 받아 설치할 수 있다(`grafana-cli` 제외) — 이 방식 때문에 "고정 파일"이 `go.mod`가 아니라 별도 텍스트 파일로 분리되어 있다. 새 CLI/SDK 릴리스가 나왔다고 자동으로 반영되지 않으므로, CLI/SDK 쪽에서 기능이 추가되면 이 저장소 쪽 고정값도 사람이 직접 올려야 한다(예: `docs/work-20260809-mcp-dependency-version-check.md`).
 
-> **현황(2026-10-01)**: CLI 저장소들은 GitHub `hive-ao` 조직으로 이관됐고, 태그(`v*`) push 시 GitHub Release로 바이너리를 발행한다(`<cli>-darwin-arm64`·`<cli>-darwin-amd64`). 다만 이 저장소 `services/*/build.sh`는 아직 GitLab Package Registry(`GITLAB_PACKAGE_TOKEN`)에서 받도록 되어 있어, GitHub Release 기준으로 옮기는 작업이 남아 있다. 그 전까지 바이너리는 각 CLI 저장소에서 직접 빌드하거나 GitHub Release에서 받아 PATH(또는 `*_MCP_CLI_BIN`)에 둔다.
+> **현황(2026-11-04)**: CLI 저장소는 GitHub `hive-ao` 조직으로 이관됐고, 태그 push 시 garble 빌드본을 공개 저장소 `hive-ao/hive-releases` Release(태그 `<cli>/<버전>`)에 올린다. `services/*/build.sh` 4종은 이 Release에서 인증 없이 `curl -fL`로 받는다(`<CLI>_CLI_RELEASE_REPO`로 저장소 변경 가능). GitLab Package Registry와 그 읽기 토큰은 쓰지 않는다.
 
 ## 현재 구현 한계
 
