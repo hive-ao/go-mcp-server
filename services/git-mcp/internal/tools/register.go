@@ -11,5 +11,5 @@ import "github.com/modelcontextprotocol/go-sdk/mcp"
 func RegisterAll(s *mcp.Server, bin string) {
 	registerRepo(s, bin)
 	registerClone(s, bin)
-	registerDelete(s)
+	registerDelete(s, bin)
 }

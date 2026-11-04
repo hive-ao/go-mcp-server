@@ -3,47 +3,57 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Refused tools never invoke github-cli — they are registered so an AI
-// caller can discover the operation and always receives a clear "a human
-// must do this directly" message, instead of the tool not existing at all.
-// github-cli's own repo/label delete commands already refuse to run (see
-// go-platform-cli/cli/github/docs/design.md), but per this repo's CLAUDE.md policy the
-// MCP layer registers its own refusal independent of the CLI's behavior.
+// Irreversible tools call github-cli like any other tool. github-cli keeps
+// them closed unless a person allowed the command in
+// ~/.config/hive-cli/allow.yaml (go-platform-cli pkg/guard); a closed command
+// comes back as github-cli's refusal message. This server never reads or
+// bypasses the allow file (see CLAUDE.md).
 
-// RepoDeleteInput is the input for the repo_delete tool (always refused).
+// RepoDeleteInput is the input for the repo_delete tool.
 type RepoDeleteInput struct {
-	Repo string `json:"repo,omitempty" jsonschema:"repository (owner/repo) github-cli would target"`
+	climcp.ProfileInput
+	Repo string `json:"repo" jsonschema:"repository to delete (owner/repo)"`
 }
 
-// LabelDeleteInput is the input for the label_delete tool (always refused).
+// LabelDeleteInput is the input for the label_delete tool.
 type LabelDeleteInput struct {
-	Repo string `json:"repo,omitempty" jsonschema:"repository (owner/repo) github-cli would target"`
-	Name string `json:"name,omitempty" jsonschema:"label name github-cli would delete"`
+	climcp.ProfileInput
+	Repo string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
+	Name string `json:"name" jsonschema:"label name to delete"`
 }
 
-// VariableDeleteInput is the input for the variable_delete tool (always refused).
+// VariableDeleteInput is the input for the variable_delete tool.
 type VariableDeleteInput struct {
-	Repo string `json:"repo,omitempty" jsonschema:"repository (owner/repo) github-cli would target"`
-	Name string `json:"name,omitempty" jsonschema:"Actions variable name github-cli would delete"`
+	climcp.ProfileInput
+	Repo string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
+	Name string `json:"name" jsonschema:"Actions variable name to delete"`
 }
 
-func registerDelete(s *mcp.Server) {
-	climcp.RegisterRefusedTool[RepoDeleteInput](s, &mcp.Tool{
+const closedNote = " — closed by default: runs only if a person allowed it in ~/.config/hive-cli/allow.yaml (never edit that file yourself; relay the refusal to the user)"
+
+func registerDelete(s *mcp.Server, bin string) {
+	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "repo_delete",
-		Description: "Delete a GitHub repository (always refused — irreversible, requires a human)",
-	}, "repo_delete는 지원하지 않습니다: 저장소·이슈·PR·Actions·Release가 전부 사라지는 되돌릴 수 없는 작업입니다. GitHub 웹 UI에서 해당 저장소의 Settings > Danger Zone > Delete this repository로 사람이 직접 삭제해야 합니다")
+		Description: "Delete a GitHub repository with all issues, PRs, Actions and Releases (irreversible)" + closedNote,
+	}, bin, func(in RepoDeleteInput) []string {
+		return []string{"repo", "delete", in.Repo}
+	})
 
-	climcp.RegisterRefusedTool[LabelDeleteInput](s, &mcp.Tool{
+	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "label_delete",
-		Description: "Delete a GitHub label (always refused — irreversible, requires a human)",
-	}, "label_delete는 지원하지 않습니다: 그 라벨이 붙어 있던 모든 이슈·PR 연결이 되돌릴 수 없이 사라지는 작업입니다. GitHub 웹 UI의 Issues > Labels에서 사람이 직접 삭제해야 합니다")
+		Description: "Delete a label; its links on every issue/PR are lost (irreversible)" + closedNote,
+	}, bin, func(in LabelDeleteInput) []string {
+		return appendStr([]string{"label", "delete", in.Name}, "--repo", in.Repo)
+	})
 
-	climcp.RegisterRefusedTool[VariableDeleteInput](s, &mcp.Tool{
+	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "variable_delete",
-		Description: "Delete a GitHub Actions repository variable (always refused — requires a human)",
-	}, "variable_delete는 지원하지 않습니다: 그 변수를 쓰는 워크플로가 다음 실행부터 값을 잃습니다. GitHub 저장소의 Settings > Secrets and variables > Actions > Variables에서 사람이 직접 삭제해야 합니다")
+		Description: "Delete a GitHub Actions repository variable; the result returns the old value so variable_set can restore it" + closedNote,
+	}, bin, func(in VariableDeleteInput) []string {
+		return appendStr([]string{"variable", "delete", in.Name}, "--repo", in.Repo)
+	})
 }
