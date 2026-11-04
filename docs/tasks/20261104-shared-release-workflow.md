@@ -44,3 +44,9 @@
 
 - 소비 저장소 14곳의 release.yml이 공용 워크플로를 태그로 부르고, 각자 `scripts/release/` 복사본이 없다.
 - 전환한 저장소마다 브랜치 workflow_dispatch 실행이 build·점검·대조까지 성공한다.
+
+## main 반영 (2026-11-04, 논의 세션 a73bf1a3 요청)
+
+- go-mcp-server 문서 커밋 7개는 main 기준으로 `docs/shared-release-workflow`에 옮겨 push했다. PR·머지는 사람 결정 대기 중이다. ci/public-release의 25216ce는 같은 패치가 main(c22b354, #25)에 있다.
+- PR #3(feat/build-github-release)은 지금 배포 방식(공개 hive-releases)과 겹쳐 닫는다. 댓글·닫기는 분류기 허용 결정 대기 중이다. build.sh가 hive-releases에서 받도록 바꾸는 일은 따로 남았다.
+- 다른 저장소 할일: go-git-cli #02232c8b · go-gitlab-cli #21e176e2 · go-quality-cli #25088c99 · go-kafka-cli #b64015d9 · go-dooray-cli #48b6efb6 (구독 중). 다 끝나면 a73bf1a3에 ahead_by를 보고한다.
