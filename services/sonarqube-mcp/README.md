@@ -1,6 +1,6 @@
 # sonarqube-mcp
 
-`sonar-cli`(`go-sonar-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `sonar-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+`sonar-cli`(`go-platform-cli`의 `cli/sonar`)를 MCP(Model Context Protocol) 서버로 감싼다. `sonar-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
 
 자체 설치형(SonarQube Server)과 SonarQube Cloud를 같은 툴로 쓴다. 어느 인스턴스를 볼지는 `sonar-cli` 프로필이 정하고, 모든 툴의 `profile` 입력으로 고른다. `sonar-cli`가 조회 전용이라 노출 툴 전부 읽기 전용이다.
 
@@ -8,10 +8,10 @@
 
 `sonar-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
 
-- PATH에 설치 — `go-sonar-cli` 소스를 체크아웃해 `./build.sh`로 빌드
+- PATH에 설치 — `go-platform-cli` 소스를 체크아웃해 `cli/sonar`에서 `./build.sh`로 빌드
 - `SONARQUBE_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
-`sonar-cli` 자체의 설정(`~/.sonar-cli/config.yaml` 또는 `SONAR_CLI_*` 환경변수)이 되어 있어야 한다 — Server/Cloud 프로필 예와 토큰 발급 위치는 `go-sonar-cli`의 README를 따른다. 이 서버는 자격증명을 다루지 않는다.
+`sonar-cli` 자체의 설정(`~/.sonar-cli/config.yaml` 또는 `SONAR_CLI_*` 환경변수)이 되어 있어야 한다 — Server/Cloud 프로필 예와 토큰 발급 위치는 `go-platform-cli`의 `cli/sonar/README.md`를 따른다. 이 서버는 자격증명을 다루지 않는다.
 
 ## 빌드 및 설치
 

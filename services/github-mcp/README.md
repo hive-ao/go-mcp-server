@@ -1,12 +1,12 @@
 # github-mcp
 
-`github-cli`(`/Volumes/Develop/workspace/devtools/go-github-cli`)를 MCP(Model Context Protocol) 서버로 감싼다. `github-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
+`github-cli`(`go-platform-cli`의 `cli/github`)를 MCP(Model Context Protocol) 서버로 감싼다. `github-cli` 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json` 모드로 서브프로세스 실행해 그 결과를 MCP 툴 응답으로 변환한다. 자세한 설계는 [`docs/mcp-design.md`](../../docs/mcp-design.md) 참고.
 
 ## 사전 준비
 
 `github-cli` 바이너리가 필요하다. 아래 중 하나로 준비한다.
 
-- PATH에 설치 (기본으로 탐색하는 방식) — `go-github-cli` 소스를 체크아웃해 직접 빌드하거나, 아래 "빌드 및 설치"의 다운로드 방식으로 설치
+- PATH에 설치 (기본으로 탐색하는 방식) — `go-platform-cli` 소스를 체크아웃해 `cli/github`에서 직접 빌드하거나, 아래 "빌드 및 설치"의 다운로드 방식으로 설치
 - `GITHUB_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
 `github-cli` 자체의 설정(`~/.github-cli/config.yaml` 또는 `GITHUB_CLI_*` 환경변수)이 이미 되어 있어야 한다 — 이 서버는 자격증명을 다루지 않는다.
@@ -21,7 +21,7 @@
 
 현재 아키텍처(arm64/amd64)를 감지해 `~/.local/bin/github-mcp`에 설치한다 (sudo 불필요). arm64/amd64 산출물은 `./dist/`에 남는다.
 
-`github-cli`가 아직 설치되어 있지 않으면 `go-github-cli` 소스 체크아웃 없이 공개 저장소 `hive-ao/hive-releases`의 GitHub Release에서 `GITHUB_CLI_VERSION` 파일에 고정된 버전의 바이너리를 인증 없이 받아 `~/.local/bin/github-cli`에 함께 설치한다. 받을 저장소는 `GITHUB_CLI_RELEASE_REPO` 환경변수로 바꿀 수 있다(기본값 `hive-ao/hive-releases`). `github-cli`가 이미 설치되어 있으면 버전과 무관하게 건너뛴다.
+`github-cli`가 아직 설치되어 있지 않으면 소스(`go-platform-cli`의 `cli/github`) 체크아웃 없이 공개 저장소 `hive-ao/hive-releases`의 GitHub Release에서 `GITHUB_CLI_VERSION` 파일에 고정된 버전의 바이너리를 인증 없이 받아 `~/.local/bin/github-cli`에 함께 설치한다. 받을 저장소는 `GITHUB_CLI_RELEASE_REPO` 환경변수로 바꿀 수 있다(기본값 `hive-ao/hive-releases`). `github-cli`가 이미 설치되어 있으면 버전과 무관하게 건너뛴다.
 
 ## mcp.json 연결 (Claude Code, Codex 등)
 
