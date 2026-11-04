@@ -1,0 +1,42 @@
+# 공용 릴리스 워크플로 — check-strings·release.yml 14벌을 한 곳으로
+
+## 왜
+
+- 요구(사람, 2026-11-04 결정 답 「제안 허용」): "check-strings.sh·release.yml을 공용 재사용 워크플로(한 저장소)로 옮겨 CLI 14곳이 참조하게 한다"
+- 같은 결함을 14개 복사본에서 세 번 따로 고쳤다(11-04): ① 값 노출(`head -3`)·키 놓침(`-m3`) ② 없는 파일 fail-open ③ garble 빌드 중 러너 종료(go-aws-cli). 회차마다 할일 14건·PR·머지·수동 release가 따라왔다.
+
+## 지금 상태 (2026-11-04 확인)
+
+- `scripts/release/check-strings.sh` 복사본: go-aws·cloudflare·dooray·ga4·git·github·gitlab·grafana·kafka·quality·slack·sonar·youtube-cli + go-mcp-server = 14곳. 모두 private 저장소(hive-ao).
+- release.yml 공통 흐름: 버전 계산(마지막 `v*` 태그 이후 feat → minor, 아니면 patch) → 일반 빌드 + garble `-literals` 빌드(darwin·linux × arm64·amd64) → 문자열 점검 → 일반↔garble 출력 대조 → 태그 → 이 저장소 Release(일반) → `PUBLIC_RELEASE_REPO`(hive-ao/hive-releases)의 `<접두어>/vX.Y.Z` Release(garble).
+- 저장소마다 다른 것:
+  | 차이 | 값 |
+  |---|---|
+  | 바이너리·접두어 | `BIN`, `TAG_PREFIX` (예: aws-ro-cli / aws-cli) |
+  | 대조 스크립트 | CLI는 `cli-json-diff.sh`(또는 `json-diff.sh`), go-mcp-server는 `tools-list-diff.sh` + 서비스 여러 개 |
+  | 빌드 자원 | go-aws-cli만 대상별 매트릭스 + 스왑(1c6061ec3·0a01ea3d7) — 대상 하나의 garble도 러너를 죽였다 |
+  | 릴리스 대상 경로 | CLI: `cmd/`·`internal/`·`go.mod`·`go.sum`·`go.work*`, go-mcp-server: docs·md·changelog·.github·scripts/release 밖 전부 |
+
+## 결정 (계획자 판단)
+
+- 공용 단위는 **재사용 워크플로(`on: workflow_call`)** 하나 + 그 안에 **점검 스크립트를 인라인**한다. 공용 저장소를 따로 checkout해 스크립트를 부르면 private 저장소 토큰이 하나 더 든다.
+- 빌드는 **대상별 매트릭스를 기본**으로 한다(go-aws-cli에서 확인된 형태). 스왑 크기는 입력으로 받는다(기본 0 = 안 함).
+- 저장소별 차이는 입력으로 받는다: `bin`, `tag_prefix`, `main_pkg`(기본 `./cmd/`), `release_paths`(ERE), `diff_mode`(`cli-json`|`mcp-tools`|`none`), `swap_gb`. 시크릿은 호출 쪽에서 `secrets: inherit`.
+- 호출 쪽은 `uses: hive-ao/<공용 저장소>/.github/workflows/release.yml@<태그>`로 **태그를 고정**한다 — 공용을 고쳐도 소비 저장소가 태그를 올리기 전에는 바뀌지 않는다(버전 올리기는 사람 관문).
+- 공용 저장소 자리 — 아래 「미정」.
+
+## 미정
+
+- 공용 저장소: 새 저장소(예: `hive-ao/go-release-workflows`, 계획자 추천 — 태그가 MCP 버전과 섞이지 않는다) vs go-mcp-server 안. 새 저장소는 사람이 만든다.
+- private 저장소의 재사용 워크플로를 다른 private 저장소가 부르려면 공용 저장소의 Actions 설정 「Access: Accessible from repositories in the organization」이 필요하다. hive-ao 요금제에서 이 설정이 열리는지는 확인 전 — 첫 조각에서 소비 저장소 하나로 확인한다. 안 되면 대안: 공용 저장소를 public으로(스크립트에 비밀 없음) 또는 각 저장소에 동기화 봇.
+
+## 조각 (의존 순서)
+
+1. 공용 저장소에 재사용 워크플로 작성 + 소비 저장소 하나(go-kafka-cli — 가장 작다)를 브랜치에서 전환해 workflow_dispatch로 끝까지(점검·대조, 게시 단계는 main 가드) 도는지 확인.
+2. 나머지 CLI 12곳 + go-mcp-server를 전환 — 저장소마다 한 할일, 1이 끝난 뒤. 각 저장소의 `scripts/release/check-strings.sh`·`*-diff.sh`는 지우고(git rm) release.yml을 호출 한 덩어리로 바꾼다.
+3. 묶음이 끝나면 이 문서 「✅ 결과」와 `docs/tasks/README.md`.
+
+## 완료 기준
+
+- 소비 저장소 14곳의 release.yml이 공용 워크플로를 태그로 부르고, 각자 `scripts/release/` 복사본이 없다.
+- 전환한 저장소마다 브랜치 workflow_dispatch 실행이 build·점검·대조까지 성공한다.
