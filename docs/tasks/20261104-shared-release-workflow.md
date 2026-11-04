@@ -23,6 +23,7 @@
 - 빌드는 **대상별 매트릭스를 기본**으로 한다(go-aws-cli에서 확인된 형태). 스왑 크기는 입력으로 받는다(기본 0 = 안 함).
 - 저장소별 차이는 입력으로 받는다: `bin`, `tag_prefix`, `main_pkg`(기본 `./cmd/`), `release_paths`(ERE), `diff_mode`(`cli-json`|`mcp-tools`|`none`), `swap_gb`. 시크릿은 호출 쪽에서 `secrets: inherit`.
 - 호출 쪽은 `uses: hive-ao/<공용 저장소>/.github/workflows/release.yml@<태그>`로 **태그를 고정**한다 — 공용을 고쳐도 소비 저장소가 태그를 올리기 전에는 바뀌지 않는다(버전 올리기는 사람 관문).
+- 버전 계산의 기준 태그는 `git describe`가 아니라 **HEAD에서 닿는 `v*` 태그 중 semver 최대값**(`git tag --merged HEAD --list 'v[0-9]*' | sort -V | tail -1`)으로 한다. go-dooray-cli에서 v0.4.0이 main 밖 브랜치에만 있어 v0.3.1로 역행했고, 머지로 태그 둘이 조상이 되면 describe는 어느 쪽을 고를지 보장하지 않는다.
 - 공용 저장소 자리 — 아래 「미정」.
 
 ## 미정
