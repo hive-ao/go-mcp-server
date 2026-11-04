@@ -18,6 +18,8 @@ use (
 	./services/grafana-mcp
 	./services/kafka-mcp
 	./services/mariadb-mcp
+	./services/sqlite-mcp
+	./services/client-mcp
 	./services/quality-mcp
 	./services/slack-mcp
 	./services/sonarqube-mcp
