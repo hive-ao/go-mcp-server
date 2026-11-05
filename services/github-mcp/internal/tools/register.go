@@ -19,5 +19,6 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerVariable(s, bin)
 	registerActions(s, bin)
 	registerProfile(s, bin)
-	registerDelete(s)
+	registerRelease(s, bin)
+	registerDelete(s, bin)
 }

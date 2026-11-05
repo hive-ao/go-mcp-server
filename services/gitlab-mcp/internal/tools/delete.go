@@ -3,8 +3,10 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"strconv"
+
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // Delete-shaped tools never invoke gitlab-cli or the GitLab API — they are
@@ -14,16 +16,19 @@ import (
 
 // ProjectDeleteInput is the input for the project_delete tool (always refused).
 type ProjectDeleteInput struct {
+	climcp.ProfileInput
 	Project string `json:"project" jsonschema:"GitLab project path (group/project)"`
 }
 
 // GroupDeleteInput is the input for the group_delete tool (always refused).
 type GroupDeleteInput struct {
+	climcp.ProfileInput
 	Group string `json:"group" jsonschema:"GitLab group path"`
 }
 
 // MRDeleteInput is the input for the mr_delete tool (always refused).
 type MRDeleteInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project)"`
 	IID     int    `json:"iid" jsonschema:"merge request IID"`
 }
@@ -44,6 +49,7 @@ type DiscussionDeleteInput struct {
 
 // LabelDeleteInput is the input for the label_delete tool (always refused).
 type LabelDeleteInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project)"`
 	Group   string `json:"group,omitempty" jsonschema:"GitLab group path"`
 	Name    string `json:"name" jsonschema:"label name"`
@@ -67,21 +73,29 @@ type ProjectTriggerDeleteInput struct {
 	ID      int    `json:"id,omitempty" jsonschema:"trigger ID"`
 }
 
-func registerDelete(s *mcp.Server) {
-	climcp.RegisterRefusedTool[ProjectDeleteInput](s, &mcp.Tool{
+const closedNote = " — closed by default: runs only if a person allowed it in ~/.config/hive-cli/allow.yaml (never edit that file yourself; relay the refusal to the user)"
+
+func registerDelete(s *mcp.Server, bin string) {
+	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "project_delete",
-		Description: "Delete a GitLab project (always refused — irreversible, requires a human)",
-	}, "project delete는 지원하지 않습니다: 저장소·이슈·위키·CI 설정이 전부 사라지는 되돌릴 수 없는 작업입니다. GitLab 웹 UI의 Settings > General > Advanced > Delete project에서 사람이 직접 삭제해야 합니다")
+		Description: "Delete a GitLab project with its repository, issues, wiki and CI settings (irreversible)" + closedNote,
+	}, bin, func(in ProjectDeleteInput) []string {
+		return []string{"project", "delete", in.Project}
+	})
 
-	climcp.RegisterRefusedTool[GroupDeleteInput](s, &mcp.Tool{
+	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "group_delete",
-		Description: "Delete a GitLab group (always refused — irreversible, requires a human)",
-	}, "group delete는 지원하지 않습니다: 그룹에 속한 모든 프로젝트·하위 그룹이 함께 사라지는 되돌릴 수 없는 작업입니다. GitLab 웹 UI의 Settings > General > Advanced > Remove group에서 사람이 직접 삭제해야 합니다")
+		Description: "Delete a GitLab group with every project and subgroup in it (irreversible)" + closedNote,
+	}, bin, func(in GroupDeleteInput) []string {
+		return []string{"group", "delete", in.Group}
+	})
 
-	climcp.RegisterRefusedTool[MRDeleteInput](s, &mcp.Tool{
+	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "mr_delete",
-		Description: "Delete a GitLab merge request (always refused — use mr_close instead)",
-	}, "mr delete는 지원하지 않습니다: MR 삭제는 되돌릴 수 없는 작업입니다. mr_close로 닫으면 언제든 다시 열 수 있습니다 — 정말 삭제가 필요하면 사람이 GitLab 웹 UI에서 직접 삭제해야 합니다")
+		Description: "Delete a merge request (irreversible — mr_close is usually enough and can be reopened)" + closedNote,
+	}, bin, func(in MRDeleteInput) []string {
+		return appendStr([]string{"mr", "delete", strconv.Itoa(in.IID)}, "--project", in.Project)
+	})
 
 	climcp.RegisterRefusedTool[CommentDeleteInput](s, &mcp.Tool{
 		Name:        "comment_delete",
@@ -93,10 +107,13 @@ func registerDelete(s *mcp.Server) {
 		Description: "Delete an inline code-review discussion on a GitLab merge request (always refused — irreversible, requires a human)",
 	}, "discussion delete는 지원하지 않습니다: 코드리뷰 댓글 삭제는 되돌릴 수 없는 작업입니다. 사람이 GitLab 웹 UI에서 직접 삭제해야 합니다")
 
-	climcp.RegisterRefusedTool[LabelDeleteInput](s, &mcp.Tool{
+	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "label_delete",
-		Description: "Delete a GitLab label (always refused — irreversible, requires a human)",
-	}, "label delete는 지원하지 않습니다: 라벨을 삭제하면 그 라벨이 붙어 있던 모든 이슈·MR에서 연결이 되돌릴 수 없이 사라집니다. GitLab 웹 UI에서 사람이 직접 삭제해야 합니다")
+		Description: "Delete a project label (project) or group label (group); its links on every issue/MR are lost (irreversible)" + closedNote,
+	}, bin, func(in LabelDeleteInput) []string {
+		args := appendStr([]string{"label", "delete", in.Name}, "--project", in.Project)
+		return appendStr(args, "--group", in.Group)
+	})
 
 	climcp.RegisterRefusedTool[ScheduleDeleteInput](s, &mcp.Tool{
 		Name:        "pipeline_schedule_delete",

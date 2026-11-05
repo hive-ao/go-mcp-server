@@ -7,6 +7,7 @@ use (
 	./services/cloudflare-mcp
 	./services/dooray-mcp
 	./services/dooray-poll-mcp
+	./services/docker-mcp
 	./services/dooray-webhook-mcp
 	./services/ga4-mcp
 	./services/git-mcp
@@ -17,9 +18,15 @@ use (
 	./services/gitlab-webhook-mcp
 	./services/grafana-mcp
 	./services/kafka-mcp
+	./services/mariadb-mcp
+	./services/diskman-mcp
+	./services/sysman-mcp
+	./services/sqlite-mcp
+	./services/client-mcp
 	./services/quality-mcp
 	./services/slack-mcp
 	./services/sonarqube-mcp
+	./services/terraform-mcp
 	./services/youtube-mcp
 	./services/slack-poll-mcp
 )

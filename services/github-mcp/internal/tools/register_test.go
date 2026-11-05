@@ -26,7 +26,8 @@ case "$1 $2" in
   "repo view") echo '{"status":"success","data":{"name":"repo-a","full_name":"owner/repo-a"}}' ;;
   "repo archive") echo "{\"status\":\"success\",\"data\":{\"full_name\":\"$3\",\"archived\":true}}" ;;
   "variable set") echo "{\"status\":\"success\",\"data\":{\"name\":\"$3\",\"value\":\"$5\"}}" ;;
-  "workflow run"|"workflow enable"|"actions permission") echo "{\"status\":\"success\",\"data\":{\"argv\":\"$*\"}}" ;;
+  "workflow run"|"workflow enable"|"actions permission"|"release list"|"release view"|"release create"|"release upload"|"secret list"|"api "*) echo "{\"status\":\"success\",\"data\":{\"argv\":\"$*\"}}" ;;
+  "repo delete"|"label delete"|"variable delete") echo "{\"status\":\"error\",\"error\":{\"code\":1,\"message\":\"github-cli $1 $2는 되돌릴 수 없는 작업이라 기본으로 막혀 있습니다 [argv: $*]\"}}"; exit 1 ;;
   *) echo '{"status":"error","error":{"code":"404","message":"not found"}}'; exit 4 ;;
 esac
 `
@@ -60,7 +61,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 54 // repo(6) + issue(9) + pr(13) + label(5) + webhook(1) + file(1) + workflow(1) + run(8) + variable(4) + workflow toggle/run(3) + actions(2) + profile(1)
+		const wantCount = 60 // repo(6) + issue(9) + pr(13) + label(5) + webhook(1) + file(1) + workflow(1) + run(8) + variable(4) + workflow toggle/run(3) + actions(2) + profile(1) + release(4) + secret(1) + api(1)
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -174,13 +175,51 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		}
 	})
 
-	t.Run("variable_delete is refused without shelling out", func(t *testing.T) {
-		res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "variable_delete", Arguments: map[string]any{"name": "DEPLOY_ENV"}})
-		if err != nil {
-			t.Fatalf("CallTool() error: %v", err)
+	t.Run("irreversible tools call the CLI, which decides via its allow list", func(t *testing.T) {
+		for _, c := range []struct {
+			tool string
+			args map[string]any
+			want string
+		}{
+			{"repo_delete", map[string]any{"repo": "owner/repo-a"}, "repo delete owner/repo-a"},
+			{"label_delete", map[string]any{"repo": "o/r", "name": "bug"}, "label delete bug --repo o/r"},
+			{"variable_delete", map[string]any{"name": "DEPLOY_ENV"}, "variable delete DEPLOY_ENV"},
+		} {
+			res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: c.tool, Arguments: c.args})
+			if err != nil {
+				t.Fatalf("%s: CallTool() error: %v", c.tool, err)
+			}
+			if !res.IsError {
+				t.Fatalf("%s: IsError = false, want the CLI refusal", c.tool)
+			}
+			text := res.Content[0].(*mcp.TextContent).Text
+			if !strings.Contains(text, "기본으로 막혀") || !strings.Contains(text, c.want) {
+				t.Errorf("%s: text = %q, want the CLI refusal for %q", c.tool, text, c.want)
+			}
 		}
-		if !res.IsError {
-			t.Fatal("variable_delete IsError = false, want true")
+	})
+
+	t.Run("release, secret and api tools assemble CLI arguments", func(t *testing.T) {
+		for _, c := range []struct {
+			tool string
+			args map[string]any
+			want string
+		}{
+			{"release_list", map[string]any{"repo": "o/r", "limit": 5}, "release list --repo o/r --limit 5"},
+			{"release_view", map[string]any{"tag": "v1"}, "release view v1"},
+			{"release_create", map[string]any{"tag": "v2", "files": []string{"/tmp/a", "/tmp/b"}, "notes": "n", "draft": true, "latest": "false"}, "release create v2 --notes n --draft --latest false /tmp/a /tmp/b"},
+			{"release_upload", map[string]any{"tag": "v2", "files": []string{"/tmp/a"}, "clobber": true}, "release upload v2 --clobber /tmp/a"},
+			{"secret_list", map[string]any{"env": "prod"}, "secret list --env prod"},
+			{"api_get", map[string]any{"path": "repos/{owner}/{repo}/commits", "query": []string{"per_page=5"}, "paginate": true}, "api repos/{owner}/{repo}/commits -f per_page=5 --paginate"},
+		} {
+			res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: c.tool, Arguments: c.args})
+			if err != nil || res.IsError {
+				t.Fatalf("%s: err=%v res=%+v", c.tool, err, res)
+			}
+			text := res.Content[0].(*mcp.TextContent).Text
+			if !strings.Contains(text, c.want) {
+				t.Errorf("%s: argv %q, want %q", c.tool, text, c.want)
+			}
 		}
 	})
 
@@ -197,25 +236,4 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		}
 	})
 
-	t.Run("delete-shaped tools are always refused without shelling out", func(t *testing.T) {
-		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
-			Name:      "repo_delete",
-			Arguments: map[string]any{"repo": "owner/repo-a"},
-		})
-		if err != nil {
-			t.Fatalf("CallTool() error: %v", err)
-		}
-		if !callResult.IsError {
-			t.Fatal("CallTool() IsError = false, want true for repo_delete")
-		}
-		text, ok := callResult.Content[0].(*mcp.TextContent)
-		if !ok {
-			t.Fatalf("CallTool() content[0] type = %T, want *mcp.TextContent", callResult.Content[0])
-		}
-		// The fake CLI only ever answers "success" or "404" — this message
-		// can only have come from the refusal handler itself.
-		if text.Text == "" {
-			t.Errorf("CallTool() text is empty, want a refusal message")
-		}
-	})
 }
