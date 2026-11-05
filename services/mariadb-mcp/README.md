@@ -33,3 +33,12 @@
 ```
 
 mariadb-mcp를 `~/.local/bin`에 설치하고, `mariadb-cli`가 없으면 공개 저장소 `hive-ao/hive-releases`의 `mariadb-cli/<MARIADB_CLI_VERSION>` Release에서 인증 없이 받는다(`MARIADB_CLI_RELEASE_REPO`로 저장소 변경).
+
+## 하이브 설정 표준 (`config` 명령)
+
+`mariadb-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 `mariadb-cli`의 설정 파일(`~/.mariadb-cli/config.yaml`)을 제어·보관하는 표준 접점이며 MCP 도구로는 노출하지 않는다. 입출력은 JSON 한 덩어리(표준 출력), 비밀은 표준 입력으로만 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config <경로>`로 파일 경로를 바꿀 수 있다.
+
+- 칸: `host`(필수)·`port`(정수, 기본 3306)·`user`(필수)·`password`(secret)·`database`·`timeout`(초, 정수).
+- 프로필 `default`는 `default` 섹션이고 나머지는 `profiles.<이름>`이다. 기본 프로필은 언제나 `default`다.
+- `config verify [--profile <이름>]`만 `mariadb-cli query --sql "SELECT 1"`을 실행한다(실패는 `ok:false`, 종료 코드 0). 나머지는 `mariadb-cli` 없이 동작한다.
+- `apply`의 규칙(프로필 집합이 곧 설정·키 생략은 유지·빈 문자열은 삭제·스키마 밖 키/주석 보존·멱등·백업·새 파일 600)은 `sonarqube-mcp`와 같다.
