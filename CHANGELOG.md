@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-05 (config 표준 G4)
+- `mariadb-mcp config schema|get|export|apply|verify` — `mariadb-cli` 설정 파일(`~/.mariadb-cli/config.yaml`)을 하이브가 제어·보관한다. `default` 섹션이 프로필 `default`, 나머지는 `profiles.<이름>`. `pkg/climcp` YAML 어댑터에 정수 칸(`Int`)을 더했다(port·timeout을 숫자로 쓴다). MCP 도구로는 노출하지 않는다. 상세는 `changelog/20261105.md`.
+
 ## 2026-11-05 (config 표준 G3)
 - `sshman-mcp config schema|get|export|apply|verify` — 터널·호스트를 목록 항목(`lists`, `ai_writable:false`)으로 하이브가 제어·보관. `config.json`을 직접 읽고 쓴다(모르는 키 보존·멱등·백업). 비밀번호는 키체인 소유라 스키마에 없다. MCP 도구로는 노출하지 않는다. 상세는 `changelog/20261105.md`.
 

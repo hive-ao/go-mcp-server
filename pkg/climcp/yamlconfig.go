@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -44,6 +45,9 @@ type YAMLField struct {
 	ConfigField
 	YAMLKey string
 	List    bool
+	// Int marks a field the original CLI reads as a YAML integer: the value
+	// must parse as an integer and is written as a number, not a string.
+	Int bool
 }
 
 func (f YAMLField) yamlKey() string {
@@ -324,6 +328,11 @@ func (y *YAMLConfig) desired(cur *yamlSnap, st ConfigState) (*yamlSnap, error) {
 			if f.Kind == "choice" && p[f.Key] != "" && !containsString(f.Choices, p[f.Key]) {
 				return nil, &ConfigError{Code: "invalid", Message: fmt.Sprintf("프로필 %q: %s는 %s 중 하나여야 합니다", ip.Name, f.Key, strings.Join(f.Choices, "|"))}
 			}
+			if f.Int && p[f.Key] != "" {
+				if _, err := strconv.Atoi(p[f.Key]); err != nil {
+					return nil, &ConfigError{Code: "invalid", Message: fmt.Sprintf("프로필 %q: %s는 정수여야 합니다", ip.Name, f.Key)}
+				}
+			}
 			if p[f.Key] == "" && f.Required {
 				if f.Default != "" {
 					p[f.Key] = f.Default
@@ -470,6 +479,9 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 				YAMLMapDel(target, f.yamlKey())
 			case f.List:
 				YAMLMapSetList(target, f.yamlKey(), strings.Split(nv, ","))
+			case f.Int:
+				YAMLMapSet(target, f.yamlKey(), nv)
+				YAMLMapGet(target, f.yamlKey()).Tag = "!!int"
 			default:
 				YAMLMapSet(target, f.yamlKey(), nv)
 			}
