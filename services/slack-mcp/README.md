@@ -56,3 +56,12 @@ PATH에 설치했다면 `"command": "slack-mcp"`만으로 충분하다. 등록 �
 스레드 찾기: `message_list`(`threads_only`·`query`·`oldest`) → `thread_view`(`limit`) → `message_reply`. `thread_view` 결과의 첫 원소(부모)의 `reply_count`가 전체 답글 수다. 이 입력들은 `slack-cli`가 해당 플래그를 지원하는 버전(go-platform-cli `cli/slack`의 다음 릴리스)이 필요하다 — 이전 `slack-cli`는 모르는 플래그로 실패한다.
 
 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고한다. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.
+
+## 하이브 설정 표준 (`config` 명령)
+
+`slack-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 `slack-cli`의 설정 파일(`~/.slack-cli/config.yaml`)을 제어·보관하는 표준 접점이며, MCP 도구로는 노출하지 않는다. 입출력은 JSON 한 덩어리(표준 출력)이고 비밀은 표준 입력으로만 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config <경로>`로 파일 경로를 바꿀 수 있다.
+
+- 칸: `bot_token`(secret, 필수).
+- 프로필은 `profiles.<이름>`이고, `profiles.default`가 없으면 `default.bot_token`이 프로필 `default`다. 기본 프로필은 `default.profile`.
+- `config schema|get|export|apply`는 `slack-cli` 없이 동작한다. `config verify [--profile <이름>]`만 `slack-cli channel list --limit 1`를 실행해 연결을 확인한다(실패는 `ok:false`, 종료 코드 0).
+- `apply`: 들어온 프로필 집합이 곧 설정이다(없는 프로필은 지우고 이름이 바뀐 것은 새 이름으로 쓴다). `values`·`secrets`에 키가 없으면 기존 값을 유지하고 빈 문자열은 지운다(필수 칸은 오류). 새 프로필에 필수 값이 없으면 아무것도 쓰지 않고 오류다. 스키마 밖의 키·주석은 그대로 두고, 결과가 지금과 같으면 쓰지 않으며(`changed:[]`, `backup:""`), 바꿀 때는 `<경로>.bak-<YYYYMMDDHHMMSS>`로 백업한다. 새 파일은 권한 600이다.

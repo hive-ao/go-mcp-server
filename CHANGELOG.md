@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-05 (config 표준 G2)
+- 설정이 있는 `*-mcp` 10개(aws·cloudflare·ga4·kafka·youtube·github·gitlab·grafana·slack·sonarqube)에 `config schema|get|export|apply|verify`. 공통 어댑터는 `pkg/climcp/yamlconfig.go`, 시험 도우미는 `pkg/climcp/configtest`. 상세는 `changelog/20261105.md`.
+
 ## 2026-11-05 (config 표준)
 - `pkg/climcp`에 하이브 설정 표준 접점 틀(`config.go`)과 `dooray-mcp config schema|get|export|apply|verify`. `dooray-cli` 설정 파일을 읽고 써서 하이브가 프로필·비밀을 제어·보관한다. 스키마 밖 키·주석 보존, 같은 입력이면 쓰지 않음, 바꿀 때 백업. MCP 도구로는 노출하지 않는다. 상세는 `changelog/20261105.md`.
 

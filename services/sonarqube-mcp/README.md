@@ -36,3 +36,12 @@
 ## 사용 흐름
 
 품질 게이트 실패 → `quality_gate_status` → `issue_list`(새 코드) / `coverage_files` → `uncovered_lines` → 로컬에서 테스트 보강·수정 → `rule_view`로 고치는 법 확인.
+
+## 하이브 설정 표준 (`config` 명령)
+
+`sonarqube-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 `sonar-cli`의 설정 파일(`~/.sonar-cli/config.yaml`)을 제어·보관하는 표준 접점이며, MCP 도구로는 노출하지 않는다. 입출력은 JSON 한 덩어리(표준 출력)이고 비밀은 표준 입력으로만 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config <경로>`로 파일 경로를 바꿀 수 있다.
+
+- 칸: `url`(text, 필수, 기본 `http://localhost:9000`)·`token`(secret, 필수)·`type`(choice `server|cloud`)·`organization`(text, Cloud일 때 필수).
+- 프로필 `default`는 항상 `default` 섹션(`default.url` 등)이고 나머지는 `profiles.<이름>`이다. 기본 프로필은 언제나 `default`라서 다른 프로필에 `default:true`를 보내도 파일에 쓰지 않는다.
+- `config schema|get|export|apply`는 `sonar-cli` 없이 동작한다. `config verify [--profile <이름>]`만 `sonar-cli project list`를 실행해 연결을 확인한다(실패는 `ok:false`, 종료 코드 0).
+- `apply`: 들어온 프로필 집합이 곧 설정이다(없는 프로필은 지우고 이름이 바뀐 것은 새 이름으로 쓴다). `values`·`secrets`에 키가 없으면 기존 값을 유지하고 빈 문자열은 지운다(필수 칸은 오류). 새 프로필에 필수 값이 없으면 아무것도 쓰지 않고 오류다. 스키마 밖의 키·주석은 그대로 두고, 결과가 지금과 같으면 쓰지 않으며(`changed:[]`, `backup:""`), 바꿀 때는 `<경로>.bak-<YYYYMMDDHHMMSS>`로 백업한다. 새 파일은 권한 600이다.
