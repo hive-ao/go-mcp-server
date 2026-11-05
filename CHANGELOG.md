@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-05 (config 표준)
+- `pkg/climcp`에 하이브 설정 표준 접점 틀(`config.go`)과 `dooray-mcp config schema|get|export|apply|verify`. `dooray-cli` 설정 파일을 읽고 써서 하이브가 프로필·비밀을 제어·보관한다. 스키마 밖 키·주석 보존, 같은 입력이면 쓰지 않음, 바꿀 때 백업. MCP 도구로는 노출하지 않는다. 상세는 `changelog/20261105.md`.
+
 ## 2026-11-05 (보안)
 - 허용 목록 우회 막음: CLI가 `HIVE_CLI_ALLOW_FILE`을 더는 읽지 않는다(경로는 계정 홈의 `~/.config/hive-cli/allow.yaml` 고정). sqlite·client·docker·terraform-mcp 통합 테스트는 환경변수로 막힌 상태를 만들 수 없어, 실제 허용 파일이 있으면 건너뛴다. README의 환경변수 안내를 지웠다.
 

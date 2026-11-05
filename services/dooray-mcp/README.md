@@ -63,3 +63,23 @@ MCP 툴 입출력은 텍스트라 파일 내용은 base64로 주고받는다.
 - `drive_file_download`: `dooray-cli drive file download --output <임시경로>`를 실행한 뒤 그 파일을 다시 읽어 삭제하고, CLI의 메타데이터(`fileId`, `bytes` 등)와 base64 인코딩한 내용을 `{"meta": {...}, "content_base64": "..."}` 하나로 합쳐 반환한다(`climcp.RunWithOutputFile`) — `drive file download`는 실제 파일 내용을 stdout JSON에 담지 않고 로컬 경로에 저장만 하기 때문이다.
 
 설계 배경은 `../../docs/mcp-design.md`의 "바이너리 파일 기반 명령 (Dooray 드라이브)" 절 참고.
+
+## 하이브 설정 표준 (`config` 명령)
+
+`dooray-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 `dooray-cli`의 설정 파일(`~/.config/dooray-cli/config.yaml`)을 제어·보관하는 표준 접점이며, MCP 도구로는 노출하지 않는다. 입출력은 JSON 한 덩어리(표준 출력)이고 비밀은 표준 입력으로만 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config <경로>`로 파일 경로를 바꿀 수 있다.
+
+| 명령 | 하는 일 |
+|---|---|
+| `config schema` | `{standard:1, profiles:true, fields, lists:[]}` — 칸은 `host`(text, 기본 `https://api.dooray.com`)·`web`(text)·`token`(secret, 필수, `회사ID:토큰`)·`admin_token`(secret, 회사당 하나) |
+| `config get` | 프로필마다 `{name, default, values{host,web}, secrets_set}` — 비밀 값 없음 |
+| `config export` | `get`과 같고 프로필마다 `secrets{token, admin_token}` 포함 |
+| `config apply` | 표준 입력의 상태 전체로 파일을 맞춘다 → `{changed:[…], backup:"<경로>"}` |
+| `config verify [--profile <이름>]` | `dooray-cli member me`로 연결 확인 → `{ok, message, detail}`. 연결 실패는 `ok:false`, 종료 코드 0 |
+
+`apply`의 규칙:
+
+- 들어온 프로필 집합이 곧 `profiles`다 — 없는 프로필은 지우고, 이름이 바뀐 것은 새 이름으로 쓴다(스키마 밖의 프로필 키, 예 `fileHost`는 이름을 바꾸면 따라가지 않는다). `default: true`인 프로필이 `default.profile`이 된다(없으면 기존 기본 유지).
+- `secrets`에 키가 없으면 같은 이름 프로필의 기존 값을 유지한다. 새 프로필에 `token`이 없으면 아무것도 쓰지 않고 오류다. 빈 문자열은 지우라는 뜻이다(`admin_token`).
+- `admin_token`은 토큰의 회사ID에 해당하는 `admins.<회사ID>.adminToken`에 쓴다. 같은 회사 프로필이 서로 다른 값을 보내면 오류다.
+- 스키마 밖의 키(`output`·`agent`·`cache`·`fileHost`·`adminHost`·주석·다른 회사의 `admins`)는 그대로 둔다. 옛 단일 계정 파일(`dooray.host/token`)은 `profiles` 모양으로 옮겨 쓴다.
+- 결과가 지금과 같으면 쓰지 않는다(`changed:[]`, `backup:""`). 바꿀 때는 `<경로>.bak-<YYYYMMDDHHMMSS>`로 백업한 뒤 쓴다. 새 파일은 권한 600이다. `changed`는 바뀐 프로필·키 이름만 담고 값은 담지 않는다.
