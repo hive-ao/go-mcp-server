@@ -18,7 +18,7 @@
 
 ### 되돌릴 수 없는 툴 — 허용 목록
 
-막힌 툴은 `terraform-cli`가 terraform을 부르기 전에 `not_allowed`로 거절하고 그 메시지가 툴 오류로 돌아간다. 여는 것은 사람이 `~/.config/hive-cli/allow.yaml`(`HIVE_CLI_ALLOW_FILE`로 경로만 바꿈)의 `terraform-cli` 목록에 명령 경로를 넣는 것뿐이다. 이 서버는 그 파일을 읽거나 우회하지 않고, 에이전트는 그 파일을 고치지 않는다.
+막힌 툴은 `terraform-cli`가 terraform을 부르기 전에 `not_allowed`로 거절하고 그 메시지가 툴 오류로 돌아간다. 여는 것은 사람이 `~/.config/hive-cli/allow.yaml`의 `terraform-cli` 목록에 명령 경로를 넣는 것뿐이다. 이 서버는 그 파일을 읽거나 우회하지 않고, 에이전트는 그 파일을 고치지 않는다.
 
 ```yaml
 terraform-cli:
@@ -38,7 +38,6 @@ terraform-cli:
 |---|---|
 | `TERRAFORM_MCP_CLI_BIN` | `terraform-cli` 경로(없으면 PATH에서 찾는다) |
 | `TERRAFORM_CLI_BIN` | `terraform` 경로(`terraform-cli`가 읽는다, 없으면 PATH의 `terraform`) |
-| `HIVE_CLI_ALLOW_FILE` | 허용 목록 파일 경로(기본 `~/.config/hive-cli/allow.yaml`) |
 
 공급자·백엔드 인증(`AWS_*`·`GOOGLE_*`·`TF_VAR_*` 등)은 MCP 서버 설정의 환경변수로 주면 그대로 terraform에 넘어간다.
 
