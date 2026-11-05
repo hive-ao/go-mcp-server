@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-05
+- 새 `diskman-mcp`(`disk_usage`·`clean_list`·`clean_delete`·`mem_usage`·`mem_kill`)·`sysman-mcp`(`service_status`·`service_logs`·`service_start`·`service_stop`·`service_restart`). diskman `mem_kill`은 허용 목록(`diskman: [mem kill]`), `clean_delete`는 diskman이 늘 거부하고 `human_command`를 돌려준다. sysman 제어는 열림(`sudo -n`, 암호가 필요하면 `permission`). 두 CLI는 공개 Release가 없어 build.sh가 받지 않는다. 상세는 `changelog/20261105.md`.
+
 ## 2026-11-04
 - 새 `sqlite-mcp`(`query`·`tables`·`schema`, sqlite-cli v0.1.0)·`client-mcp`(`http_request`·`tcp_send`·`udp_send`·`tls_inspect`·`dns_lookup`·`websocket`, client-cli v0.1.0). sqlite `DELETE`·`DROP`·`REPLACE`·`VACUUM`와 HTTP `DELETE`는 CLI 허용 목록(기본 막힘), `--show-secrets`는 노출하지 않음. 상세는 `changelog/20261104.md`.
 - 새 `docker-mcp`(docker-cli 하위 명령마다 툴 41개)·`terraform-mcp`(terraform-cli 하위 명령마다 툴 26개). 되돌릴 수 없는 명령(`rm`·prune류·`push`·`compose down --volumes`, `apply`·`destroy`·`state rm` 등)은 CLI 허용 목록을 따라 기본으로 막힘. CLI 고정 버전 docker-cli v0.1.0·terraform-cli v0.1.0. 상세는 `changelog/20261104.md`.
