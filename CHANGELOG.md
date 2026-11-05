@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-05 (보안)
+- 허용 목록 우회 막음: CLI가 `HIVE_CLI_ALLOW_FILE`을 더는 읽지 않는다(경로는 계정 홈의 `~/.config/hive-cli/allow.yaml` 고정). sqlite·client·docker·terraform-mcp 통합 테스트는 환경변수로 막힌 상태를 만들 수 없어, 실제 허용 파일이 있으면 건너뛴다. README의 환경변수 안내를 지웠다.
+
 ## 2026-11-05 (sshman)
 - 새 `sshman-mcp`(`tunnel_list`·`tunnel_start`·`tunnel_stop`·`tunnel_open`·`host_list`·`host_connect`·`tunnel_add|edit|rm`·`host_add|edit|rm`·`config_export_ssh`). go-sshman의 `--agent` 모드를 부른다. 터널 항목이 실행 명령을 담아 항목 쓰기가 임의 실행이 되므로 add·edit·rm과 export-ssh는 허용 목록(`sshman:`)으로 기본 막고, `host_connect`는 터미널이 필요해 늘 거부한다. `--agent --json`을 `--` 앞에 두는 자체 실행기. `sshman`은 공개 Release가 없어 build.sh가 받지 않는다. 상세는 `changelog/20261105.md`.
 
