@@ -45,4 +45,14 @@ PATH에 설치했다면 `"command": "slack-mcp"`만으로 충분하다. 등록 �
 
 `message_send`/`message_reply`/`dm_send`는 전송 후 취소할 수 없다. Socket Mode(이벤트 수신)는 지원하지 않는다 — 이 서버는 단발 실행 stdio 어댑터라 상시 연결을 유지할 수 없다.
 
+채널 인자는 ID 또는 이름(`#general`)을 받는다. 토큰 절약을 위해 읽기 범위를 좁힌다:
+
+| 툴 | 입력 |
+|---|---|
+| `message_list` | `limit`(필터 뒤 개수, 기본 20) · `oldest`/`latest`(Slack ts·`2h`·`3d`·RFC3339) · `query`(본문 부분 일치) · `threads_only` · `max_chars`(기본 500, 0이면 자르지 않음) |
+| `thread_view` | `limit`(최근 답글 수, 기본 20, 0이면 전부) · `latest`(이 시각 이전 답글, 거슬러 읽기) · `max_chars` |
+| `channel_list` | `query`(이름 부분 일치) · `limit` |
+
+스레드 찾기: `message_list`(`threads_only`·`query`·`oldest`) → `thread_view`(`limit`) → `message_reply`. `thread_view` 결과의 첫 원소(부모)의 `reply_count`가 전체 답글 수다. 이 입력들은 `slack-cli`가 해당 플래그를 지원하는 버전(go-platform-cli `cli/slack`의 다음 릴리스)이 필요하다 — 이전 `slack-cli`는 모르는 플래그로 실패한다.
+
 전체 화이트리스트 근거는 `docs/mcp-design.md`를 참고한다. 새 CLI 명령을 노출하려면 `internal/tools/`에 파일을 추가한다.

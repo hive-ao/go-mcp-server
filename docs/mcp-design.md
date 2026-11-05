@@ -727,14 +727,14 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 
 | 툴 | slack-cli 호출 | 비고 |
 |---|---|---|
-| `channel_list` | `channel list` | 읽기 |
+| `channel_list` | `channel list` | 읽기 (`query`·`limit`) |
 | `channel_view` | `channel view` | 읽기 |
 | `channel_members` | `channel members` | 읽기 |
-| `message_list` | `message list` | 읽기 |
+| `message_list` | `message list` | 읽기 (`oldest`·`latest`·`query`·`threads_only`·`max_chars` 기본 500) |
 | `message_send` | `message send` | 쓰기 (전송 후 취소 불가) |
 | `message_reply` | `message reply` | 쓰기 (전송 후 취소 불가) |
 | `message_update` | `message update` | 쓰기 (되돌릴 수 있음 — 다시 update) |
-| `thread_view` | `thread view` | 읽기 (첫 원소는 스레드의 부모 메시지) |
+| `thread_view` | `thread view` | 읽기 (첫 원소는 스레드의 부모 메시지, 부모 + 최근 `limit`개 답글, `latest`로 거슬러 읽기) |
 | `user_list` | `user list` | 읽기 |
 | `user_view` | `user view` | 읽기 |
 | `dm_send` | `dm send` | 쓰기 (전송 후 취소 불가) |
