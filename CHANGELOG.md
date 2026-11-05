@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-05 (config 표준 G3)
+- `sshman-mcp config schema|get|export|apply|verify` — 터널·호스트를 목록 항목(`lists`, `ai_writable:false`)으로 하이브가 제어·보관. `config.json`을 직접 읽고 쓴다(모르는 키 보존·멱등·백업). 비밀번호는 키체인 소유라 스키마에 없다. MCP 도구로는 노출하지 않는다. 상세는 `changelog/20261105.md`.
+
 ## 2026-11-05 (config 표준 G2)
 - 설정이 있는 `*-mcp` 10개(aws·cloudflare·ga4·kafka·youtube·github·gitlab·grafana·slack·sonarqube)에 `config schema|get|export|apply|verify`. 공통 어댑터는 `pkg/climcp/yamlconfig.go`, 시험 도우미는 `pkg/climcp/configtest`. 상세는 `changelog/20261105.md`.
 
