@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-05 (보안)
+- 허용 목록 우회 막음: CLI가 `HIVE_CLI_ALLOW_FILE`을 더는 읽지 않는다(경로는 계정 홈의 `~/.config/hive-cli/allow.yaml` 고정). sqlite·client·docker·terraform-mcp 통합 테스트는 환경변수로 막힌 상태를 만들 수 없어, 실제 허용 파일이 있으면 건너뛴다. README의 환경변수 안내를 지웠다.
+
 ## 2026-11-05
 - 새 `diskman-mcp`(`disk_usage`·`clean_list`·`clean_delete`·`mem_usage`·`mem_kill`)·`sysman-mcp`(`service_status`·`service_logs`·`service_start`·`service_stop`·`service_restart`). diskman `mem_kill`은 허용 목록(`diskman: [mem kill]`), `clean_delete`는 diskman이 늘 거부하고 `human_command`를 돌려준다. sysman 제어는 열림(`sudo -n`, 암호가 필요하면 `permission`). 두 CLI는 공개 Release가 없어 build.sh가 받지 않는다. 상세는 `changelog/20261105.md`.
 
