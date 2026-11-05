@@ -21,6 +21,7 @@ use (
 	./services/mariadb-mcp
 	./services/diskman-mcp
 	./services/sysman-mcp
+	./services/sshman-mcp
 	./services/sqlite-mcp
 	./services/client-mcp
 	./services/quality-mcp
