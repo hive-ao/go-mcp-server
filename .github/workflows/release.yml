@@ -26,7 +26,7 @@ env:
   PUBLIC_RELEASE_REPO: ${{ vars.PUBLIC_RELEASE_REPO }}
   RELEASE_DENY_PATTERNS: ${{ vars.RELEASE_DENY_PATTERNS }}
   TAG_PREFIX: mcp
-  SERVICES: gitlab-mcp dooray-mcp git-mcp github-mcp grafana-mcp kafka-mcp slack-mcp ga4-mcp cloudflare-mcp aws-mcp quality-mcp mariadb-mcp diskman-mcp sysman-mcp docker-mcp terraform-mcp sqlite-mcp client-mcp sonarqube-mcp youtube-mcp
+  SERVICES: gitlab-mcp dooray-mcp git-mcp github-mcp grafana-mcp kafka-mcp slack-mcp ga4-mcp cloudflare-mcp aws-mcp quality-mcp mariadb-mcp diskman-mcp sysman-mcp sshman-mcp docker-mcp terraform-mcp sqlite-mcp client-mcp sonarqube-mcp youtube-mcp
 
 jobs:
   release:
