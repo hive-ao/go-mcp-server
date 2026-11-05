@@ -46,9 +46,15 @@ Slack 워크스페이스가 여럿일 수 있다. 모든 tool(삭제 거부 스�
 2. `message_send`로 알림을 보낸다. 후속 세부사항이 있으면 반환된 `timestamp`로
    `message_reply` 스레드 답글을 단다.
 
-### 스레드 확인
+### 스레드 찾기·읽기
 
-1. `channel_list`/`message_list`로 채널의 최근 메시지에서 스레드가 있는 메시지의
-   timestamp를 찾는다.
-2. `thread_view`로 답글을 조회한다 — **첫 원소는 부모 메시지**이므로 답글만 보려면
-   두 번째부터 읽는다.
+토큰을 아끼려면 좁혀서 읽는다. `channel`은 ID 대신 이름(`#general`)도 된다.
+
+1. `message_list`에 `threads_only`(답글 달린 메시지만)·`query`(본문 키워드)·`oldest`(예: `2d`)·작은 `limit`을
+   준다. 결과의 `reply_count`/`latest_reply`로 스레드 규모를 안다.
+2. `thread_view`로 읽는다 — 기본은 부모 + 최근 20개 답글(오래된 순)이다. **첫 원소는 부모 메시지**이고 그
+   `reply_count`가 전체 답글 수다 — 받은 답글이 그보다 적으면 이전 답글이 남아 있다. 더 이전은 받은 가장
+   오래된 답글의 ts를 `latest`로 주어 거슬러 읽는다.
+3. 본문은 `max_chars`(기본 500)로 잘리고 잘린 메시지에는 `truncated: true`가 붙는다. 전문이 필요한 메시지만
+   `max_chars: 0`으로 다시 읽는다.
+4. 사용자가 요청했을 때만 `message_reply`로 스레드에 답한다.

@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-05
+- `slack-mcp` 채널 이름·스레드 찾기·읽기 범위 제한 — `message_list`에 `oldest`·`latest`·`query`·`threads_only`·`max_chars`(기본 500), `thread_view`에 `limit`(기본 20, 부모 + 최근 답글)·`latest`·`max_chars`, `channel_list`에 `query`·`limit`, 모든 `channel` 입력은 ID 또는 이름. 옛 `feat/slack-thread-reading`(미머지)을 현재 구조(`climcp.ProfileInput`)에 다시 옮김. 동작에는 해당 플래그가 든 `slack-cli`(go-platform-cli `cli/slack`) 릴리스가 필요하다. 상세는 `changelog/20261105.md`.
 - 새 `diskman-mcp`(`disk_usage`·`clean_list`·`clean_delete`·`mem_usage`·`mem_kill`)·`sysman-mcp`(`service_status`·`service_logs`·`service_start`·`service_stop`·`service_restart`). diskman `mem_kill`은 허용 목록(`diskman: [mem kill]`), `clean_delete`는 diskman이 늘 거부하고 `human_command`를 돌려준다. sysman 제어는 열림(`sudo -n`, 암호가 필요하면 `permission`). 두 CLI는 공개 Release가 없어 build.sh가 받지 않는다. 상세는 `changelog/20261105.md`.
 
 ## 2026-11-04
