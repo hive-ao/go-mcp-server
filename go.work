@@ -19,6 +19,8 @@ use (
 	./services/grafana-mcp
 	./services/kafka-mcp
 	./services/mariadb-mcp
+	./services/diskman-mcp
+	./services/sysman-mcp
 	./services/sqlite-mcp
 	./services/client-mcp
 	./services/quality-mcp
