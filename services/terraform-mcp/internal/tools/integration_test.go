@@ -3,7 +3,9 @@ package tools
 import (
 	"encoding/json"
 	"os"
+	"os/user"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -37,7 +39,7 @@ func TestIntegration(t *testing.T) {
 	log := filepath.Join(dir, "argv.log")
 	t.Setenv("TERRAFORM_CLI_BIN", tf)
 	t.Setenv("FAKE_TF_LOG", log)
-	t.Setenv("HIVE_CLI_ALLOW_FILE", filepath.Join(dir, "allow.yaml")) // missing: everything closed
+	skipIfAllowFileExists(t)
 	work := filepath.Join(dir, "infra")
 	if err := os.Mkdir(work, 0o755); err != nil {
 		t.Fatal(err)
@@ -69,5 +71,21 @@ func TestIntegration(t *testing.T) {
 	calls, _ := os.ReadFile(log)
 	if got := strings.TrimSpace(string(calls)); got != "-chdir="+work+" validate -no-color -json" {
 		t.Errorf("terraform calls = %q (apply must not reach terraform)", got)
+	}
+}
+
+// skipIfAllowFileExists skips when the person running the tests has a real
+// allow list: the CLI's allow file can't be moved by an environment variable
+// (go-platform-cli pkg/guard), so these "closed by default" checks would
+// depend on it.
+func skipIfAllowFileExists(t *testing.T) {
+	t.Helper()
+	u, err := user.LookupId(strconv.Itoa(os.Getuid()))
+	if err != nil {
+		return
+	}
+	p := filepath.Join(u.HomeDir, ".config", "hive-cli", "allow.yaml")
+	if _, err := os.Stat(p); err == nil {
+		t.Skipf("%s가 있어 기본으로 막힘을 시험할 수 없어 건너뜁니다", p)
 	}
 }

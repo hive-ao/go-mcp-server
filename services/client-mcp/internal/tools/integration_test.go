@@ -4,7 +4,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/user"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -21,7 +23,7 @@ func TestIntegration(t *testing.T) {
 		t.Skipf("client-cli를 찾을 수 없습니다: %v", err)
 	}
 	// 허용 목록이 없는 상태 — DELETE는 막혀야 한다.
-	t.Setenv("HIVE_CLI_ALLOW_FILE", filepath.Join(t.TempDir(), "missing-allow.yaml"))
+	skipIfAllowFileExists(t)
 
 	var deletes atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -51,5 +53,21 @@ func TestIntegration(t *testing.T) {
 	t.Logf("DELETE 거부: %s", text(res))
 	if n := deletes.Load(); n != 0 {
 		t.Errorf("blocked DELETE must send nothing, server got %d", n)
+	}
+}
+
+// skipIfAllowFileExists skips when the person running the tests has a real
+// allow list: the CLI's allow file can't be moved by an environment variable
+// (go-platform-cli pkg/guard), so these "closed by default" checks would
+// depend on it.
+func skipIfAllowFileExists(t *testing.T) {
+	t.Helper()
+	u, err := user.LookupId(strconv.Itoa(os.Getuid()))
+	if err != nil {
+		return
+	}
+	p := filepath.Join(u.HomeDir, ".config", "hive-cli", "allow.yaml")
+	if _, err := os.Stat(p); err == nil {
+		t.Skipf("%s가 있어 기본으로 막힘을 시험할 수 없어 건너뜁니다", p)
 	}
 }
