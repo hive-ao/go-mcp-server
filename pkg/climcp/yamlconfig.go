@@ -1,0 +1,597 @@
+// @author Seok Kyun. Choi.
+// @since 2026-11-05
+package climcp
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+// YAMLLayout says where the profiles of an original CLI's YAML file live.
+type YAMLLayout int
+
+const (
+	// LayoutDefaultFallback: profiles.<name> holds the profiles, and the
+	// profile "default" is read from the profile fields of the default
+	// section while profiles.default is absent (github, gitlab, grafana, slack,
+	// kafka, ga4). The default section also names the default profile through
+	// YAMLConfig.DefaultKey.
+	LayoutDefaultFallback YAMLLayout = iota
+	// LayoutProfilesOnly: only profiles.<name> holds profiles (aws, cloudflare).
+	LayoutProfilesOnly
+	// LayoutDefaultSection: the profile "default" is always the default
+	// section; other profiles are profiles.<name> (sonar). The default profile
+	// is always "default".
+	LayoutDefaultSection
+	// LayoutFlat: no profiles. The fields are keys of the default section
+	// (youtube); the configuration is reported as the single profile "default".
+	LayoutFlat
+)
+
+// YAMLField is one field of a YAML-backed configuration. YAMLKey is the key in
+// the original file (Key when empty). List fields are YAML sequences of
+// strings that the contract carries as one comma-separated text.
+type YAMLField struct {
+	ConfigField
+	YAMLKey string
+	List    bool
+}
+
+func (f YAMLField) yamlKey() string {
+	if f.YAMLKey != "" {
+		return f.YAMLKey
+	}
+	return f.Key
+}
+
+// YAMLConfig is a ConfigAdapter for an original CLI whose configuration is a
+// YAML file with profiles. The file is edited as a yaml.v3 node tree, so keys
+// outside Fields and comments survive an apply. A service builds one value
+// and hands it to RunConfig.
+type YAMLConfig struct {
+	// HomeRel is the default config path relative to the home directory
+	// (for example ".grafana-cli/config.yaml").
+	HomeRel string
+	Layout  YAMLLayout
+	Fields  []YAMLField
+	// DefaultKey is the key of the default section that names the default
+	// profile ("profile"). Empty when the default profile is fixed
+	// (LayoutDefaultSection, LayoutFlat).
+	DefaultKey string
+
+	// Bin is the original CLI used by Verify and VerifyArgs the arguments of
+	// its lightest read command. DetailKeys are the keys of the command's
+	// object result copied into the verify detail.
+	Bin        string
+	VerifyArgs []string
+	DetailKeys []string
+
+	// Path is the config file; empty means ~/<HomeRel>. ExplicitPath is true
+	// when the user gave it, so Verify hands the same file to the CLI.
+	Path         string
+	ExplicitPath bool
+	// Now stamps backups; nil means time.Now.
+	Now func() time.Time
+}
+
+const yamlDefaultProfile = "default"
+
+type yamlProfile map[string]string
+
+type yamlSnap struct {
+	order    []string
+	profiles map[string]yamlProfile
+	def      string
+}
+
+func (y *YAMLConfig) path() (string, error) {
+	if y.Path != "" {
+		return y.Path, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, filepath.FromSlash(y.HomeRel)), nil
+}
+
+func (y *YAMLConfig) field(key string) (YAMLField, bool) {
+	for _, f := range y.Fields {
+		if f.Key == key {
+			return f, true
+		}
+	}
+	return YAMLField{}, false
+}
+
+// Schema implements ConfigAdapter.
+func (y *YAMLConfig) Schema() ConfigSchema {
+	fields := make([]ConfigField, 0, len(y.Fields))
+	for _, f := range y.Fields {
+		fields = append(fields, f.ConfigField)
+	}
+	return ConfigSchema{Profiles: y.Layout != LayoutFlat, Fields: fields}
+}
+
+func (y *YAMLConfig) load(path string) (*yaml.Node, *yaml.Node, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, nil, fmt.Errorf("설정 파일을 읽을 수 없습니다 (%s): %w", path, err)
+	}
+	doc := &yaml.Node{}
+	if len(bytes.TrimSpace(raw)) > 0 {
+		if err := yaml.Unmarshal(raw, doc); err != nil {
+			return nil, nil, &ConfigError{Code: "parse", Message: fmt.Sprintf("설정 파일을 해석할 수 없습니다 (%s): %v", path, err)}
+		}
+	}
+	if doc.Kind == 0 {
+		doc.Kind = yaml.DocumentNode
+		doc.Content = []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}
+	}
+	if doc.Kind != yaml.DocumentNode || len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
+		return nil, nil, &ConfigError{Code: "parse", Message: "설정 파일의 최상위가 맵이 아닙니다"}
+	}
+	return doc, doc.Content[0], nil
+}
+
+// defaultInSection reports whether the profile "default" is stored in the
+// default section of the file at hand.
+func (y *YAMLConfig) defaultInSection(root *yaml.Node) bool {
+	switch y.Layout {
+	case LayoutFlat, LayoutDefaultSection:
+		return true
+	case LayoutDefaultFallback:
+		return YAMLMapGet(YAMLMapGet(root, "profiles"), yamlDefaultProfile) == nil
+	}
+	return false
+}
+
+func (y *YAMLConfig) readProfile(n *yaml.Node) yamlProfile {
+	p := yamlProfile{}
+	for _, f := range y.Fields {
+		if v := yamlFieldValue(n, f); v != "" {
+			p[f.Key] = v
+		}
+	}
+	return p
+}
+
+func yamlFieldValue(m *yaml.Node, f YAMLField) string {
+	v := YAMLMapGet(m, f.yamlKey())
+	if v == nil {
+		return ""
+	}
+	switch v.Kind {
+	case yaml.ScalarNode:
+		return strings.TrimSpace(v.Value)
+	case yaml.SequenceNode:
+		var items []string
+		for _, c := range v.Content {
+			if s := strings.TrimSpace(c.Value); s != "" {
+				items = append(items, s)
+			}
+		}
+		return strings.Join(items, ",")
+	}
+	return ""
+}
+
+func (y *YAMLConfig) snapshot(root *yaml.Node) *yamlSnap {
+	s := &yamlSnap{profiles: map[string]yamlProfile{}}
+	section := YAMLMapGet(root, "default")
+	inSection := y.defaultInSection(root)
+
+	if y.Layout != LayoutFlat {
+		if p := YAMLMapGet(root, "profiles"); p != nil && p.Kind == yaml.MappingNode {
+			for i := 0; i+1 < len(p.Content); i += 2 {
+				name, n := p.Content[i].Value, p.Content[i+1]
+				if n.Kind != yaml.MappingNode {
+					continue
+				}
+				if name == yamlDefaultProfile && inSection {
+					continue
+				}
+				s.order = append(s.order, name)
+				s.profiles[name] = y.readProfile(n)
+			}
+		}
+	}
+	if inSection {
+		if dp := y.readProfile(section); len(dp) > 0 {
+			s.order = append([]string{yamlDefaultProfile}, s.order...)
+			s.profiles[yamlDefaultProfile] = dp
+		}
+	}
+
+	s.def = yamlDefaultProfile
+	if y.DefaultKey != "" {
+		if v := YAMLScalarOf(section, y.DefaultKey); v != "" {
+			s.def = v
+		}
+	}
+	return s
+}
+
+// Read implements ConfigAdapter.
+func (y *YAMLConfig) Read(includeSecrets bool) (ConfigState, error) {
+	path, err := y.path()
+	if err != nil {
+		return ConfigState{}, err
+	}
+	_, root, err := y.load(path)
+	if err != nil {
+		return ConfigState{}, err
+	}
+	s := y.snapshot(root)
+	st := ConfigState{Profiles: []ConfigProfile{}}
+	for _, name := range s.order {
+		p := s.profiles[name]
+		cp := ConfigProfile{
+			Name:       name,
+			Default:    name == s.def,
+			Values:     map[string]string{},
+			SecretsSet: []string{},
+		}
+		secrets := map[string]string{}
+		for _, f := range y.Fields {
+			if f.Kind == "secret" {
+				if v := p[f.Key]; v != "" {
+					cp.SecretsSet = append(cp.SecretsSet, f.Key)
+					secrets[f.Key] = v
+				}
+				continue
+			}
+			cp.Values[f.Key] = p[f.Key]
+		}
+		if includeSecrets {
+			cp.Secrets = secrets
+		}
+		st.Profiles = append(st.Profiles, cp)
+	}
+	return st, nil
+}
+
+func normalizeList(v string) string {
+	var items []string
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			items = append(items, p)
+		}
+	}
+	return strings.Join(items, ",")
+}
+
+// desired merges the incoming state over the current snapshot.
+func (y *YAMLConfig) desired(cur *yamlSnap, st ConfigState) (*yamlSnap, error) {
+	in := st.Profiles
+	if y.Layout == LayoutFlat {
+		if len(in) > 1 {
+			return nil, &ConfigError{Code: "invalid", Message: "이 설정은 프로필이 없습니다 — 프로필을 하나만 보낼 수 있습니다"}
+		}
+		if len(in) == 1 {
+			in = []ConfigProfile{in[0]}
+			in[0].Name = yamlDefaultProfile
+		}
+	}
+
+	d := &yamlSnap{profiles: map[string]yamlProfile{}}
+	defName := ""
+	for _, ip := range in {
+		p := yamlProfile{}
+		for k, v := range cur.profiles[ip.Name] {
+			p[k] = v
+		}
+		set := func(key, v string, wantSecret bool) error {
+			f, ok := y.field(key)
+			if !ok || (f.Kind == "secret") != wantSecret {
+				where := "values"
+				if wantSecret {
+					where = "secrets"
+				}
+				return &ConfigError{Code: "invalid", Message: fmt.Sprintf("프로필 %q: %s에 둘 수 없는 키입니다: %s", ip.Name, where, key)}
+			}
+			v = strings.TrimSpace(v)
+			if f.List {
+				v = normalizeList(v)
+			}
+			if v == "" {
+				delete(p, key)
+			} else {
+				p[key] = v
+			}
+			return nil
+		}
+		for k, v := range ip.Values {
+			if err := set(k, v, false); err != nil {
+				return nil, err
+			}
+		}
+		for k, v := range ip.Secrets {
+			if err := set(k, v, true); err != nil {
+				return nil, err
+			}
+		}
+		for _, f := range y.Fields {
+			if f.Kind == "choice" && p[f.Key] != "" && !containsString(f.Choices, p[f.Key]) {
+				return nil, &ConfigError{Code: "invalid", Message: fmt.Sprintf("프로필 %q: %s는 %s 중 하나여야 합니다", ip.Name, f.Key, strings.Join(f.Choices, "|"))}
+			}
+			if p[f.Key] == "" && f.Required {
+				if f.Default != "" {
+					p[f.Key] = f.Default
+					continue
+				}
+				return nil, &ConfigError{Code: "invalid", Message: fmt.Sprintf("프로필 %q에 %s가 필요합니다 (새 프로필이거나 기존 값이 없습니다)", ip.Name, f.Key)}
+			}
+		}
+		d.order = append(d.order, ip.Name)
+		d.profiles[ip.Name] = p
+		if ip.Default {
+			defName = ip.Name
+		}
+	}
+
+	switch {
+	case y.DefaultKey == "":
+		d.def = yamlDefaultProfile
+	case defName != "":
+		d.def = defName
+	case d.profiles[cur.def] != nil:
+		d.def = cur.def
+	case len(d.order) > 0:
+		d.def = d.order[0]
+	default:
+		d.def = cur.def
+	}
+	return d, nil
+}
+
+func containsString(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
+			return true
+		}
+	}
+	return false
+}
+
+// diff names what differs between two snapshots; it never includes values.
+func (y *YAMLConfig) diff(cur, d *yamlSnap) []string {
+	var out []string
+	for _, name := range d.order {
+		o := cur.profiles[name]
+		if o == nil {
+			out = append(out, "profiles."+name)
+			continue
+		}
+		for _, f := range y.Fields {
+			if o[f.Key] != d.profiles[name][f.Key] {
+				out = append(out, "profiles."+name+"."+f.Key)
+			}
+		}
+	}
+	for _, name := range cur.order {
+		if d.profiles[name] == nil {
+			out = append(out, "profiles."+name+" (삭제)")
+		}
+	}
+	if y.DefaultKey != "" && cur.def != d.def && len(d.order) > 0 {
+		out = append(out, "default."+y.DefaultKey)
+	}
+	return out
+}
+
+// Apply implements ConfigAdapter.
+func (y *YAMLConfig) Apply(st ConfigState) (ConfigApplyResult, error) {
+	res := ConfigApplyResult{Changed: []string{}}
+	path, err := y.path()
+	if err != nil {
+		return res, err
+	}
+	doc, root, err := y.load(path)
+	if err != nil {
+		return res, err
+	}
+	cur := y.snapshot(root)
+	d, err := y.desired(cur, st)
+	if err != nil {
+		return res, err
+	}
+	changed := y.diff(cur, d)
+	if len(changed) == 0 {
+		return res, nil
+	}
+	y.write(root, cur, d)
+
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(doc); err != nil {
+		return res, fmt.Errorf("설정을 직렬화할 수 없습니다: %w", err)
+	}
+	_ = enc.Close()
+
+	now := time.Now
+	if y.Now != nil {
+		now = y.Now
+	}
+	if res.Backup, err = BackupFile(path, now()); err != nil {
+		return res, err
+	}
+	if err := WriteFileAtomic(path, buf.Bytes()); err != nil {
+		return res, fmt.Errorf("설정 파일을 쓸 수 없습니다 (%s): %w", path, err)
+	}
+	res.Changed = changed
+	return res, nil
+}
+
+// write edits the node tree so it matches d. Only fields that differ from cur
+// are touched; keys outside Fields and comments stay.
+func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
+	inSection := y.defaultInSection(root)
+
+	for _, name := range cur.order {
+		if d.profiles[name] != nil {
+			continue
+		}
+		if name == yamlDefaultProfile && inSection {
+			section := YAMLMapGet(root, "default")
+			for _, f := range y.Fields {
+				YAMLMapDel(section, f.yamlKey())
+			}
+			continue
+		}
+		YAMLMapDel(YAMLMapGet(root, "profiles"), name)
+	}
+
+	for _, name := range d.order {
+		var target *yaml.Node
+		if name == yamlDefaultProfile && inSection {
+			target = YAMLMapEnsure(root, "default")
+		} else {
+			target = YAMLMapEnsure(YAMLMapEnsure(root, "profiles"), name)
+		}
+		old := cur.profiles[name]
+		for _, f := range y.Fields {
+			nv := d.profiles[name][f.Key]
+			if old != nil && old[f.Key] == nv {
+				continue
+			}
+			switch {
+			case nv == "":
+				YAMLMapDel(target, f.yamlKey())
+			case f.List:
+				YAMLMapSetList(target, f.yamlKey(), strings.Split(nv, ","))
+			default:
+				YAMLMapSet(target, f.yamlKey(), nv)
+			}
+		}
+	}
+
+	if p := YAMLMapGet(root, "profiles"); p != nil && p.Kind == yaml.MappingNode && len(p.Content) == 0 {
+		YAMLMapDel(root, "profiles")
+	}
+	if y.DefaultKey != "" && len(d.order) > 0 && cur.def != d.def {
+		YAMLMapSet(YAMLMapEnsure(root, "default"), y.DefaultKey, d.def)
+	}
+}
+
+// Verify implements ConfigAdapter by running the CLI's lightest read command.
+func (y *YAMLConfig) Verify(ctx context.Context, profile string) (ConfigVerifyResult, error) {
+	if y.Bin == "" {
+		return ConfigVerifyResult{}, errors.New("원본 CLI 실행 파일을 알 수 없습니다")
+	}
+	var args []string
+	if y.ExplicitPath {
+		path, err := y.path()
+		if err != nil {
+			return ConfigVerifyResult{}, err
+		}
+		args = append(args, "--config", path)
+	}
+	if profile != "" && y.Layout != LayoutFlat {
+		args = append(args, "--profile", profile)
+	}
+	args = append(args, y.VerifyArgs...)
+	data, err := Run(ctx, y.Bin, args)
+	if err != nil {
+		return ConfigVerifyResult{OK: false, Message: err.Error()}, nil
+	}
+	res := ConfigVerifyResult{OK: true, Message: "연결됨"}
+	var m map[string]any
+	if json.Unmarshal(data, &m) == nil {
+		detail := map[string]any{}
+		for _, k := range y.DetailKeys {
+			if v, ok := m[k]; ok {
+				detail[k] = v
+			}
+		}
+		if len(detail) > 0 {
+			res.Detail = detail
+		}
+	}
+	return res, nil
+}
+
+// YAMLMapGet returns m[key] of a mapping node, or nil.
+func YAMLMapGet(m *yaml.Node, key string) *yaml.Node {
+	if m == nil || m.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			return m.Content[i+1]
+		}
+	}
+	return nil
+}
+
+// YAMLMapEnsure returns m[key] as a mapping, creating (or replacing a null
+// value with) an empty one.
+func YAMLMapEnsure(m *yaml.Node, key string) *yaml.Node {
+	if v := YAMLMapGet(m, key); v != nil {
+		if v.Kind == yaml.MappingNode {
+			return v
+		}
+		*v = yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+		return v
+	}
+	v := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+	m.Content = append(m.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}, v)
+	return v
+}
+
+// YAMLMapSet sets m[key] to a string, keeping the comments of an existing
+// value.
+func YAMLMapSet(m *yaml.Node, key, value string) {
+	if v := YAMLMapGet(m, key); v != nil {
+		v.Kind, v.Tag, v.Value, v.Style, v.Content = yaml.ScalarNode, "!!str", value, 0, nil
+		return
+	}
+	m.Content = append(m.Content,
+		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key},
+		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: value})
+}
+
+// YAMLMapSetList sets m[key] to a sequence of strings.
+func YAMLMapSetList(m *yaml.Node, key string, items []string) {
+	seq := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
+	for _, it := range items {
+		seq.Content = append(seq.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: it})
+	}
+	if v := YAMLMapGet(m, key); v != nil {
+		seq.HeadComment, seq.LineComment, seq.FootComment = v.HeadComment, v.LineComment, v.FootComment
+		*v = *seq
+		return
+	}
+	m.Content = append(m.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}, seq)
+}
+
+// YAMLMapDel removes m[key] from a mapping node.
+func YAMLMapDel(m *yaml.Node, key string) {
+	if m == nil || m.Kind != yaml.MappingNode {
+		return
+	}
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			m.Content = append(m.Content[:i], m.Content[i+2:]...)
+			return
+		}
+	}
+}
+
+// YAMLScalarOf returns the trimmed scalar m[key], or "".
+func YAMLScalarOf(m *yaml.Node, key string) string {
+	if v := YAMLMapGet(m, key); v != nil && v.Kind == yaml.ScalarNode {
+		return strings.TrimSpace(v.Value)
+	}
+	return ""
+}
