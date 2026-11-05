@@ -24,7 +24,6 @@
 | 환경변수 | 뜻 |
 |---|---|
 | `CLIENT_MCP_CLI_BIN` | `client-cli` 경로(없으면 PATH에서 찾는다) |
-| `HIVE_CLI_ALLOW_FILE` | 허용 목록 파일 경로(기본 `~/.config/hive-cli/allow.yaml`, `client-cli`가 읽는다) |
 | `HTTPS_PROXY`·`HTTP_PROXY`·`NO_PROXY` | 프록시(`client-cli`가 따른다) |
 
 ## 빌드 및 설치
