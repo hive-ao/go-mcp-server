@@ -237,25 +237,37 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		}
 	})
 
-	t.Run("delete tools are always refused without shelling out", func(t *testing.T) {
-		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
-			Name:      "mr_delete",
-			Arguments: map[string]any{"iid": 1},
-		})
+	t.Run("delete tools with a CLI command call gitlab-cli (its allow list decides)", func(t *testing.T) {
+		for _, c := range []struct {
+			tool string
+			args map[string]any
+		}{
+			{"mr_delete", map[string]any{"iid": 1, "project": "g/p"}},
+			{"project_delete", map[string]any{"project": "g/p"}},
+			{"group_delete", map[string]any{"group": "g"}},
+			{"label_delete", map[string]any{"name": "bug", "group": "g"}},
+		} {
+			res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: c.tool, Arguments: c.args})
+			if err != nil {
+				t.Fatalf("%s: CallTool() error: %v", c.tool, err)
+			}
+			// The fake CLI answers unknown commands with "404: not found" — reaching it
+			// proves the tool shelled out instead of refusing on its own.
+			text := res.Content[0].(*mcp.TextContent).Text
+			if !res.IsError || !strings.Contains(text, "not found") {
+				t.Errorf("%s: IsError=%v text=%q, want the CLI's answer", c.tool, res.IsError, text)
+			}
+		}
+	})
+
+	t.Run("delete tools without a CLI command stay refused without shelling out", func(t *testing.T) {
+		res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "comment_delete", Arguments: map[string]any{"mr_iid": 1, "note_id": 2}})
 		if err != nil {
 			t.Fatalf("CallTool() error: %v", err)
 		}
-		if !callResult.IsError {
-			t.Fatal("CallTool() IsError = false, want true for mr_delete")
-		}
-		text, ok := callResult.Content[0].(*mcp.TextContent)
-		if !ok {
-			t.Fatalf("CallTool() content[0] type = %T, want *mcp.TextContent", callResult.Content[0])
-		}
-		// The fake CLI only ever answers "success" or "not found" — this
-		// message can only have come from the refusal handler itself.
-		if !strings.Contains(text.Text, "mr_close") {
-			t.Errorf("CallTool() text = %q, want it to explain the mr_close alternative", text.Text)
+		text := res.Content[0].(*mcp.TextContent).Text
+		if !res.IsError || strings.Contains(text, "not found") {
+			t.Errorf("comment_delete: IsError=%v text=%q, want the refusal message", res.IsError, text)
 		}
 	})
 }

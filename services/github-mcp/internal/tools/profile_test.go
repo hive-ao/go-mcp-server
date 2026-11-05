@@ -92,9 +92,9 @@ func TestEveryCLIToolTakesProfile(t *testing.T) {
 	for _, tool := range res.Tools {
 		b, _ := json.Marshal(tool.InputSchema)
 		has := strings.Contains(string(b), `"profile"`)
-		refused := strings.HasSuffix(tool.Name, "_delete")
+		// _delete tools now call github-cli (closed by its allow list) and take a profile like any other tool.
 		switch {
-		case tool.Name == "profile_list" || refused:
+		case tool.Name == "profile_list":
 			if has {
 				t.Errorf("tool %s must not take profile", tool.Name)
 			}

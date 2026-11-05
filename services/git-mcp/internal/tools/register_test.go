@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -22,8 +23,13 @@ func newFakeGitCLI(t *testing.T) string {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "git-cli")
 	script := `#!/bin/sh
+# git-cli only recognizes a leading "--path <dir>" (the old --baseDir is ignored).
+if [ "$1" != "--path" ]; then
+  echo '{"status":"error","error":{"code":"command_failed","message":"등록된 저장소가 없습니다"}}'; exit 1
+fi
 case "$3" in
   status) echo '{"status":"success","data":[{"repo":"repo-a","success":true,"stdout":"clean"}],"meta":{"total":1}}' ;;
+  reset|clean|push) echo "{\"status\":\"error\",\"error\":{\"code\":\"not_allowed\",\"message\":\"막힘 argv: $*\"}}"; exit 1 ;;
   *) echo '{"status":"error","error":{"code":"command_failed","message":"baseDir not found"}}'; exit 1 ;;
 esac
 `
@@ -57,7 +63,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 13 // 5 read + 4 safe write (incl. repo_clone) + 4 always-refused
+		const wantCount = 13 // 5 read + 4 safe write (incl. repo_clone) + 4 irreversible (git-cli allow list)
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -101,25 +107,25 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		}
 	})
 
-	t.Run("delete-shaped tools are always refused without shelling out", func(t *testing.T) {
-		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
-			Name:      "repo_reset_hard",
-			Arguments: map[string]any{"base_dir": "."},
-		})
-		if err != nil {
-			t.Fatalf("CallTool() error: %v", err)
-		}
-		if !callResult.IsError {
-			t.Fatal("CallTool() IsError = false, want true for repo_reset_hard")
-		}
-		text, ok := callResult.Content[0].(*mcp.TextContent)
-		if !ok {
-			t.Fatalf("CallTool() content[0] type = %T, want *mcp.TextContent", callResult.Content[0])
-		}
-		// The fake CLI only ever answers "success" or "command_failed" — this
-		// message can only have come from the refusal handler itself.
-		if text.Text == "" {
-			t.Errorf("CallTool() text is empty, want a refusal message")
+	t.Run("irreversible tools call git-cli with --path; git-cli's allow list decides", func(t *testing.T) {
+		for _, c := range []struct {
+			tool string
+			args map[string]any
+			want string
+		}{
+			{"repo_reset_hard", map[string]any{"base_dir": ".", "ref": "HEAD~1"}, "--path . reset --hard HEAD~1"},
+			{"repo_clean_force", map[string]any{"base_dir": ".", "directories": true}, "--path . clean -fd"},
+			{"repo_push_force", map[string]any{"base_dir": ".", "remote": "origin", "branch": "feat", "lease": true}, "--path . push --force-with-lease origin feat"},
+			{"repo_push_delete", map[string]any{"base_dir": ".", "remote": "origin", "branch": "old"}, "--path . push origin --delete old"},
+		} {
+			res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: c.tool, Arguments: c.args})
+			if err != nil {
+				t.Fatalf("%s: CallTool() error: %v", c.tool, err)
+			}
+			text := res.Content[0].(*mcp.TextContent).Text
+			if !res.IsError || !strings.Contains(text, "not_allowed") || !strings.Contains(text, c.want) {
+				t.Errorf("%s: IsError=%v text=%q, want git-cli not_allowed for %q", c.tool, res.IsError, text, c.want)
+			}
 		}
 	})
 }

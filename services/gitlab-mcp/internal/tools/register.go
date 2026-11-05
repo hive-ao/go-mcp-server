@@ -29,5 +29,5 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerEvents(s, bin, "issue")
 	registerCommit(s, bin)
 	registerRelease(s, bin)
-	registerDelete(s)
+	registerDelete(s, bin)
 }
