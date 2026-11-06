@@ -92,6 +92,9 @@ func TestSchema(t *testing.T) {
 			if f.Kind == "secret" {
 				t.Errorf("secret field %s", f.Key)
 			}
+			if f.Multi != (l.Key == listTunnels && f.Key == "args") {
+				t.Errorf("%s.%s multi=%v", l.Key, f.Key, f.Multi)
+			}
 		}
 	}
 }
