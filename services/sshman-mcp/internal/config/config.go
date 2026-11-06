@@ -42,7 +42,7 @@ var specs = []listSpec{
 			{Key: "env", Label: "환경", Kind: "text", Help: "비우면 환경 없음. (환경, 이름)이 행을 가른다"},
 			{Key: "name", Label: "이름", Kind: "text", Required: true},
 			{Key: "command", Label: "실행 명령", Kind: "text", Required: true, Help: "예: ssh"},
-			{Key: "args", Label: "인자", Kind: "text", Required: true, Help: `JSON 문자열 배열. 예: ["-N","-L","15432:db:5432","bastion"]`},
+			{Key: "args", Label: "인자", Kind: "text", Required: true, Multi: true, Help: `JSON 문자열 배열. 예: ["-N","-L","15432:db:5432","bastion"]`},
 		},
 		jsonArgs: "args",
 	},

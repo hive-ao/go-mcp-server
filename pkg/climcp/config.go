@@ -31,6 +31,9 @@ type ConfigField struct {
 	Default  string   `json:"default,omitempty"`
 	Choices  []string `json:"choices,omitempty"`
 	Help     string   `json:"help,omitempty"`
+	// Multi marks a text field whose value is several lines stored as a JSON
+	// array of strings; a settings screen edits it one line at a time.
+	Multi bool `json:"multi,omitempty"`
 }
 
 // ConfigList describes a multi-row item of a configuration (for example a
