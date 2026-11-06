@@ -39,7 +39,8 @@
 - 프로필이 없다(`profiles:false`). `fields`(`config.yaml`)는 프로필 `default` 하나로 나른다: `stale_enabled`·`stale_paths`·`stale_older_than`·`stale_min_size`·`stale_exclude`·`clean_exclude`. 배열 칸은 JSON 문자열 배열 한 줄이다. 빈 문자열은 그 키를 지운다(diskman 기본값이 쓰인다).
 - `lists.rules`(`rules.yaml`, `ai_writable:false`): 행 id = 규칙 `id`. 칸은 `name`·`group`·`paths`·`action`·`reason`·`regen`·`command`·`requires`·`app`·`name_glob`·`older_than`·`marker`·`estimate`·`os`·`disabled`. 내장 규칙을 끄려면 같은 id로 `disabled: true`를 보낸다. `id`를 바꾸면 삭제 + 추가다.
 - `get`·`export`는 사용자 파일에 있는 것만 낸다(내장 규칙 제외). 비밀 칸은 없다.
-- 🔴 `config.yaml`의 `agent` 절(삭제 경계)은 스키마에 없고 `apply`가 그대로 둔다.
+- `agent_delete_requires_tty`(choice `true`·`false`, 기본 `true`)는 `config.yaml`의 `agent.delete_requires_tty`다. 뜻이 반대다: `false`일 때 하이브 데몬이 승인한 규칙을 자동으로 지울 수 있다.
+- 🔴 `agent.detect_env`(AI 삭제를 막는 마지막 가드)는 스키마에 없고 `apply`가 그대로 둔다.
 - `apply`: state에 적은 규칙 목록이 곧 사용자 규칙이다(목록을 안 적으면 건드리지 않고, 프로필을 안 적으면 설정 칸을 건드리지 않는다). 값 키가 없으면 같은 id 행의 기존 값을 유지한다. 바뀌지 않은 행·주석·스키마 밖 키는 그대로 두고, 같으면 쓰지 않는다(`changed:[]`). 쓰기 전에 바뀔 파일을 임시 디렉터리에 만들어 `diskman --agent clean --rules`로 검사하고, 경고가 있으면 아무것도 쓰지 않고 `invalid`를 낸다(diskman은 오류가 있는 `rules.yaml`을 통째로 버린다). diskman을 못 찾으면 쓰지 않는다. `stale_*`는 래퍼가 형식(`<N>d`·`KB|MB|GB|TB`·JSON 배열)만 검사한다.
 - 파일이 둘이라 `backup`은 `<설정 디렉터리>/backup-<YYYYMMDDHHMMSS>/` **디렉터리**다(바뀌기 전 파일이 그 안에 있다). 새 파일은 권한 600이다.
 - `verify`: 실제 설정으로 `diskman --agent clean --rules`를 돌려 경고가 없으면 `ok:true`(`detail`에 출처별 규칙 수), 아니면 `ok:false`·종료 코드 0. `--profile`은 무시한다.
