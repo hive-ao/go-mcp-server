@@ -50,3 +50,26 @@
 
 - 나머지 `*-mcp`의 표준 구현과 sshman-mcp 터널 목록 — 할일로 잇는다.
 - 릴리스 태그는 사람 결정 뒤. 그 다음 hive-node-packages N1(`#06ec2bf6`)이 명세를 `method: standard`로 바꾼다.
+
+## 작업 — G5 실바이너리 스모크 (`#0900ff9d`)
+
+feat/config-standard 17c816b 기준으로 빌드한 `*-mcp` 13개(`~/.cache/go-mcp-smoke/bin/`)에 `config schema|get|verify`를 돌렸다. 실제 설정은 읽기만 했고 `apply`는 돌리지 않았다. 어댑터 코드는 고치지 않았다.
+
+| 서비스 | verify | 비고 |
+|---|---|---|
+| dooray | ok | detail에 id·name·userCode. 프로필 default·syaku, get에 token은 `secrets_set`로만 |
+| aws | ok | `whoami`의 detail 키는 `account`·`arn`이라 어댑터 해석과 맞다 |
+| sshman | ok | 터널 14개, 호스트는 `lists.hosts`로 나온다 |
+| github | ok | detail에 login·name |
+| gitlab | ok | |
+| grafana | ok | |
+| sonarqube | ok | |
+| ga4 | ok | 자격증명 파일 경로만 values에 나온다(내용 아님) |
+| cloudflare | 건너뜀 | 이 기계에 설정 없음(`get`이 빈 프로필). verify 실패는 CLI의 「api_token 없음」 — 외부 원인 |
+| kafka | 건너뜀 | 설정 없음(bootstrap 서버 미설정) |
+| youtube | 건너뜀 | 설정 없음(OAuth 클라이언트 파일 없음) |
+| slack | 건너뜀 | 설정 없음(봇 토큰 없음) |
+| mariadb | 건너뜀 | 설치된 `mariadb-cli`가 `--json`을 모르고 설정 파일도 읽지 않는 옛 버전(`unknown flag: --json`). 어댑터 오류가 아니라 설치본이 표준 접점 이전 버전 — 새 `mariadb-cli`를 설치한 뒤 다시 확인 |
+
+- 모든 `get` 출력에 비밀 값이 없다(`secrets_set`에 키 이름만).
+- 후속: 새 `mariadb-cli` 설치 뒤 mariadb verify 재스모크, 설정이 생기는 cloudflare·kafka·youtube·slack는 그때 재스모크.
