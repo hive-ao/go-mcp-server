@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-06 (config 표준 — diskman)
+- `diskman-mcp config schema|get|export|apply|verify` — diskman의 `rules.yaml`(사용자 규칙, `lists.rules`)·`config.yaml`(stale·제외 칸)을 하이브가 제어·보관. `agent` 절은 스키마 밖이라 보존. `apply`는 쓰기 전에 `diskman --agent clean --rules`로 검사해 경고가 있으면 쓰지 않는다. 백업은 `backup-<시각>/` 디렉터리. MCP 도구로는 노출하지 않는다. 상세는 `changelog/20261106.md`.
+
 ## 2026-11-05 (config 표준 G4)
 - `mariadb-mcp config schema|get|export|apply|verify` — `mariadb-cli` 설정 파일(`~/.mariadb-cli/config.yaml`)을 하이브가 제어·보관한다. `default` 섹션이 프로필 `default`, 나머지는 `profiles.<이름>`. `pkg/climcp` YAML 어댑터에 정수 칸(`Int`)을 더했다(port·timeout을 숫자로 쓴다). MCP 도구로는 노출하지 않는다. 상세는 `changelog/20261105.md`.
 
