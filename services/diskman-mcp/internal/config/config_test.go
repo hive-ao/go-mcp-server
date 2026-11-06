@@ -47,7 +47,8 @@ stale:
   enabled: true
   older_than: 180d
 agent:
-  delete_requires_tty: true  # guard
+  detect_env: [CLAUDECODE]  # guard
+  delete_requires_tty: true
 clean:
   exclude: ["keep*"]
 `
@@ -120,7 +121,7 @@ func read(t *testing.T, dir, name string) string {
 func TestSchemaAndGet(t *testing.T) {
 	a, _ := setup(t, rulesFixture, configFixture)
 	code, out := run(t, a, "", "schema")
-	if code != 0 || strings.Contains(out, "delete_requires_tty") || strings.Contains(out, "agent") {
+	if code != 0 || strings.Contains(out, `"key":"detect_env"`) || !strings.Contains(out, "agent_delete_requires_tty") {
 		t.Fatalf("schema: %d %s", code, out)
 	}
 	if !strings.Contains(out, `"profiles":false`) || !strings.Contains(out, `"ai_writable":false`) {
@@ -134,8 +135,8 @@ func TestSchemaAndGet(t *testing.T) {
 	if v["stale_enabled"] != "true" || v["stale_older_than"] != "180d" || v["clean_exclude"] != `["keep*"]` {
 		t.Fatalf("values: %v", v)
 	}
-	if _, ok := v["agent"]; ok || strings.Contains(strings.Join(mapVals(v), ","), "tty") {
-		t.Fatalf("agent leaked: %v", v)
+	if v["agent_delete_requires_tty"] != "true" || strings.Contains(strings.Join(mapVals(v), ","), "CLAUDECODE") {
+		t.Fatalf("agent values: %v", v)
 	}
 	rows := st.Lists["rules"]
 	if len(rows) != 2 || rows[0].ID != "mine" || rows[0].Values["paths"] != `["~/tmp/mine"]` || rows[1].Values["disabled"] != "true" {
@@ -278,7 +279,7 @@ func TestSettingsChangeKeepsAgentAndComments(t *testing.T) {
 		t.Fatalf("changed %v", res.Changed)
 	}
 	got := read(t, dir, configFile)
-	for _, want := range []string{"# settings", "delete_requires_tty: true", "# guard", "min_size: 1GB", "/Volumes/Develop/archive", "x/y"} {
+	for _, want := range []string{"# settings", "detect_env: [CLAUDECODE]", "# guard", "delete_requires_tty: true", "min_size: 1GB", "/Volumes/Develop/archive", "x/y"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in\n%s", want, got)
 		}
@@ -291,6 +292,15 @@ func TestSettingsChangeKeepsAgentAndComments(t *testing.T) {
 	}
 	if read(t, dir, rulesFile) != rulesFixture {
 		t.Fatal("rules.yaml touched")
+	}
+	// the TTY guard is writable; detect_env stays
+	st = get(t, a)
+	st.Profiles[0].Values["agent_delete_requires_tty"] = "false"
+	if res, code, out := apply(t, a, st); code != 0 || strings.Join(res.Changed, ",") != "default.agent_delete_requires_tty" {
+		t.Fatalf("%d %+v %s", code, res, out)
+	}
+	if g := read(t, dir, configFile); !strings.Contains(g, "delete_requires_tty: false") || !strings.Contains(g, "detect_env: [CLAUDECODE]") {
+		t.Errorf("guard:\n%s", g)
 	}
 	// removing every stale key drops the empty parent
 	st = get(t, a)

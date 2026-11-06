@@ -5,8 +5,9 @@
 // cleanup rules, exposed as the list "rules") and config.yaml (stale and
 // exclude settings, exposed as fields of the single profile "default").
 //
-// The agent section of config.yaml is outside the schema: it guards deletion,
-// so apply leaves it untouched. Before writing, apply asks diskman itself to
+// Of the agent section of config.yaml only delete_requires_tty is in the
+// schema; agent.detect_env is the last guard against agent deletion, so it is
+// outside the schema and apply leaves it untouched. Before writing, apply asks diskman itself to
 // load the planned files (`diskman --agent clean --rules`) and refuses to write
 // when diskman reports warnings, because diskman silently discards a rules file
 // that has any error.
@@ -57,6 +58,7 @@ var settingFields = []fieldSpec{
 	{ConfigField: climcp.ConfigField{Key: "stale_older_than", Label: "stale 기준 기간", Kind: "text", Help: "예: 180d"}, path: []string{"stale", "older_than"}, kind: kScalar},
 	{ConfigField: climcp.ConfigField{Key: "stale_min_size", Label: "stale 최소 크기", Kind: "text", Help: "예: 500MB (KB·MB·GB·TB)"}, path: []string{"stale", "min_size"}, kind: kScalar},
 	{ConfigField: climcp.ConfigField{Key: "stale_exclude", Label: "stale 제외", Kind: "text", Help: `JSON 문자열 배열. 이름 또는 경로 glob(* ?). "/"가 있으면 전체 경로, 없으면 이름에 맞춘다`}, path: []string{"stale", "exclude"}, kind: kArray},
+	{ConfigField: climcp.ConfigField{Key: "agent_delete_requires_tty", Label: "삭제에 사람 터미널 요구", Kind: "choice", Choices: []string{"true", "false"}, Default: "true", Help: "false면 하이브 데몬이 승인한 규칙을 자동으로 지우도록 허용한다(뜻이 반대: true = 막음). agent.detect_env는 스키마 밖이라 건드리지 않는다"}, path: []string{"agent", "delete_requires_tty"}, kind: kBool},
 	{ConfigField: climcp.ConfigField{Key: "clean_exclude", Label: "정리 제외", Kind: "text", Help: `JSON 문자열 배열. 규칙이 찾은 경로 중 제외할 이름 또는 경로 glob`}, path: []string{"clean", "exclude"}, kind: kArray},
 }
 
