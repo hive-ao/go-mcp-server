@@ -3,6 +3,8 @@
 package config
 
 import (
+	"encoding/json"
+	"regexp"
 	"testing"
 
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
@@ -35,4 +37,15 @@ func TestConfigContract(t *testing.T) {
 		NewProfile: &climcp.ConfigProfile{Name: "ops", Values: map[string]string{}, Secrets: map[string]string{"bot_token": "xoxb-NEW"}},
 		Bad:        func(p *climcp.ConfigProfile) { delete(p.Secrets, "bot_token") },
 	})
+}
+
+// 릴리스 금지 문자열 검사(scripts/release/check-strings.sh)에 스키마 도움말이 걸리지 않아야 한다.
+func TestSchemaHasNoTokenPattern(t *testing.T) {
+	b, err := json.Marshal(New("", "").Schema())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if re := regexp.MustCompile(`xox[abprs]-`); re.Match(b) {
+		t.Fatalf("schema contains token-like pattern: %s", b)
+	}
 }
