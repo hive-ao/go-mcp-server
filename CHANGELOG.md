@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-07 (slack-mcp config 도움말)
+- `slack-mcp config schema`의 봇 토큰 도움말에서 `xoxb-…`를 없애(「xoxb로 시작하는 봇 토큰」) 릴리스 금지 문자열 검사(`xox[abprs]-`)에 걸리지 않게 했다. 시험이 스키마에 그 패턴이 없음을 지킨다. 상세는 `changelog/20261107.md`.
+
 ## 2026-11-06 (config 표준 — diskman)
 - `diskman-mcp config schema|get|export|apply|verify` — diskman의 `rules.yaml`(사용자 규칙, `lists.rules`)·`config.yaml`(stale·제외 칸)을 하이브가 제어·보관. `agent` 절은 스키마 밖이라 보존. `apply`는 쓰기 전에 `diskman --agent clean --rules`로 검사해 경고가 있으면 쓰지 않는다. 백업은 `backup-<시각>/` 디렉터리. MCP 도구로는 노출하지 않는다. 상세는 `changelog/20261106.md`.
 
