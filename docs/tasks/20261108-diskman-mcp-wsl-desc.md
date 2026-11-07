@@ -1,6 +1,6 @@
 # diskman-mcp — mem 도구 설명을 WSL2(Linux)까지로 넓힌다 (2026-11-08)
 
-상태: ✅ 완료 — 할일 `#dfc5ad6f` 커밋 `2bad881`(feat/config-standard, push됨). vet·test 통과, `macOS only`·`(macOS)` 소멸 확인. main 반영: PR #39, fast-forward(main=a673368, 11-08 사람 결정). main push 뒤 release run 42407136798이 러너 없이 실패했다(annotation: 「recent account payments have failed or your spending limit needs to be increased」 — hive-ao 결제 문제, 앞선 main release run들도 같은 증상). 결제가 풀리면 `hivectl automation run-request 108bacf2 --action retry --run 42407136798`로 다시 돌린다. 남은 것: WSL 실물 확인(go-diskman 쪽 사람 몫). 원문 `#3f0afa5d`·`#d4da8403`을 하나로 합침. diskman 쪽 계획·설계는 go-diskman `#2cfb6e6e`, `docs/design-wsl.md`.
+상태: ✅ 완료 — 할일 `#dfc5ad6f` 커밋 `2bad881`(feat/config-standard, push됨). vet·test 통과, `macOS only`·`(macOS)` 소멸 확인. main 반영: PR #39, fast-forward(main=a673368, 11-08 사람 결정). main push 뒤 release run 42407136798이 러너 없이 실패했다(annotation: 「recent account payments have failed or your spending limit needs to be increased」 — hive-ao 결제 문제, 앞선 main release run들도 같은 증상). 사람 답(11-08): 결제는 못 고친다, 로컬에서 빌드한다 → `services/diskman-mcp/build.sh`로 `~/.local/bin/diskman-mcp`에 설치, 바이너리에 새 설명 2곳 확인. CI 릴리스(태그)는 결제가 풀릴 때까지 없다. 남은 것: WSL 실물 확인(go-diskman 쪽 사람 몫). 원문 `#3f0afa5d`·`#d4da8403`을 하나로 합침. diskman 쪽 계획·설계는 go-diskman `#2cfb6e6e`, `docs/design-wsl.md`.
 
 ## 요구 (사람, 그대로)
 
