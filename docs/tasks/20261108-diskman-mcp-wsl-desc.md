@@ -1,6 +1,6 @@
 # diskman-mcp — mem 도구 설명을 WSL2(Linux)까지로 넓힌다 (2026-11-08)
 
-상태: ✅ 완료 — 할일 `#dfc5ad6f` 커밋 `2bad881`(feat/config-standard, push됨). vet·test 통과, `macOS only`·`(macOS)` 소멸 확인. 남은 것: main 반영(사람 결정), WSL 실물 확인(go-diskman 쪽 사람 몫). 원문 `#3f0afa5d`·`#d4da8403`을 하나로 합침. diskman 쪽 계획·설계는 go-diskman `#2cfb6e6e`, `docs/design-wsl.md`.
+상태: ✅ 완료 — 할일 `#dfc5ad6f` 커밋 `2bad881`(feat/config-standard, push됨). vet·test 통과, `macOS only`·`(macOS)` 소멸 확인. main 반영: PR #39, fast-forward(main=a673368, 11-08 사람 결정). 남은 것: WSL 실물 확인(go-diskman 쪽 사람 몫). 원문 `#3f0afa5d`·`#d4da8403`을 하나로 합침. diskman 쪽 계획·설계는 go-diskman `#2cfb6e6e`, `docs/design-wsl.md`.
 
 ## 요구 (사람, 그대로)
 
