@@ -13,8 +13,8 @@
 | `disk_usage` | `diskman [경로…]` | 크기순 디스크 사용 트리와 볼륨 요약 |
 | `clean_list` | `clean`·`--rules`·`--discover` | 지울 후보(크기·이유·재생성 여부), 규칙, 규칙에 없는 큰 위치 |
 | `clean_delete` | `clean --yes --only …` | **늘 거부**(`refused`). 사람이 일반 터미널에서 실행할 `human_command`를 돌려준다 |
-| `mem_usage` | `mem` | 시스템 메모리와 앱별 메모리 점유(macOS) |
-| `mem_kill` | `mem kill` | 프로세스 종료(macOS). **기본으로 막힘** |
+| `mem_usage` | `mem` | 시스템 메모리와 앱별 메모리 점유(macOS·Linux/WSL2) |
+| `mem_kill` | `mem kill` | 프로세스 종료(macOS·Linux/WSL2). **기본으로 막힘** |
 
 - `clean_delete`:
   - diskman은 에이전트 모드에서 지우지 않고, 어떤 설정으로도 이 동작을 열 수 없다.

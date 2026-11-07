@@ -61,6 +61,11 @@ func TestTools(t *testing.T) {
 	if err != nil || len(list.Tools) != 5 {
 		t.Fatalf("tools = %+v err=%v", list, err)
 	}
+	for _, tl := range list.Tools {
+		if strings.Contains(tl.Description, "macOS only") {
+			t.Errorf("%s description must not say macOS only: %s", tl.Name, tl.Description)
+		}
+	}
 	cases := []struct {
 		tool string
 		args map[string]any

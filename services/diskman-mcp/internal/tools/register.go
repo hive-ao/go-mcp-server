@@ -109,7 +109,7 @@ func RegisterAll(s *mcp.Server, bin string) {
 
 	register(s, &mcp.Tool{
 		Name:        "mem_usage",
-		Description: "System memory and per-app physical memory footprint (shared memory not double counted), largest first. macOS only. Read-only",
+		Description: "System memory and per-app physical memory footprint (shared memory not double counted), largest first. macOS and Linux (WSL2: only processes inside the VM). Read-only",
 	}, bin, func(in MemInput) ([]string, error) {
 		args := []string{"mem"}
 		if in.Top > 0 {
@@ -126,7 +126,7 @@ func RegisterAll(s *mcp.Server, bin string) {
 
 	register(s, &mcp.Tool{
 		Name: "mem_kill",
-		Description: "Terminate processes (SIGTERM, SIGKILL after 5s), same-user only, recorded to diskman's history. macOS only. " +
+		Description: "Terminate processes (SIGTERM, SIGKILL after 5s), same-user only, recorded to diskman's history. macOS and Linux (WSL2: only processes inside the VM). " +
 			"Closed by default — irreversible: runs only if a person listed \"mem kill\" under diskman in ~/.config/hive-cli/allow.yaml (never edit that file yourself); " +
 			"otherwise code not_allowed with human_command to relay. dry_run is always allowed",
 	}, bin, func(in MemKillInput) ([]string, error) {
