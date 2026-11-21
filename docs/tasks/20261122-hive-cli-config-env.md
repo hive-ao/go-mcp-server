@@ -36,10 +36,12 @@
 
 - `HIVE_CLI_CONFIG`가 있으면 대상 서비스가 파일을 읽거나 쓰지 않고 자식 CLI에 `<NAME>_CLI_CONFIG_DATA`를 넘긴다. `Render` 결과는 같은 입력의 `Apply`가 빈 파일에 쓰는 내용과 같다(시험).
 - env가 있을 때 `config get|export|apply|verify`는 2, `schema`는 돈다. 대상 10개 `schema`에 `env_config:true`, ga4·youtube 등엔 없다(시험).
-- 실측: go-platform-cli 소스로 빌드한 gitlab-cli·github-cli(선행 `#e57d643a` 반영)를 PATH에 두고, 설정 파일 없는 빈 `HOME` + `HIVE_CLI_CONFIG`만으로 gitlab-mcp·github-mcp의 조회 도구를 MCP stdio로 한 번 불러 결과가 온다. 끝난 뒤 그 `HOME` 아래 새 파일이 없다. 나머지 8개는 원본 `#a722ccf2`가 끝났으면 같은 방법, 아니면 「Render·주입까지, 실서버 미확인 — 이유」를 메모에.
+- 실측: go-platform-cli 소스(`/Volumes/Develop/workspace/devtools/go-platform-cli`, 선행 두 할일이 들어간 통합 브랜치 — 실행기면 그 경로를 `--add-dir`로 받아 읽기만 한다)로 빌드한 gitlab-cli·github-cli(선행 `#e57d643a` 반영)를 PATH에 두고, 설정 파일 없는 빈 `HOME` + `HIVE_CLI_CONFIG`만으로 gitlab-mcp·github-mcp의 조회 도구를 MCP stdio로 한 번 불러 결과가 온다. 끝난 뒤 그 `HOME` 아래 새 파일이 없다. 나머지 8개는 원본 `#a722ccf2`가 끝났으면 같은 방법, 아니면 「Render·주입까지, 실서버 미확인 — 이유」를 메모에.
 - `make build test` 통과.
 
 ## 진행 상태
 
-- [ ] 래퍼 구현(할일)
+- [x] 래퍼 구현(할일 `#3469c4af`, 커밋 `d7359f0`) — 진짜 CLI 실측은 못 함(원본 소스 경로를 몰랐다, 선행 `#e57d643a`·`#a722ccf2`는 done)
+- [ ] 실측 후속(할일) — 위 「실측」 줄 그대로
+- [ ] 병합 대기 — 하이브 병합 대상이 `main`인데 메인 체크아웃은 `feat/config-standard` 위(사람 결정)
 - [ ] 릴리스(사람 — go-platform-cli 릴리스 뒤) → 계획자가 하이브 `#977a75d0` 스레드에 버전을 남긴다
