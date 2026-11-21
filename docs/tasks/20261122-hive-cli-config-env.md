@@ -36,7 +36,7 @@
 
 - `HIVE_CLI_CONFIG`가 있으면 대상 서비스가 파일을 읽거나 쓰지 않고 자식 CLI에 `<NAME>_CLI_CONFIG_DATA`를 넘긴다. `Render` 결과는 같은 입력의 `Apply`가 빈 파일에 쓰는 내용과 같다(시험).
 - env가 있을 때 `config get|export|apply|verify`는 2, `schema`는 돈다. 대상 10개 `schema`에 `env_config:true`, ga4·youtube 등엔 없다(시험).
-- 실측: go-platform-cli 소스(`/Volumes/Develop/workspace/devtools/go-platform-cli`, 선행 두 할일이 들어간 통합 브랜치 — 실행기면 그 경로를 `--add-dir`로 받아 읽기만 한다)로 빌드한 gitlab-cli·github-cli(선행 `#e57d643a` 반영)를 PATH에 두고, 설정 파일 없는 빈 `HOME` + `HIVE_CLI_CONFIG`만으로 gitlab-mcp·github-mcp의 조회 도구를 MCP stdio로 한 번 불러 결과가 온다. 끝난 뒤 그 `HOME` 아래 새 파일이 없다. 나머지 8개는 원본 `#a722ccf2`가 끝났으면 같은 방법, 아니면 「Render·주입까지, 실서버 미확인 — 이유」를 메모에.
+- 실측: 아래 「진행 상태」의 릴리스 버전 원본 CLI를 공개 `hive-ao/hive-releases`에서 이 기계 아키텍처(`uname -sm` — macOS arm64면 `darwin-arm64`) 자산으로 임시 디렉터리에 받아 각 `*_MCP_CLI_BIN`(또는 PATH)으로 가리킨다. 자산 이름은 `<name>-cli-<os>-<arch>`, aws만 `aws-ro-cli-<os>-<arch>`(`github-cli release view --repo hive-ao/hive-releases <tag> --json`으로 확인). 래퍼는 `feat/config-standard`(래퍼 커밋 `a7a75cf` 포함)를 자기 체크아웃에 꺼내 저장소 안에서 `go build -o <임시>/bin/<svc> ./cmd/`로 빌드한다 — 저장소 밖 사본(`git archive`)에서 빌드하지 않는다. 설정 파일 없는 빈 `HOME` + `HIVE_CLI_CONFIG`만으로 gitlab-mcp·github-mcp의 조회 도구를 MCP stdio로 한 번 불러 결과가 온다. 끝난 뒤 그 `HOME` 아래 새 파일이 없다. 나머지 8개는 같은 방법, 자격증명이 없으면 「Render·주입까지, 실서버 미확인 — 이유」를 메모에.
 - `make build test` 통과.
 
 ## 진행 상태
