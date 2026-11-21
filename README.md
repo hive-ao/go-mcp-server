@@ -183,6 +183,12 @@ MCP 서버는 세션 시작 시점에 로드된다. `.mcp.json`을 새로 만들
 
 Claude Code에서는 `/mcp` 명령으로 등록된 서버와 상태를 확인할 수 있다. 정상 연결되면 "GitLab 그룹 목록 보여줘", "PROJ 프로젝트 업무 목록 조회해줘", "~/workspace/frontend 하위 저장소 상태 보여줘", "my-org/my-service 저장소 PR 목록 보여줘", "prod overview 대시보드 조회해줘", "orders 토픽 컨슈머 그룹 lag 보여줘", "#general 채널에 배포 완료 메시지 보내줘" 같은 자연어 요청으로 바로 호출을 테스트할 수 있다. 노출된 전체 툴 목록은 [`services/gitlab-mcp/README.md`](./services/gitlab-mcp/README.md), [`services/dooray-mcp/README.md`](./services/dooray-mcp/README.md), [`services/git-mcp/README.md`](./services/git-mcp/README.md), [`services/github-mcp/README.md`](./services/github-mcp/README.md), [`services/grafana-mcp/README.md`](./services/grafana-mcp/README.md), [`services/kafka-mcp/README.md`](./services/kafka-mcp/README.md), [`services/slack-mcp/README.md`](./services/slack-mcp/README.md)를 참고한다.
 
+## 하이브 설정 표준
+
+설정이 있는 `*-mcp`는 `config schema|get|export|apply|verify`로 원본 CLI 설정 파일을 하이브가 제어·보관한다(MCP 도구로는 노출하지 않는다).
+
+- **환경 변수 `HIVE_CLI_CONFIG`**: `config apply`가 받는 JSON 전체를 이 환경 변수로 주면 파일을 읽지도 쓰지도 않고, 시작할 때 한 번 메모리에서 YAML로 바꿔 원본 CLI에 `<NAME>_CLI_CONFIG_DATA`(aws·cloudflare·dooray·github·gitlab·grafana·kafka·mariadb·slack은 `<NAME>`이 서비스 이름, sonarqube는 `SONAR_CLI_CONFIG_DATA`)로 넘기고 `HIVE_CLI_CONFIG`는 지운다. 이때 `config`는 `schema`만 돌고 `get|export|apply|verify`는 종료 코드 2(`env_config`)로 거절한다. 위 10개의 `config schema`는 `env_config:true`를 낸다(원본 CLI가 `<NAME>_CLI_CONFIG_DATA`를 읽는 버전이어야 한다).
+
 ## Agent Skill
 
 tool 수가 많고 다단계 워크플로우가 필요한 stdio MCP 서버는

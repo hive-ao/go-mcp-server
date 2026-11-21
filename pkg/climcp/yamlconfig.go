@@ -420,13 +420,10 @@ func (y *YAMLConfig) Apply(st ConfigState) (ConfigApplyResult, error) {
 	}
 	y.write(root, cur, d)
 
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(doc); err != nil {
-		return res, fmt.Errorf("설정을 직렬화할 수 없습니다: %w", err)
+	out, err := encodeYAML(doc)
+	if err != nil {
+		return res, err
 	}
-	_ = enc.Close()
 
 	now := time.Now
 	if y.Now != nil {
@@ -435,11 +432,37 @@ func (y *YAMLConfig) Apply(st ConfigState) (ConfigApplyResult, error) {
 	if res.Backup, err = BackupFile(path, now()); err != nil {
 		return res, err
 	}
-	if err := WriteFileAtomic(path, buf.Bytes()); err != nil {
+	if err := WriteFileAtomic(path, out); err != nil {
 		return res, fmt.Errorf("설정 파일을 쓸 수 없습니다 (%s): %w", path, err)
 	}
 	res.Changed = changed
 	return res, nil
+}
+
+// Render implements ConfigRenderer: the YAML Apply would write into an empty
+// file for st. It reads and writes no file.
+func (y *YAMLConfig) Render(st ConfigState) ([]byte, error) {
+	doc := &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}}
+	root := doc.Content[0]
+	cur := y.snapshot(root)
+	d, err := y.desired(cur, st)
+	if err != nil {
+		return nil, err
+	}
+	y.write(root, cur, d)
+	return encodeYAML(doc)
+}
+
+// encodeYAML serializes a document node the way every config writer does.
+func encodeYAML(doc *yaml.Node) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(doc); err != nil {
+		return nil, fmt.Errorf("설정을 직렬화할 수 없습니다: %w", err)
+	}
+	_ = enc.Close()
+	return buf.Bytes(), nil
 }
 
 // write edits the node tree so it matches d. Only fields that differ from cur

@@ -360,13 +360,10 @@ func (a *Adapter) Apply(st climcp.ConfigState) (climcp.ConfigApplyResult, error)
 	}
 	write(root, cur, d)
 
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(doc); err != nil {
-		return res, fmt.Errorf("설정을 직렬화할 수 없습니다: %w", err)
+	out, err := encodeYAML(doc)
+	if err != nil {
+		return res, err
 	}
-	_ = enc.Close()
 
 	now := time.Now
 	if a.Now != nil {
@@ -375,11 +372,36 @@ func (a *Adapter) Apply(st climcp.ConfigState) (climcp.ConfigApplyResult, error)
 	if res.Backup, err = climcp.BackupFile(path, now()); err != nil {
 		return res, err
 	}
-	if err := climcp.WriteFileAtomic(path, buf.Bytes()); err != nil {
+	if err := climcp.WriteFileAtomic(path, out); err != nil {
 		return res, fmt.Errorf("설정 파일을 쓸 수 없습니다 (%s): %w", path, err)
 	}
 	res.Changed = changed
 	return res, nil
+}
+
+// Render implements climcp.ConfigRenderer: the YAML Apply would write into an
+// empty file for st. It reads and writes no file.
+func (a *Adapter) Render(st climcp.ConfigState) ([]byte, error) {
+	doc := &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}}
+	root := doc.Content[0]
+	cur := readSnapshot(root)
+	d, err := desired(cur, st)
+	if err != nil {
+		return nil, err
+	}
+	write(root, cur, d)
+	return encodeYAML(doc)
+}
+
+func encodeYAML(doc *yaml.Node) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(doc); err != nil {
+		return nil, fmt.Errorf("설정을 직렬화할 수 없습니다: %w", err)
+	}
+	_ = enc.Close()
+	return buf.Bytes(), nil
 }
 
 // write edits the node tree so it matches d, leaving every key outside the

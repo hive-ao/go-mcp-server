@@ -379,3 +379,26 @@ func TestRunConfigEndToEnd(t *testing.T) {
 		t.Errorf("export에 비밀이 없다: %s", out.String())
 	}
 }
+
+func TestRenderEqualsApplyOnEmptyFile(t *testing.T) {
+	st := climcp.ConfigState{Profiles: []climcp.ConfigProfile{
+		{Name: "work", Default: true, Values: map[string]string{"host": "https://api.dooray.com"}, Secrets: map[string]string{"token": "tenantA:t1", "admin_token": "tenantA:ad"}},
+		{Name: "bot", Values: map[string]string{"host": "https://api.dooray.com"}, Secrets: map[string]string{"token": "tenantB:t2"}},
+	}}
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	a := &Adapter{Path: path}
+	got, err := a.Render(st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Fatal("Render가 파일을 만들었다")
+	}
+	if _, err := a.Apply(st); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := os.ReadFile(path)
+	if string(got) != string(want) {
+		t.Fatalf("Render != Apply\n%s\n---\n%s", got, want)
+	}
+}
