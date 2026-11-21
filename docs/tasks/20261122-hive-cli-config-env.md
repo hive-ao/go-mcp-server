@@ -44,5 +44,5 @@
 - [x] 래퍼 구현(할일 `#3469c4af`, 커밋 `d7359f0`) — 진짜 CLI 실측은 못 함(원본 소스 경로를 몰랐다, 선행 `#e57d643a`·`#a722ccf2`는 done)
 - [x] go-platform-cli 릴리스(11-22, 공개 hive-ao/hive-releases): aws v0.5.0 · cloudflare v0.3.0 · dooray v0.8.0 · ga4 v0.4.0 · github v0.8.0 · gitlab v0.13.0 · grafana v0.4.0 · kafka v0.3.0 · mariadb v0.4.0 · slack v0.5.0 · sonar v0.3.0 · youtube v0.3.0 — 래퍼 10개의 「필요한 CLI 최소 버전」은 이 버전들이다
 - [x] 실측(`#36b0c11d`, 11-22 이 맥 계획자) — 사람이 빌드한 `dist/` 래퍼 10개 + 릴리스 CLI, 빈 `HOME` + `HIVE_CLI_CONFIG`만으로 MCP stdio 도구 1회. gitlab·github·aws·grafana·sonarqube·dooray(`syaku` 프로필)는 실서버 결과가 오고, gitlab·github은 env를 뺀 대조군이 실패한다. cloudflare·kafka·mariadb·slack은 로컬 자격증명이 없어 「Render·주입까지, 실서버 미확인」(더미 값이 CLI에 닿음). 10개 모두 끝난 뒤 `HOME` 아래 새 파일 0. 래퍼 결함 없음. Dooray `default` 프로필 토큰은 실제 설정으로도 401 — 래퍼와 무관. 서비스별 표는 할일 메모
-- [x] 병합 — 사람 결정 `#7b0488c6`: `feat/config-standard`에 받고(커밋 `a7a75cf`) 묶음이 끝나면 PR로 `main`
+- [x] 병합 — 사람 결정 `#7b0488c6`: `feat/config-standard`에 받고(커밋 `a7a75cf`) 묶음이 끝나면 PR로 `main` — 11-22 PR #41을 열었다(PR CI 없음). ff 병합은 사람이 한다
 - [ ] 릴리스(사람 — go-platform-cli 릴리스 뒤) → 계획자가 하이브 `#977a75d0` 스레드에 버전을 남긴다
