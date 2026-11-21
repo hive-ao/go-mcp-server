@@ -42,6 +42,7 @@
 ## 진행 상태
 
 - [x] 래퍼 구현(할일 `#3469c4af`, 커밋 `d7359f0`) — 진짜 CLI 실측은 못 함(원본 소스 경로를 몰랐다, 선행 `#e57d643a`·`#a722ccf2`는 done)
-- [ ] 실측 후속(할일) — 위 「실측」 줄 그대로
+- [x] go-platform-cli 릴리스(11-22, 공개 hive-ao/hive-releases): aws v0.5.0 · cloudflare v0.3.0 · dooray v0.8.0 · ga4 v0.4.0 · github v0.8.0 · gitlab v0.13.0 · grafana v0.4.0 · kafka v0.3.0 · mariadb v0.4.0 · slack v0.5.0 · sonar v0.3.0 · youtube v0.3.0 — 래퍼 10개의 「필요한 CLI 최소 버전」은 이 버전들이다
+- [ ] 실측 후속(할일 `#457b9327`) — 소스 빌드 대신 위 릴리스 바이너리를 임시 디렉터리에 받아 10개 모두 실측
 - [ ] 병합 대기 — 하이브 병합 대상이 `main`인데 메인 체크아웃은 `feat/config-standard` 위(사람 결정)
 - [ ] 릴리스(사람 — go-platform-cli 릴리스 뒤) → 계획자가 하이브 `#977a75d0` 스레드에 버전을 남긴다
