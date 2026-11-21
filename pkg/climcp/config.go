@@ -52,6 +52,9 @@ type ConfigSchema struct {
 	Profiles bool          `json:"profiles"`
 	Fields   []ConfigField `json:"fields"`
 	Lists    []ConfigList  `json:"lists"`
+	// EnvConfig is true when the program takes its configuration from the
+	// HIVE_CLI_CONFIG environment variable (see ApplyRuntimeConfig).
+	EnvConfig bool `json:"env_config,omitempty"`
 }
 
 // ConfigProfile is one profile of a configuration. Values holds the non-secret
@@ -210,7 +213,12 @@ func RunConfig(ctx context.Context, a ConfigAdapter, args []string, stdin io.Rea
 		return configFail(stdout, 2, &ConfigError{"usage", "알 수 없는 하위 명령: " + sub})
 	}
 	if err != nil {
-		return configFail(stdout, 1, err)
+		code := 1
+		var ce *ConfigError
+		if errors.As(err, &ce) && ce.Code == envConfigCode {
+			code = 2
+		}
+		return configFail(stdout, code, err)
 	}
 	return configPrint(stdout, out)
 }

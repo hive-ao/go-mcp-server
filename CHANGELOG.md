@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-22 (런타임 설정 env HIVE_CLI_CONFIG)
+- aws·cloudflare·dooray·github·gitlab·grafana·kafka·mariadb·slack·sonarqube `*-mcp`가 환경 변수 `HIVE_CLI_CONFIG`(config apply JSON)를 시작할 때 한 번 메모리에서 YAML로 바꿔 원본 CLI에 `<NAME>_CLI_CONFIG_DATA`로 넘긴다(디스크에 쓰지 않음). 이때 `config get|export|apply|verify`는 종료 코드 2, `config schema`는 `env_config:true`. `pkg/climcp`에 `Render`(파일 없이 YAML 바이트)·`ApplyRuntimeConfig`를 더했다. 상세는 `changelog/20261122.md`.
+
 ## 2026-11-07 (slack-mcp config 도움말)
 - `slack-mcp config schema`의 봇 토큰 도움말에서 `xoxb-…`를 없애(「xoxb로 시작하는 봇 토큰」) 릴리스 금지 문자열 검사(`xox[abprs]-`)에 걸리지 않게 했다. 시험이 스키마에 그 패턴이 없음을 지킨다. 상세는 `changelog/20261107.md`.
 
