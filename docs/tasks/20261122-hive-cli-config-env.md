@@ -43,6 +43,6 @@
 
 - [x] 래퍼 구현(할일 `#3469c4af`, 커밋 `d7359f0`) — 진짜 CLI 실측은 못 함(원본 소스 경로를 몰랐다, 선행 `#e57d643a`·`#a722ccf2`는 done)
 - [x] go-platform-cli 릴리스(11-22, 공개 hive-ao/hive-releases): aws v0.5.0 · cloudflare v0.3.0 · dooray v0.8.0 · ga4 v0.4.0 · github v0.8.0 · gitlab v0.13.0 · grafana v0.4.0 · kafka v0.3.0 · mariadb v0.4.0 · slack v0.5.0 · sonar v0.3.0 · youtube v0.3.0 — 래퍼 10개의 「필요한 CLI 최소 버전」은 이 버전들이다
-- [ ] 실측 후속 — `#457b9327` 중단(11-22): AI 세션의 래퍼 `go build`가 auto 모드 분류기에 막힌다(작업자 4회, 계획자 세션도 같음). 빌드는 사람이 메인 체크아웃에서 `dist/<svc>-mcp`로 하고, 실측만 `#36b0c11d`(승인 요청 — 사람이 빌드 후 승인)가 한다
+- [ ] 실측 후속 — `#457b9327` 중단(11-22): AI 세션의 래퍼 `go build`가 auto 모드 분류기에 막힌다(작업자 4회, 계획자 세션도 같음). 빌드는 사람이 메인 체크아웃에서 `dist/<svc>-mcp`로 하고, 실측만 `#36b0c11d`(승인 요청 — 사람이 빌드 후 승인)가 한다. 11-22: 승인은 났지만 `dist/`가 비어(7-08 dooray·gitlab 2개뿐) 백로그로 내렸다 — 이 경로 작업자는 linux 실행기라 darwin `dist/`를 못 돌린다. 사람이 10개를 빌드하면 이 맥 계획자가 실측을 직접 돌려 닫는다
 - [x] 병합 — 사람 결정 `#7b0488c6`: `feat/config-standard`에 받고(커밋 `a7a75cf`) 묶음이 끝나면 PR로 `main`
 - [ ] 릴리스(사람 — go-platform-cli 릴리스 뒤) → 계획자가 하이브 `#977a75d0` 스레드에 버전을 남긴다
