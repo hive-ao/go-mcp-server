@@ -79,10 +79,14 @@ jobs:
           for svc in $SERVICES; do
             for os in darwin linux; do
               for arch in arm64 amd64; do
-                (cd "services/$svc" && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -ldflags="-s -w" -o "../../dist/$svc-$os-$arch" ./cmd/)
+                (cd "services/$svc" && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "../../dist/$svc-$os-$arch" ./cmd/)
               done
             done
           done
+
+      - name: 바이너리 문자열 점검 (공개 전 비밀 값 검사)
+        if: steps.version.outputs.skip != 'true'
+        run: scripts/release/check-strings.sh dist/*
 
       - name: 태그 올리기
         if: steps.version.outputs.skip != 'true' && steps.version.outputs.create_tag == 'true'
