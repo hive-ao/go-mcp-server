@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-09 (공개 전환 준비 — 자기 저장소 Release만)
+- MIT `LICENSE` 추가. `release.yml`에서 garble 빌드·바이너리 문자열 점검·tools/list 대조·`hive-ao/hive-releases` 업로드(`PUBLIC_RELEASE_REPO`·`HIVE_RELEASES_TOKEN`)를 걷어 내고 일반 빌드만 이 저장소 Release에 올린다. 자산 이름 `<서비스>-<os>-<arch>` 그대로. 난독화용 `scripts/release/*`는 삭제. SDK 공개 전이라 `GOPRIVATE`·`SDK_GITHUB_TOKEN`은 남김. `build.sh`의 hive-releases는 MCP가 아니라 각 CLI(gitlab-cli 등) 바이너리를 받는 경로라 그대로 둔다. 이전 이력의 `mcp/…` 릴리스는 hive-releases에 남아 있다(삭제하지 않음).
+
 ## 2026-11-22 (런타임 설정 env HIVE_CLI_CONFIG)
 - aws·cloudflare·dooray·github·gitlab·grafana·kafka·mariadb·slack·sonarqube `*-mcp`가 환경 변수 `HIVE_CLI_CONFIG`(config apply JSON)를 시작할 때 한 번 메모리에서 YAML로 바꿔 원본 CLI에 `<NAME>_CLI_CONFIG_DATA`로 넘긴다(디스크에 쓰지 않음). 이때 `config get|export|apply|verify`는 종료 코드 2, `config schema`는 `env_config:true`. `pkg/climcp`에 `Render`(파일 없이 YAML 바이트)·`ApplyRuntimeConfig`를 더했다. 상세는 `changelog/20261122.md`.
 
