@@ -111,7 +111,7 @@ func registerPost(s *mcp.Server, bin string) {
 		Name:        "post_create",
 		Description: "Create a new Dooray task (post)",
 	}, bin, func(in PostCreateInput) []string {
-		args := []string{"post", "create", "--project", in.Project}
+		args := []string{"post", "create", "--project", in.Project, "--subject", in.Subject}
 		args = appendStrSlice(args, "--assignee", in.Assignees)
 		args = appendStrSlice(args, "--cc", in.CCMembers)
 		args = appendStr(args, "--due-date", in.DueDate)
@@ -120,14 +120,14 @@ func registerPost(s *mcp.Server, bin string) {
 		args = appendStr(args, "--priority", in.Priority)
 		return args
 	}, func(in PostCreateInput) string {
-		return renderMarkdown(in.Subject, in.Body)
+		return in.Body
 	})
 
 	climcp.RegisterCLIToolWithTempFile(s, &mcp.Tool{
 		Name:        "post_update",
 		Description: "Update an existing Dooray task's subject and body",
 	}, bin, func(in PostUpdateInput) []string {
-		args := []string{"post", "update", "--project", in.Project, "--id", in.ID}
+		args := []string{"post", "update", "--project", in.Project, "--id", in.ID, "--subject", in.Subject}
 		args = appendOptStrSlice(args, "--assignee", in.Assignees)
 		args = appendOptStrSlice(args, "--cc", in.CCMembers)
 		args = appendOptStr(args, "--due-date", in.DueDate)
@@ -136,7 +136,7 @@ func registerPost(s *mcp.Server, bin string) {
 		args = appendOptStr(args, "--priority", in.Priority)
 		return args
 	}, func(in PostUpdateInput) string {
-		return renderMarkdown(in.Subject, in.Body)
+		return in.Body
 	})
 
 	climcp.RegisterCLITool(s, &mcp.Tool{

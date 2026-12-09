@@ -67,7 +67,7 @@ case "$1 $2 $3" in
         esac
       done
       content=$(cat "$last" | tr '\n' ' ')
-      echo "{\"status\":\"success\",\"data\":{\"postId\":\"P1\",\"content\":\"$content\"}}"
+      echo "{\"status\":\"success\",\"data\":{\"postId\":\"P1\",\"args\":\"$*\",\"content\":\"$content\"}}"
     else
       echo '{"status":"error","error":{"code":"404","message":"not found"}}'
       exit 4
@@ -129,21 +129,31 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		}
 	})
 
-	t.Run("a temp-file-backed tool writes the rendered markdown", func(t *testing.T) {
+	t.Run("a temp-file-backed tool passes subject via --subject and writes the body only", func(t *testing.T) {
 		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
 			Name: "post_create",
 			Arguments: map[string]any{
 				"project": "PROJ",
 				"subject": "새 업무",
-				"body":    "본문 내용",
+				"body":    "## 소제목\n본문 내용",
 			},
 		})
 		if err != nil {
 			t.Fatalf("CallTool() error: %v", err)
 		}
 		text := firstText(t, callResult)
-		if !strings.Contains(text, "새 업무") || !strings.Contains(text, "본문 내용") {
-			t.Errorf("CallTool() data = %s, want it to contain the rendered subject and body", text)
+		var data struct {
+			Args    string `json:"args"`
+			Content string `json:"content"`
+		}
+		if err := json.Unmarshal([]byte(text), &data); err != nil {
+			t.Fatalf("CallTool() data = %s, not JSON: %v", text, err)
+		}
+		if !strings.Contains(data.Args, "--subject 새 업무") {
+			t.Errorf("args = %q, want --subject 새 업무", data.Args)
+		}
+		if strings.Contains(data.Content, "# 새 업무") || !strings.HasPrefix(data.Content, "## 소제목") {
+			t.Errorf("content = %q, want body only without a title H1", data.Content)
 		}
 	})
 

@@ -58,18 +58,18 @@ func registerWiki(s *mcp.Server, bin string) {
 		Name:        "wiki_create",
 		Description: "Create a new Dooray wiki page",
 	}, bin, func(in WikiCreateInput) []string {
-		args := []string{"wiki", "create", "--project", in.Project}
+		args := []string{"wiki", "create", "--project", in.Project, "--subject", in.Subject}
 		return appendStr(args, "--parent", in.Parent)
 	}, func(in WikiCreateInput) string {
-		return renderMarkdown(in.Subject, in.Body)
+		return in.Body
 	})
 
 	climcp.RegisterCLIToolWithTempFile(s, &mcp.Tool{
 		Name:        "wiki_update",
 		Description: "Update an existing Dooray wiki page's subject and body",
 	}, bin, func(in WikiUpdateInput) []string {
-		return []string{"wiki", "update", "--project", in.Project, "--id", in.PageID}
+		return []string{"wiki", "update", "--project", in.Project, "--id", in.PageID, "--subject", in.Subject}
 	}, func(in WikiUpdateInput) string {
-		return renderMarkdown(in.Subject, in.Body)
+		return in.Body
 	})
 }
