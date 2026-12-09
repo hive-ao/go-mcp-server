@@ -20,4 +20,4 @@
 
 ## 새 저장소를 만들 때
 
-- 🔴 비공개 저장소(`go-*-cli` 등)를 새로 만들면 **그 저장소에 Actions 시크릿 `SDK_GITHUB_TOKEN`을 직접 넣어야 한다.** `hive-ao`는 유료 요금제가 아니라 조직 시크릿을 비공개 저장소에 쓸 수 없다. 안 넣으면 CI·Release가 `Authentication failed for go-integrations-sdk`로 실패한다. 토큰을 넣는 것은 사람 몫이다 — 넣는 명령과 토큰 조건은 `docs/tasks/20261009-mcp-release.md` 「`SDK_GITHUB_TOKEN`」 절.
+- 비공개 저장소가 SDK를 받아야 하면 Actions 시크릿이 필요하지만, `go-integrations-sdk`가 공개(2026-12-09)돼 이 저장소(go-mcp-server)의 CI·Release는 토큰·`GOPRIVATE` 없이 돈다. 새 저장소도 공개 SDK만 쓰면 `SDK_GITHUB_TOKEN`이 필요 없다.

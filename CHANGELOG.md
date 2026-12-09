@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-09 (SDK 공개 — 토큰 제거)
+- `ci.yml`·`release.yml`에서 `GOPRIVATE`·`SDK_GITHUB_TOKEN` git 인증 단계 제거. 토큰·GOPRIVATE 없이 SDK 의존 모듈(`dooray-webhook-mcp`) 빌드 확인. `.gitlab-ci.yml`은 그대로.
+
 ## 2026-12-09 (공개 전환 준비 — 자기 저장소 Release만)
 - MIT `LICENSE` 추가. `release.yml`에서 garble 빌드·바이너리 문자열 점검·tools/list 대조·`hive-ao/hive-releases` 업로드(`PUBLIC_RELEASE_REPO`·`HIVE_RELEASES_TOKEN`)를 걷어 내고 일반 빌드만 이 저장소 Release에 올린다. 자산 이름 `<서비스>-<os>-<arch>` 그대로. 난독화용 `scripts/release/*`는 삭제. SDK 공개 전이라 `GOPRIVATE`·`SDK_GITHUB_TOKEN`은 남김. `build.sh`의 hive-releases는 MCP가 아니라 각 CLI(gitlab-cli 등) 바이너리를 받는 경로라 그대로 둔다. 이전 이력의 `mcp/…` 릴리스는 hive-releases에 남아 있다(삭제하지 않음).
 

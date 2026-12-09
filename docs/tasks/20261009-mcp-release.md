@@ -26,6 +26,8 @@
 
 ## `SDK_GITHUB_TOKEN` — 무엇을 받아 어디에 넣나 (사람)
 
+> 2026-12-09: SDK가 공개돼 go-mcp-server의 `ci.yml`·`release.yml`은 이 토큰과 `GOPRIVATE`를 쓰지 않는다. 아래는 SDK를 비공개로 받던 시절의 기록이다.
+
 CLI 저장소·go-mcp-server의 GitHub Actions가 비공개 `hive-ao/go-integrations-sdk`를 `go` 명령으로 받을 때 쓴다(`.github/workflows/ci.yml`의 「private module 인증」 단계 — `https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/`).
 
 - **받을 토큰**: GitHub **fine-grained personal access token**
