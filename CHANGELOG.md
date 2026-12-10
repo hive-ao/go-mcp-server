@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-10
+- 새 brave-mcp(brave-cli를 감싸는 읽기 전용 MCP, 툴 11개)와 하이브 설정 표준 config, pkg/climcp에 LayoutRoot(키가 문서 최상위인 설정) 추가
+
 ## 2026-12-09 (SDK 공개 — 토큰 제거)
 - `ci.yml`·`release.yml`에서 `GOPRIVATE`·`SDK_GITHUB_TOKEN` git 인증 단계 제거. 토큰·GOPRIVATE 없이 SDK 의존 모듈(`dooray-webhook-mcp`) 빌드 확인. `.gitlab-ci.yml`은 그대로.
 

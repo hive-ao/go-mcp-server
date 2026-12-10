@@ -4,6 +4,7 @@ use (
 	./pkg/climcp
 	./pkg/eventmcp
 	./services/aws-mcp
+	./services/brave-mcp
 	./services/cloudflare-mcp
 	./services/dooray-mcp
 	./services/dooray-poll-mcp
