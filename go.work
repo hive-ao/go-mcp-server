@@ -19,6 +19,7 @@ use (
 	./services/grafana-mcp
 	./services/kafka-mcp
 	./services/mariadb-mcp
+	./services/notion-mcp
 	./services/diskman-mcp
 	./services/sysman-mcp
 	./services/sshman-mcp
