@@ -62,10 +62,10 @@ go-mcp-server/
 
 ### Release에서 받기
 
-저장소 태그(`vX.Y.Z`)를 푸시하면 CI가 stdio MCP 13개(`gitlab-mcp`·`dooray-mcp`·`git-mcp`·`github-mcp`·`grafana-mcp`·`kafka-mcp`·`slack-mcp`·`ga4-mcp`·`cloudflare-mcp`·`aws-mcp`·`quality-mcp`·`sonarqube-mcp`·`youtube-mcp`)의 실행 파일을 GitHub Release 자산 `<서비스>-<os>-<arch>`(`os`는 `darwin`·`linux`, `arch`는 `arm64`·`amd64`)로 올린다. macOS와 linux 모두 받을 수 있다. 직접 빌드하지 않고 받으려면 아키텍처에 맞는 자산을 내려받아 `~/.local/bin`에 두고 실행 권한을 준다. 감싸는 CLI는 각 CLI 저장소 Release에서 따로 받는다. webhook·poll형 daemon은 Release 대상이 아니다.
+릴리스 대상 변경이 `main`에 들어오면 CI(`release.yml`)가 다음 `vX.Y.Z` 태그를 달고 stdio MCP의 실행 파일을 GitHub Release 자산 `<서비스>-<os>-<arch>`(`os`는 `darwin`·`linux`, `arch`는 `arm64`·`amd64`)로 올린다. 대상 목록은 `release.yml`의 `SERVICES`이고, `apple-mcp`는 맥 전용이라 `DARWIN_ONLY_SERVICES`로 darwin 자산만 올린다. 저장소가 공개라 로그인 없이 받는다. 직접 빌드하지 않고 받으려면 아키텍처에 맞는 자산을 내려받아 `~/.local/bin`에 두고 실행 권한을 준다. 감싸는 CLI는 각 CLI 저장소 Release에서 따로 받는다. webhook·poll형 daemon은 Release 대상이 아니다.
 
 ```bash
-gh release download --repo hive-ao/go-mcp-server --pattern 'gitlab-mcp-darwin-arm64' --output ~/.local/bin/gitlab-mcp
+curl -fsSL -o ~/.local/bin/gitlab-mcp https://github.com/hive-ao/go-mcp-server/releases/latest/download/gitlab-mcp-darwin-arm64
 chmod +x ~/.local/bin/gitlab-mcp
 ```
 
@@ -77,19 +77,27 @@ chmod +x ~/.local/bin/gitlab-mcp
 |---|---|
 | `<svc>-v<ver>-<os>-<arch>.tar.gz` | 대상마다. 안에 `<svc>`와 `LICENSE` |
 | `<svc>_<ver>_<amd64\|arm64>.deb` · `<svc>-<ver>-1.<x86_64\|aarch64>.rpm` | linux만. `/usr/bin/<svc>`, 의존성 없음 |
-| `<svc>.rb` | Homebrew formula. `scripts/release/tap-sync.sh`가 최신 Release의 것을 탭 클론에 넣고 커밋한다(push는 사람이 한다) |
+| `<svc>.rb` | Homebrew formula. 탭 `hive-ao/tap`에 올라간다 |
 | `SHA256SUMS` | 실행 파일·tar.gz·deb·rpm의 체크섬(일곱 서비스 전부 한 파일) |
 
 ```bash
 # Homebrew(맥·linux) — 짝 CLI(`weather-cli`)가 함께 깔린다
 brew install hive-ao/tap/weather-mcp
 
-# Debian·Ubuntu / Fedora·RHEL — 짝 CLI는 따로 설치한다
-gh release download --repo hive-ao/go-mcp-server --pattern 'weather-mcp_*_amd64.deb' && sudo dpkg -i weather-mcp_*_amd64.deb
-gh release download --repo hive-ao/go-mcp-server --pattern 'weather-mcp-*.x86_64.rpm' && sudo rpm -i weather-mcp-*.x86_64.rpm
+# Debian·Ubuntu(amd64·arm64) — 짝 CLI는 따로 설치한다
+curl -fsSLO https://github.com/hive-ao/go-mcp-server/releases/download/v<ver>/weather-mcp_<ver>_amd64.deb
+sudo apt install ./weather-mcp_<ver>_amd64.deb
 
-# 체크섬 확인(받은 자산이 있는 폴더에서)
-gh release download --repo hive-ao/go-mcp-server --pattern SHA256SUMS && shasum -a 256 --ignore-missing -c SHA256SUMS
+# RHEL·Fedora(x86_64·aarch64) — 짝 CLI는 따로 설치한다
+sudo dnf install https://github.com/hive-ao/go-mcp-server/releases/download/v<ver>/weather-mcp-<ver>-1.x86_64.rpm
+
+# 그 밖 — tar.gz(weather-mcp와 LICENSE 두 파일)
+curl -fsSL https://github.com/hive-ao/go-mcp-server/releases/download/v<ver>/weather-mcp-v<ver>-<os>-<arch>.tar.gz | tar -xz
+install -m 0755 weather-mcp ~/.local/bin/
+
+# 체크섬 확인(받은 자산이 있는 폴더에서, 맥은 shasum -a 256)
+curl -fsSLO https://github.com/hive-ao/go-mcp-server/releases/download/v<ver>/SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
 ```
 
 `.deb`·`.rpm`은 nfpm이 만든다 — 로컬에서 패키지를 시험하려면 `make nfpm-install`로 고정 버전(`scripts/release/package.sh`의 `NFPM_VERSION`)을 깐 뒤 `scripts/release/package_test.sh`를 돌린다. 패키지는 Actions에서만 만들어 올린다.

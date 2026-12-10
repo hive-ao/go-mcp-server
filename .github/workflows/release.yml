@@ -4,8 +4,8 @@ name: release
 # 자산 이름은 <서비스>-<os>-<arch> 이고 로그인 없이
 # https://github.com/<소유자>/go-mcp-server/releases/latest/download/<자산> 으로 받는다.
 # PACKAGE_SERVICES의 서비스는 실행 파일 말고 패키지도 올린다 — tar.gz·deb·rpm(nfpm)·Homebrew formula(<서비스>.rb)·
-# SHA256SUMS(scripts/release/package.sh). 탭(homebrew-tap)에는 Actions가 push하지 않는다 — scripts/release/tap-sync.sh로
-# 최신 Release의 formula를 탭 클론에 넣고 push는 사람이 한다.
+# SHA256SUMS(scripts/release/package.sh). Actions는 탭(homebrew-tap)에 push하지 않는다 — scripts/release/tap-sync.sh가
+# 최신 Release의 formula를 탭 클론에 커밋한다.
 #
 #   - workflow_dispatch: HEAD에 v* 태그가 있으면 그 태그의 빌드·업로드만 다시 하고(이미 있는 Release는
 #     자산을 덮어쓴다), 없으면 변경 경로 검사 없이 다음 버전 태그를 단다.
