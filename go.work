@@ -5,6 +5,7 @@ use (
 	./pkg/eventmcp
 	./services/apple-mcp
 	./services/aws-mcp
+	./services/brave-mcp
 	./services/cloudflare-mcp
 	./services/dooray-mcp
 	./services/dooray-poll-mcp

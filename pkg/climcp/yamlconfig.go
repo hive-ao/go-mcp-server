@@ -36,6 +36,10 @@ const (
 	// LayoutFlat: no profiles. The fields are keys of the default section
 	// (youtube); the configuration is reported as the single profile "default".
 	LayoutFlat
+	// LayoutRoot: no profiles, like LayoutFlat, but the fields are keys of the
+	// document root instead of a `default:` section (brave). The configuration
+	// is reported as the single profile "default".
+	LayoutRoot
 )
 
 // YAMLField is one field of a YAML-backed configuration. YAMLKey is the key in
@@ -75,7 +79,7 @@ type YAMLConfig struct {
 	Fields  []YAMLField
 	// DefaultKey is the key of the default section that names the default
 	// profile ("profile"). Empty when the default profile is fixed
-	// (LayoutDefaultSection, LayoutFlat).
+	// (LayoutDefaultSection, LayoutFlat, LayoutRoot).
 	DefaultKey string
 
 	// Bin is the original CLI used by Verify and VerifyArgs the arguments of
@@ -129,7 +133,31 @@ func (y *YAMLConfig) Schema() ConfigSchema {
 	for _, f := range y.Fields {
 		fields = append(fields, f.ConfigField)
 	}
-	return ConfigSchema{Profiles: y.Layout != LayoutFlat, Fields: fields}
+	return ConfigSchema{Profiles: !y.noProfiles(), Fields: fields}
+}
+
+// noProfiles reports whether the configuration has no profiles (LayoutFlat,
+// LayoutRoot): it is reported as the single profile "default".
+func (y *YAMLConfig) noProfiles() bool {
+	return y.Layout == LayoutFlat || y.Layout == LayoutRoot
+}
+
+// section returns the mapping that holds the fields of the profile "default":
+// the document root for LayoutRoot, the `default:` section otherwise (nil when
+// absent).
+func (y *YAMLConfig) section(root *yaml.Node) *yaml.Node {
+	if y.Layout == LayoutRoot {
+		return root
+	}
+	return YAMLMapGet(root, "default")
+}
+
+// ensureSection is section, creating the `default:` section when absent.
+func (y *YAMLConfig) ensureSection(root *yaml.Node) *yaml.Node {
+	if y.Layout == LayoutRoot {
+		return root
+	}
+	return YAMLMapEnsure(root, "default")
 }
 
 func (y *YAMLConfig) load(path string) (*yaml.Node, *yaml.Node, error) {
@@ -157,7 +185,7 @@ func (y *YAMLConfig) load(path string) (*yaml.Node, *yaml.Node, error) {
 // default section of the file at hand.
 func (y *YAMLConfig) defaultInSection(root *yaml.Node) bool {
 	switch y.Layout {
-	case LayoutFlat, LayoutDefaultSection:
+	case LayoutFlat, LayoutRoot, LayoutDefaultSection:
 		return true
 	case LayoutDefaultFallback:
 		return YAMLMapGet(YAMLMapGet(root, "profiles"), yamlDefaultProfile) == nil
@@ -201,10 +229,10 @@ func yamlFieldValue(m *yaml.Node, f YAMLField) string {
 
 func (y *YAMLConfig) snapshot(root *yaml.Node) *yamlSnap {
 	s := &yamlSnap{profiles: map[string]yamlProfile{}}
-	section := YAMLMapGet(root, "default")
+	section := y.section(root)
 	inSection := y.defaultInSection(root)
 
-	if y.Layout != LayoutFlat {
+	if !y.noProfiles() {
 		if p := YAMLMapGet(root, "profiles"); p != nil && p.Kind == yaml.MappingNode {
 			for i := 0; i+1 < len(p.Content); i += 2 {
 				name, n := p.Content[i].Value, p.Content[i+1]
@@ -287,7 +315,7 @@ func normalizeList(v string) string {
 // desired merges the incoming state over the current snapshot.
 func (y *YAMLConfig) desired(cur *yamlSnap, st ConfigState) (*yamlSnap, error) {
 	in := st.Profiles
-	if y.Layout == LayoutFlat {
+	if y.noProfiles() {
 		if len(in) > 1 {
 			return nil, &ConfigError{Code: "invalid", Message: "이 설정은 프로필이 없습니다 — 프로필을 하나만 보낼 수 있습니다"}
 		}
@@ -485,7 +513,7 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 			continue
 		}
 		if name == yamlDefaultProfile && inSection {
-			section := YAMLMapGet(root, "default")
+			section := y.section(root)
 			for _, f := range y.Fields {
 				if f.Section != "" {
 					YAMLMapDel(yamlSectionGet(root, f.Section), f.yamlKey())
@@ -501,7 +529,7 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 	for _, name := range d.order {
 		var target *yaml.Node
 		if name == yamlDefaultProfile && inSection {
-			target = YAMLMapEnsure(root, "default")
+			target = y.ensureSection(root)
 		} else {
 			target = YAMLMapEnsure(YAMLMapEnsure(root, "profiles"), name)
 		}
@@ -537,7 +565,7 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 		YAMLMapDel(root, "profiles")
 	}
 	if y.DefaultKey != "" && len(d.order) > 0 && cur.def != d.def {
-		YAMLMapSet(YAMLMapEnsure(root, "default"), y.DefaultKey, d.def)
+		YAMLMapSet(y.ensureSection(root), y.DefaultKey, d.def)
 	}
 }
 
@@ -554,7 +582,7 @@ func (y *YAMLConfig) Verify(ctx context.Context, profile string) (ConfigVerifyRe
 		}
 		args = append(args, "--config", path)
 	}
-	if profile != "" && y.Layout != LayoutFlat {
+	if profile != "" && !y.noProfiles() {
 		args = append(args, "--profile", profile)
 	}
 	args = append(args, y.VerifyArgs...)

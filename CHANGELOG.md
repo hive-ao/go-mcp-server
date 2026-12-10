@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-10 (brave-mcp)
+- 새 brave-mcp(brave-cli를 감싸는 읽기 전용 MCP, 툴 11개)와 하이브 설정 표준 config, pkg/climcp에 LayoutRoot(키가 문서 최상위인 설정) 추가
+
 ## 2026-12-10 (telegram-mcp)
 - `services/telegram-mcp` 신설 — `telegram-cli`(봇 API + 계정 API/MTProto)를 `pkg/climcp`로 부르는 툴 29개(bot 18·user 7·`api`·`auth_status`·`auth_logout`·`profile_list`), `config schema|get|export|apply|verify`(비밀 칸 4개 `kind:secret`, `verify`는 `auth status`+`bot me`로 판정). `pkg/climcp` 러너가 `--` 앞에 `--agent --json`을 넣어 음수 chat id를 넘긴다. 상세는 `changelog/20261210.md`.
 
