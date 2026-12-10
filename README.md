@@ -36,6 +36,7 @@ go-mcp-server/
 | [`services/apple-mcp`](./services/apple-mcp) | `apple-cli` (서브프로세스, 맥 전용) | 맥 Mail·Notes·Calendar(osascript)와 iCloud 드라이브 조회·쓰기를 MCP 툴로 노출. 계정 키 없이 맥 권한(자동화·캘린더·파일)만 쓴다. 삭제 툴 4개(`mail_delete` 등)는 항상-거부 스텁 |
 | [`services/m365-mcp`](./services/m365-mcp) | `m365-cli` (서브프로세스) | Microsoft 365 메일·캘린더·To Do·OneDrive·OneNote와 범용 Graph `api`를 MCP 툴 53개로 노출 (보내기·초대 응답·공유 링크·덮어쓰기·`api` 쓰기는 기본 막힘, 삭제는 항상-거부 스텁) |
 | [`services/telegram-mcp`](./services/telegram-mcp) | `telegram-cli` (서브프로세스) | 텔레그램 봇 API(보내기·편집·전달·고정·업데이트·웹훅·채팅·파일)와 사용자 계정 API(MTProto — 대화·메시지 읽기·보내기·검색·연락처), 범용 `api` 툴을 MCP 툴 29개로 노출. 메시지 삭제·세션 폐기는 CLI 허용 목록이 막는다. 비밀(봇 토큰·api id/hash·로그인 세션)은 하이브 키 저장소 |
+| [`services/google-mcp`](./services/google-mcp) | `google-cli` (서브프로세스) | 구글 워크스페이스 지메일·챗·캘린더·드라이브·킵과 범용 `api`를 MCP 툴 70개로 노출 (보내기·삭제·공유·알림 나가는 일정 변경·`api` 쓰기는 기본 막힘) |
 | [`services/gitlab-webhook-mcp`](./services/gitlab-webhook-mcp) | GitLab 웹훅 (수신) | GitLab 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |
 | [`services/dooray-webhook-mcp`](./services/dooray-webhook-mcp) | Dooray 웹훅 (수신) | Dooray 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |
 | [`services/github-poll-mcp`](./services/github-poll-mcp) | GitHub (폴링) | 이슈·PR·워크플로우 실행 변경을 폴링으로 수집해 `list_events`/`wait_for_event`로 노출 — 웹훅을 받을 수 없는 환경의 대안 |

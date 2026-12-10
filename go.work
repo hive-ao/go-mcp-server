@@ -11,6 +11,7 @@ use (
 	./services/docker-mcp
 	./services/dooray-webhook-mcp
 	./services/ga4-mcp
+	./services/google-mcp
 	./services/git-mcp
 	./services/github-mcp
 	./services/github-poll-mcp

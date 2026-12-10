@@ -48,8 +48,10 @@ type YAMLField struct {
 	// Int marks a field the original CLI reads as a YAML integer: the value
 	// must parse as an integer and is written as a number, not a string.
 	Int bool
-	// Section names the top-level mapping that holds the key when it is not
-	// in the default section (m365-cli keeps auth.refresh_token under "auth").
+	// Section names the mapping that holds the key when it is not in the
+	// default section (m365-cli keeps auth.refresh_token under "auth"). A dot
+	// walks into nested mappings ("default.scopes" for google-cli's
+	// default.scopes.gmail).
 	// Only LayoutFlat supports it.
 	Section string
 }
@@ -168,7 +170,7 @@ func (y *YAMLConfig) readProfile(root, n *yaml.Node) yamlProfile {
 	for _, f := range y.Fields {
 		base := n
 		if f.Section != "" {
-			base = YAMLMapGet(root, f.Section)
+			base = yamlSectionGet(root, f.Section)
 		}
 		if v := yamlFieldValue(base, f); v != "" {
 			p[f.Key] = v
@@ -486,7 +488,7 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 			section := YAMLMapGet(root, "default")
 			for _, f := range y.Fields {
 				if f.Section != "" {
-					YAMLMapDel(YAMLMapGet(root, f.Section), f.yamlKey())
+					YAMLMapDel(yamlSectionGet(root, f.Section), f.yamlKey())
 					continue
 				}
 				YAMLMapDel(section, f.yamlKey())
@@ -512,10 +514,10 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 			target := target
 			if f.Section != "" {
 				if nv == "" {
-					YAMLMapDel(YAMLMapGet(root, f.Section), f.yamlKey())
+					YAMLMapDel(yamlSectionGet(root, f.Section), f.yamlKey())
 					continue
 				}
-				target = YAMLMapEnsure(root, f.Section)
+				target = yamlSectionEnsure(root, f.Section)
 			}
 			switch {
 			case nv == "":
@@ -649,4 +651,25 @@ func YAMLScalarOf(m *yaml.Node, key string) string {
 		return strings.TrimSpace(v.Value)
 	}
 	return ""
+}
+
+// yamlSectionGet returns the mapping named by a dotted path from root, or nil
+// when any part is missing.
+func yamlSectionGet(root *yaml.Node, path string) *yaml.Node {
+	n := root
+	for _, part := range strings.Split(path, ".") {
+		if n = YAMLMapGet(n, part); n == nil {
+			return nil
+		}
+	}
+	return n
+}
+
+// yamlSectionEnsure is yamlSectionGet that creates the missing mappings.
+func yamlSectionEnsure(root *yaml.Node, path string) *yaml.Node {
+	n := root
+	for _, part := range strings.Split(path, ".") {
+		n = YAMLMapEnsure(n, part)
+	}
+	return n
 }
