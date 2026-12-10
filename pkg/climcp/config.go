@@ -96,10 +96,16 @@ type ConfigApplyResult struct {
 
 // ConfigVerifyResult is the output of `config verify`. A failed connection is
 // ok=false with exit code 0: the command itself worked.
+//
+// SecretsChanged is the Hive standard signal that the CLI rewrote a secret
+// itself (for example a rotated refresh token), so Hive should call
+// `config export` and store the new value. It is the first field so it prints
+// at the top of the JSON, and it is omitted when false.
 type ConfigVerifyResult struct {
-	OK      bool           `json:"ok"`
-	Message string         `json:"message"`
-	Detail  map[string]any `json:"detail,omitempty"`
+	SecretsChanged bool           `json:"secrets_changed,omitempty"`
+	OK             bool           `json:"ok"`
+	Message        string         `json:"message"`
+	Detail         map[string]any `json:"detail,omitempty"`
 }
 
 // ConfigAdapter is what a service implements to take part in the `config`

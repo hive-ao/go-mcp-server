@@ -142,6 +142,7 @@ func (c *Config) Verify(ctx context.Context, profile string) (climcp.ConfigVerif
 			res.Detail = map[string]any{}
 		}
 		res.Detail[RotatedDetailKey] = true
+		res.SecretsChanged = true
 		res.Message += " — 리프레시 토큰이 회전됐다: config export로 새 값을 받아 키 저장소에 다시 넣어야 한다"
 	}
 	return res, nil

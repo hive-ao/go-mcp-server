@@ -169,6 +169,9 @@ func TestVerifyReportsRotatedToken(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &res) != nil || !res.OK {
 		t.Fatalf("code=%d %s", code, out)
 	}
+	if !res.SecretsChanged || !strings.HasPrefix(out, `{"secrets_changed":true`) {
+		t.Errorf("secrets_changed must be true and first in the JSON: %s", out)
+	}
 	if res.Detail[RotatedDetailKey] != true || !strings.Contains(res.Message, "config export") {
 		t.Errorf("rotation not reported: %+v", res)
 	}
@@ -187,6 +190,9 @@ func TestVerifyNotRotated(t *testing.T) {
 	var res climcp.ConfigVerifyResult
 	if code != 0 || json.Unmarshal([]byte(out), &res) != nil || !res.OK || res.Detail[RotatedDetailKey] != nil {
 		t.Fatalf("code=%d %s", code, out)
+	}
+	if res.SecretsChanged || strings.Contains(out, "secrets_changed") {
+		t.Errorf("secrets_changed must be absent: %s", out)
 	}
 }
 

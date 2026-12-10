@@ -50,7 +50,7 @@ m365-cli:
 
 Microsoft는 토큰을 쓸 때마다 새 리프레시 토큰을 줄 수 있고 옛 값은 무효가 된다. `m365-cli`는 새 값을 자기 토큰 파일에 쓰므로 설정 파일과 하이브 키 저장소의 값이 낡는다. 하이브가 다시 들여오는 길:
 
-1. `config verify`의 `detail.refresh_token_rotated`가 `true`이면(내부적으로 `m365-cli auth status`의 `refreshTokenRotated`) 키 저장소의 값이 낡았다는 뜻이다.
+1. `config verify` 출력 맨 위에 하이브 표준 신호 `secrets_changed:true`가 있으면(내부적으로 `m365-cli auth status`의 `refreshTokenRotated`) 키 저장소의 값이 낡았다는 뜻이다. 회전이 없으면 이 칸이 없다. `detail.refresh_token_rotated`는 사람이 읽는 설명으로 함께 남는다.
 2. 하이브는 `config export`를 불러 `secrets.refresh_token`을 받아 키 저장소 정본에 쓴다. `export`는 회전됐을 때 `m365-cli auth export`의 현재 값을, 아니면 설정 파일의 값을 낸다. `get`은 CLI를 부르지 않는다.
 3. 그 뒤 `apply`가 설정 파일의 값을 정본으로 맞춘다(`m365-cli`는 시작값이 바뀐 것을 알아보고 새 값을 쓴다).
 
