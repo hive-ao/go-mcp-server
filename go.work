@@ -3,6 +3,7 @@ go 1.26.2
 use (
 	./pkg/climcp
 	./pkg/eventmcp
+	./services/apple-mcp
 	./services/aws-mcp
 	./services/cloudflare-mcp
 	./services/dooray-mcp

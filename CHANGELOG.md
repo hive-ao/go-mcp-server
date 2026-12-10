@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-10 (apple-mcp)
+- `services/apple-mcp` 신설 — `apple-cli`(맥 Mail·Notes·Calendar·iCloud 드라이브)를 `pkg/climcp`로 부르는 툴 16개 + 항상-거부 삭제 스텁 4개, `config schema|get|export|apply|verify`(비밀 칸 없음, `verify`가 맥 권한 거절 시 `ok:false`와 허용 안내). 상세는 `changelog/20261210.md`.
+
 ## 2026-12-09 (SDK 공개 — 토큰 제거)
 - `ci.yml`·`release.yml`에서 `GOPRIVATE`·`SDK_GITHUB_TOKEN` git 인증 단계 제거. 토큰·GOPRIVATE 없이 SDK 의존 모듈(`dooray-webhook-mcp`) 빌드 확인. `.gitlab-ci.yml`은 그대로.
 
