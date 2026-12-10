@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-11 (비서 앱 MCP 7개 릴리스 패키지)
+- `release.yml`에 `PACKAGE_SERVICES`(google·m365·apple·notion·telegram·brave·weather)를 두고 그 서비스는 실행 파일 말고 tar.gz·deb·rpm(nfpm)·Homebrew formula(`<svc>.rb`)·`SHA256SUMS`도 같은 Release에 올린다(`scripts/release/package.sh`, 패키지는 Actions에서만). google·telegram을 빌드 목록에 더하고 apple-mcp는 맥 전용(darwin 2개). 탭 동기화는 로컬 `scripts/release/tap-sync.sh`(push 안 함), `make nfpm-install`. 상세는 `changelog/20261211.md`.
+
 ## 2026-12-10 (weather-mcp)
 - 새 weather-mcp(weather-cli를 감싸는 읽기 전용 MCP, 툴 5개 — forecast·air·history·geocode·api)와 하이브 설정 표준 config 추가. 키 없이 동작하고 `apikey`는 선택 secret, `verify`는 기본 위치(없으면 서울)로 forecast 한 번이며 `detail`을 비운다. pkg/climcp에 `YAMLField.Float`(좌표 칸을 숫자로 쓰기) 추가
 

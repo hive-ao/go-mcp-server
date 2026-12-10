@@ -1,0 +1,20 @@
+# @BIN@ Homebrew formula — go-mcp-server의 scripts/release/package.sh가 릴리스마다 버전·주소·체크섬을 채워 만든다.
+# 직접 고치지 않는다. 탭 저장소의 Formula/@BIN@.rb에는 scripts/release/tap-sync.sh가 넣는다.
+class @CLASS@ < Formula
+  desc "@DESC@"
+  homepage "@HOMEPAGE@"
+  version "@VERSION@"
+  license "MIT"
+
+  # MCP 서버는 짝 CLI를 서브프로세스로 불러 일한다 — CLI가 없으면 툴을 못 부른다.
+  depends_on "@CLI_FORMULA@"@DEPENDS@@BLOCKS@
+
+  def install
+    bin.install "@BIN@"
+  end
+
+  # MCP 실행 파일에는 --help가 없다(인자 없이 띄우면 stdio로 기다린다). config schema는 설정 없이 찍고 끝난다.
+  test do
+    system "#{bin}/@BIN@", "config", "schema"
+  end
+end

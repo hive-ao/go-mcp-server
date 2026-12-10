@@ -3,6 +3,9 @@ name: release
 # main에 릴리스 대상 변경이 들어오면 다음 버전 태그를 달고, 일반 빌드를 이 저장소(공개) Release에 올린다.
 # 자산 이름은 <서비스>-<os>-<arch> 이고 로그인 없이
 # https://github.com/<소유자>/go-mcp-server/releases/latest/download/<자산> 으로 받는다.
+# PACKAGE_SERVICES의 서비스는 실행 파일 말고 패키지도 올린다 — tar.gz·deb·rpm(nfpm)·Homebrew formula(<서비스>.rb)·
+# SHA256SUMS(scripts/release/package.sh). 탭(homebrew-tap)에는 Actions가 push하지 않는다 — scripts/release/tap-sync.sh로
+# 최신 Release의 formula를 탭 클론에 넣고 push는 사람이 한다.
 #
 #   - workflow_dispatch: HEAD에 v* 태그가 있으면 그 태그의 빌드·업로드만 다시 하고(이미 있는 Release는
 #     자산을 덮어쓴다), 없으면 변경 경로 검사 없이 다음 버전 태그를 단다.
@@ -21,6 +24,9 @@ env:
   SERVICES: gitlab-mcp dooray-mcp git-mcp github-mcp grafana-mcp kafka-mcp slack-mcp ga4-mcp cloudflare-mcp aws-mcp quality-mcp mariadb-mcp diskman-mcp sysman-mcp sshman-mcp docker-mcp terraform-mcp sqlite-mcp client-mcp sonarqube-mcp youtube-mcp m365-mcp brave-mcp notion-mcp weather-mcp google-mcp telegram-mcp
   # 맥 전용 서비스 — linux 자산을 만들지 않는다(apple-cli가 맥 전용이라 linux 바이너리는 설치만 되고 실행이 실패한다)
   DARWIN_ONLY_SERVICES: apple-mcp
+  # 패키지(tar.gz·deb·rpm·formula·SHA256SUMS)를 만드는 서비스 — 나머지는 실행 파일만 올린다. 더하려면 한 줄 안에 이름을 넣는다.
+  # package.sh·tap-sync.sh가 이 줄과 위 DARWIN_ONLY_SERVICES를 읽는다 — `이름: 값` 한 줄로 두고 뒤에 주석을 붙이지 않는다.
+  PACKAGE_SERVICES: google-mcp m365-mcp apple-mcp notion-mcp telegram-mcp brave-mcp weather-mcp
 
 jobs:
   release:
@@ -68,6 +74,11 @@ jobs:
           go-version: '1.26.x'
           cache: false
 
+      # .deb·.rpm은 nfpm이 만든다(버전은 package.sh의 NFPM_VERSION 하나, Makefile이 읽는다).
+      - name: nfpm 설치
+        if: steps.version.outputs.skip != 'true'
+        run: make nfpm-install
+
       - name: 빌드 (stdio MCP × 4)
         if: steps.version.outputs.skip != 'true'
         run: |
@@ -86,6 +97,17 @@ jobs:
       - name: 바이너리 문자열 점검 (공개 전 비밀 값 검사)
         if: steps.version.outputs.skip != 'true'
         run: scripts/release/check-strings.sh dist/*
+
+      # 점검을 마친 실행 파일(같은 바이트)에 패키지를 더한다. 패키지는 -trimpath로 빌드한 이 Actions 산출물로만 만든다.
+      - name: 패키지 (tar.gz·deb·rpm·formula·SHA256SUMS)
+        if: steps.version.outputs.skip != 'true'
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          for svc in $PACKAGE_SERVICES; do
+            scripts/release/package.sh "$svc" "$RELEASE_TAG" dist
+          done
 
       - name: 태그 올리기
         if: steps.version.outputs.skip != 'true' && steps.version.outputs.create_tag == 'true'
