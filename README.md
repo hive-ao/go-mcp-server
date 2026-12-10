@@ -38,6 +38,7 @@ go-mcp-server/
 | [`services/telegram-mcp`](./services/telegram-mcp) | `telegram-cli` (서브프로세스) | 텔레그램 봇 API(보내기·편집·전달·고정·업데이트·웹훅·채팅·파일)와 사용자 계정 API(MTProto — 대화·메시지 읽기·보내기·검색·연락처), 범용 `api` 툴을 MCP 툴 29개로 노출. 메시지 삭제·세션 폐기는 CLI 허용 목록이 막는다. 비밀(봇 토큰·api id/hash·로그인 세션)은 하이브 키 저장소 |
 | [`services/google-mcp`](./services/google-mcp) | `google-cli` (서브프로세스) | 구글 워크스페이스 지메일·챗·캘린더·드라이브·킵과 범용 `api`를 MCP 툴 70개로 노출 (보내기·삭제·공유·알림 나가는 일정 변경·`api` 쓰기는 기본 막힘) |
 | [`services/brave-mcp`](./services/brave-mcp) | `brave-cli` (서브프로세스) | Brave Search 웹·뉴스·이미지·동영상 검색, 자동완성·맞춤법·요약·지역 장소 조회와 범용 `api`를 MCP 툴 11개로 노출 (읽기 전용, 요금제 한도 429는 `quota` 오류로 안내) — [기능 문서](./docs/features/brave-mcp.md) |
+| [`services/weather-mcp`](./services/weather-mcp) | `weather-cli` (서브프로세스) | Open-Meteo 날씨 예보·대기질·과거 관측·지명 찾기와 범용 `api`를 MCP 툴 5개로 노출 (키 없이 동작·읽기 전용, 상업 키는 선택 칸) — [기능 문서](./docs/features/weather-mcp.md) |
 | [`services/notion-mcp`](./services/notion-mcp) | `notion-cli` (서브프로세스) | Notion 검색·페이지·블록·데이터베이스·댓글·사용자 조회와 쓰기, 범용 `api`를 MCP 툴 28개로 노출 (보관(archive) 3종과 `api`의 POST·PUT·PATCH는 CLI 허용 목록이 열어야 실행, DELETE 없음) — [기능 문서](./docs/features/notion-mcp.md) |
 | [`services/gitlab-webhook-mcp`](./services/gitlab-webhook-mcp) | GitLab 웹훅 (수신) | GitLab 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |
 | [`services/dooray-webhook-mcp`](./services/dooray-webhook-mcp) | Dooray 웹훅 (수신) | Dooray 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |

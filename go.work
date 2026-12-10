@@ -6,6 +6,7 @@ use (
 	./services/apple-mcp
 	./services/aws-mcp
 	./services/brave-mcp
+	./services/weather-mcp
 	./services/cloudflare-mcp
 	./services/dooray-mcp
 	./services/dooray-poll-mcp

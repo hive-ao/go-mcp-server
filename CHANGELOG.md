@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-10 (weather-mcp)
+- 새 weather-mcp(weather-cli를 감싸는 읽기 전용 MCP, 툴 5개 — forecast·air·history·geocode·api)와 하이브 설정 표준 config 추가. 키 없이 동작하고 `apikey`는 선택 secret, `verify`는 기본 위치(없으면 서울)로 forecast 한 번이며 `detail`을 비운다. pkg/climcp에 `YAMLField.Float`(좌표 칸을 숫자로 쓰기) 추가
+
 ## 2026-12-10 (brave-mcp·notion-mcp)
 - 새 notion-mcp(notion-cli를 감싸는 MCP, 툴 28개)와 하이브 설정 표준 config 추가. 보관(archive) 3종·`api` 쓰기는 CLI 허용 목록이 열어야 실행되고 `block_update`로 보관하는 길도 막았다. Makefile·ci.yml·.gitlab-ci.yml의 등록 줄이 `notion-mcpservices/…`로 붙어 있던 것을 바로잡음
 - 새 brave-mcp(brave-cli를 감싸는 읽기 전용 MCP, 툴 11개)와 하이브 설정 표준 config, pkg/climcp에 LayoutRoot(키가 문서 최상위인 설정) 추가

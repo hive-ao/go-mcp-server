@@ -52,6 +52,9 @@ type YAMLField struct {
 	// Int marks a field the original CLI reads as a YAML integer: the value
 	// must parse as an integer and is written as a number, not a string.
 	Int bool
+	// Float marks a field the original CLI reads as a YAML float (a
+	// coordinate): the value must parse as a number and is written as one.
+	Float bool
 	// Section names the mapping that holds the key when it is not in the
 	// default section (m365-cli keeps auth.refresh_token under "auth"). A dot
 	// walks into nested mappings ("default.scopes" for google-cli's
@@ -371,6 +374,11 @@ func (y *YAMLConfig) desired(cur *yamlSnap, st ConfigState) (*yamlSnap, error) {
 					return nil, &ConfigError{Code: "invalid", Message: fmt.Sprintf("프로필 %q: %s는 정수여야 합니다", ip.Name, f.Key)}
 				}
 			}
+			if f.Float && p[f.Key] != "" {
+				if _, err := strconv.ParseFloat(p[f.Key], 64); err != nil {
+					return nil, &ConfigError{Code: "invalid", Message: fmt.Sprintf("프로필 %q: %s는 숫자여야 합니다", ip.Name, f.Key)}
+				}
+			}
 			if p[f.Key] == "" && f.Required {
 				if f.Default != "" {
 					p[f.Key] = f.Default
@@ -555,6 +563,9 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 			case f.Int:
 				YAMLMapSet(target, f.yamlKey(), nv)
 				YAMLMapGet(target, f.yamlKey()).Tag = "!!int"
+			case f.Float:
+				YAMLMapSet(target, f.yamlKey(), nv)
+				YAMLMapGet(target, f.yamlKey()).Tag = "!!float"
 			default:
 				YAMLMapSet(target, f.yamlKey(), nv)
 			}

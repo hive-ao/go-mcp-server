@@ -88,3 +88,27 @@ func TestLayoutRootRenderHasNoDefaultSection(t *testing.T) {
 		t.Errorf("Render = %q", got)
 	}
 }
+
+func TestFloatFieldIsWrittenAsANumberAndValidated(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	y := &YAMLConfig{
+		Layout: LayoutRoot,
+		Path:   path,
+		Fields: []YAMLField{
+			{ConfigField: ConfigField{Key: "latitude", Kind: "text"}, Section: "location", Float: true},
+		},
+	}
+	st := func(v string) ConfigState {
+		return ConfigState{Profiles: []ConfigProfile{{Name: "default", Default: true, Values: map[string]string{"latitude": v}}}}
+	}
+	if _, err := y.Apply(st("north")); err == nil {
+		t.Fatal("숫자가 아닌 값이 받아들여졌다")
+	}
+	if _, err := y.Apply(st("37.5665")); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(path)
+	if !strings.Contains(string(raw), "latitude: 37.5665") || strings.Contains(string(raw), `"37.5665"`) {
+		t.Errorf("실수는 따옴표 없는 숫자여야 한다:\n%s", raw)
+	}
+}
