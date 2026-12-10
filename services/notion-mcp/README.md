@@ -62,6 +62,7 @@ CLI 명령마다 툴 하나다(`internal/tools/register_test.go`의 `cliCommands
 - `api`의 POST·PUT·PATCH는 같은 파일의 `api POST`처럼 적혀 있을 때만, DELETE는 열리지 않는다. `search`·`database_query`는 POST지만 읽기라 허용 목록 없이 쓴다.
 - `block_update`로 `content`에 `archived`·`in_trash`를 실어 보관하는 길도 막혀 있다 — 보관은 `block_archive`로만 한다.
 - `database_update`가 속성을 `null`로 두어 지우는 것(모든 행의 그 값이 함께 사라짐)은 CLI 허용 목록 `database update --remove-property`(`notion-cli` 아래)에 사람이 적어야 실행된다. 막혀 있으면 CLI의 `not_allowed` 오류가 그대로 돌아온다.
+- `database_update`의 속성 형 바꾸기는 `database update --change-type`, 지금 있는 선택지 빼기는 `database update --remove-option`이 허용 목록에 있어야 실행된다. 선택지를 고칠 때는 `options`에 지금 목록 전체와 새 것을 담아야 한다(빠뜨린 선택지는 노션이 지운다).
 
 ## 하이브 설정 표준 (`config` 명령)
 

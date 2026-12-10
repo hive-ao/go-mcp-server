@@ -21,6 +21,7 @@ AI가 Notion 워크스페이스의 페이지·블록·데이터베이스·댓글
 - **자유 텍스트(검색어·댓글)는 `--` 뒤로 넘긴다.** `-draft` 같은 글이 플래그로 읽히지 않게 `--agent --json`을 `--` 앞에 둔다. `climcp.Run`은 뒤에 붙여 쓸 수 없어 이 서비스가 실행기를 따로 둔다(`brave-mcp`도 같다).
 - **JSON 인자는 종류를 확인하고 넘긴다.** CLI는 `@파일`·`-`를 파일·표준 입력으로 읽으므로, 객체(`{`)·배열(`[`)인지 보지 않고 넘기면 에이전트가 로컬 파일을 읽게 할 수 있다.
 - **`database_update`의 속성 삭제(`null`)는 CLI 허용 목록 `database update --remove-property`로 기본 막힘.** MCP는 거절하지 않고 CLI를 그대로 부른다 — 막히면 CLI의 `not_allowed`가 돌아오고, 사람이 `allow.yaml`에 문을 적으면 열린다.
+- **`database_update`의 형 바꾸기·선택지 빼기도 CLI 허용 목록으로 기본 막힘** — `database update --change-type`·`database update --remove-option`. 선택지를 고칠 때는 `options`에 지금 목록 전체를 담아야 한다(빠진 선택지는 노션이 지운다) — 툴 설명이 이를 안내한다.
 - **`block_update`는 `content`·`type`에 `archived`·`in_trash`를 실을 수 없다.** Notion API는 블록 보관을 내용 수정과 같은 PATCH의 최상위 `archived`로 받으므로, 막지 않으면 `block_archive`의 허용 목록을 우회한다. CLI의 `block update --content`에도 같은 구멍이 있어 CLI 쪽에서도 막는 것이 맞다.
 - **`profile_list`는 CLI 명령이 아니라 설정 파일을 직접 읽는다.** `notion-cli`에 프로필 목록 명령이 없다. 같은 규칙(`NOTION_CLI_CONFIG_DATA` 우선, 없으면 `~/.notion-cli/config.yaml`)을 따르고 토큰 값은 내지 않는다.
 - **`notion-cli`는 아직 병합 전이다.** `go-platform-cli`의 작업 브랜치 `hive/topic/ffdc6ed0`에 있고 `develop`에 올라가기 전에는 PATH에 설치된 바이너리가 없다.

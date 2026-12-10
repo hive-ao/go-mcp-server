@@ -615,8 +615,10 @@ func TestDatabaseUpdate_DescriptionSaysItIsClosedByDefault(t *testing.T) {
 	}
 	for _, tool := range list.Tools {
 		if tool.Name == "database_update" {
-			if !strings.Contains(tool.Description, "allow.yaml") || !strings.Contains(tool.Description, "--remove-property") {
-				t.Errorf("description = %q", tool.Description)
+			for _, w := range []string{"allow.yaml", "--remove-property", "--change-type", "--remove-option", "in full"} {
+				if !strings.Contains(tool.Description, w) {
+					t.Errorf("description lacks %q: %q", w, tool.Description)
+				}
 			}
 			return
 		}

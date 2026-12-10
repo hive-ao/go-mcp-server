@@ -47,7 +47,7 @@ type DatabaseUpdateInput struct {
 	ID          string `json:"id" jsonschema:"database ID"`
 	Title       string `json:"title,omitempty" jsonschema:"new title"`
 	Description string `json:"description,omitempty" jsonschema:"new description"`
-	Properties  string `json:"properties,omitempty" jsonschema:"property schema changes as a JSON object; setting a property to null removes that property and its values from every row (closed by default: needs the allow-list entry \"database update --remove-property\")"`
+	Properties  string `json:"properties,omitempty" jsonschema:"property schema changes as a JSON object. When you edit a select, multi_select or status property, put the property's current options list in full plus the new ones in options — any option left out is deleted. Setting a property to null, changing a property type and dropping an existing option are closed by default (allow-list entries database update --remove-property, --change-type, --remove-option)"`
 }
 
 func registerDatabase(s *mcp.Server, bin string) {
@@ -117,7 +117,7 @@ func registerDatabase(s *mcp.Server, bin string) {
 
 	register(s, &mcp.Tool{
 		Name:        "database_update",
-		Description: "Change the title, description or property schema of a Notion database (add or rename properties, edit select options). Setting a property to null removes it and its values from every row — closed by default: it runs only if the person listed \"database update --remove-property\" under notion-cli in ~/.config/hive-cli/allow.yaml (the CLI answers not_allowed otherwise) — never edit that file yourself.",
+		Description: "Change the title, description or property schema of a Notion database (add or rename properties, edit select options). When you edit select, multi_select or status options, send the property's current options in full plus the new ones: Notion deletes every option you leave out. Closed by default (the CLI answers not_allowed): setting a property to null (removes it and its values from every row), changing a property type and dropping an existing option run only if the person listed \"database update --remove-property\", \"database update --change-type\" or \"database update --remove-option\" under notion-cli in ~/.config/hive-cli/allow.yaml — never edit that file yourself.",
 	}, bin, func(in DatabaseUpdateInput) (call, error) {
 		id, err := need("id", in.ID)
 		if err != nil {
