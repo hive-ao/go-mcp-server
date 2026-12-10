@@ -338,6 +338,9 @@ func TestTools_RejectedInputNeverRunsTheCLI(t *testing.T) {
 		{"an empty comment", "comment_create", map[string]any{"text": "", "page": "p"}, "text가 비어"},
 		{"an empty api path", "api", map[string]any{"path": ""}, "path가 비어"},
 		{"removing a database property", "database_update", map[string]any{"id": "d", "properties": `{"Old":null,"Keep":{"name":"K"}}`}, "속성 삭제"},
+		{"archiving a block through block_update content", "block_update", map[string]any{"id": "b", "content": `{"archived":true}`}, "block_archive"},
+		{"trashing a block through block_update content", "block_update", map[string]any{"id": "b", "content": `{"paragraph":{},"in_trash":true}`}, "block_archive"},
+		{"archiving a block through block_update type", "block_update", map[string]any{"id": "b", "text": "x", "type": "archived"}, "block_archive"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -353,6 +356,44 @@ func TestTools_RejectedInputNeverRunsTheCLI(t *testing.T) {
 				t.Errorf("the CLI ran although the input was rejected (stat err = %v)", err)
 			}
 		})
+	}
+}
+
+// CLI가 값을 파일·표준 입력으로 읽는 곳은 JSON 인자 플래그뿐이다 — 전부 @파일과 -를 막는다.
+func TestTools_EveryJSONFlagRefusesAFileOrStdinValue(t *testing.T) {
+	cases := []struct {
+		tool, field string
+		in          map[string]any
+	}{
+		{"page_create", "properties", map[string]any{"parent_page": "p"}},
+		{"page_create", "children", map[string]any{"parent_page": "p"}},
+		{"page_update", "properties", map[string]any{"id": "p"}},
+		{"block_append", "children", map[string]any{"id": "b"}},
+		{"block_update", "content", map[string]any{"id": "b"}},
+		{"database_query", "filter", map[string]any{"id": "d"}},
+		{"database_query", "sorts", map[string]any{"id": "d"}},
+		{"database_add_row", "properties", map[string]any{"id": "d"}},
+		{"database_add_row", "children", map[string]any{"id": "d"}},
+		{"database_create", "properties", map[string]any{"parent_page": "p"}},
+		{"database_update", "properties", map[string]any{"id": "d"}},
+	}
+	for _, tc := range cases {
+		for _, v := range []string{"@/etc/hosts", "-"} {
+			t.Run(tc.tool+"."+tc.field+"="+v, func(t *testing.T) {
+				h := newHarness(t)
+				in := map[string]any{tc.field: v}
+				for k, x := range tc.in {
+					in[k] = x
+				}
+				res := h.call(t, tc.tool, in)
+				if !res.IsError {
+					t.Fatalf("IsError = false, want a tool error")
+				}
+				if _, err := os.Stat(h.argvFile); !os.IsNotExist(err) {
+					t.Errorf("the CLI ran with %s=%q (stat err = %v)", tc.field, v, err)
+				}
+			})
+		}
 	}
 }
 

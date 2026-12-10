@@ -3,6 +3,10 @@
 package tools
 
 import (
+	"encoding/json"
+	"fmt"
+	"strings"
+
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -39,6 +43,27 @@ type BlockUpdateInput struct {
 	Content string `json:"content,omitempty" jsonschema:"new content as a JSON object keyed by the block type (for example {\"paragraph\":{\"rich_text\":[...]}})"`
 	Text    string `json:"text,omitempty" jsonschema:"replace the block's rich text with this one text (needs type)"`
 	Type    string `json:"type,omitempty" jsonschema:"block type that text goes into (paragraph, heading_1, to_do ...); it must be the block's current type"`
+}
+
+// refuseArchiveInUpdate refuses a block_update that would archive the block.
+// The Notion API archives a block through the top-level archived (or in_trash)
+// field of the same PATCH that edits its content, so content or type naming one
+// of them would get around the allow list that closes block_archive.
+func refuseArchiveInUpdate(content, typ string) error {
+	closed := func(key string) bool { return key == "archived" || key == "in_trash" }
+	if closed(strings.TrimSpace(typ)) {
+		return fmt.Errorf("type %q는 쓸 수 없습니다: 블록 보관은 block_archive로만 하며 허용 목록이 열려 있어야 합니다", typ)
+	}
+	var m map[string]json.RawMessage
+	if json.Unmarshal([]byte(content), &m) != nil {
+		return nil
+	}
+	for key := range m {
+		if closed(key) {
+			return fmt.Errorf("content의 %q는 쓸 수 없습니다: 블록 보관은 block_archive로만 하며 허용 목록이 열려 있어야 합니다", key)
+		}
+	}
+	return nil
 }
 
 func registerBlock(s *mcp.Server, bin string) {
@@ -82,7 +107,7 @@ func registerBlock(s *mcp.Server, bin string) {
 
 	register(s, &mcp.Tool{
 		Name:        "block_update",
-		Description: "Change the content of a Notion block: content takes the Notion block JSON, text replaces the rich text (with the block's current type). Give one of the two. To move a block to the trash use block_archive.",
+		Description: "Change the content of a Notion block: content takes the Notion block JSON, text replaces the rich text (with the block's current type). Give one of the two. To move a block to the trash use block_archive — archived or in_trash inside content is refused.",
 	}, bin, func(in BlockUpdateInput) (call, error) {
 		id, err := need("id", in.ID)
 		if err != nil {
@@ -90,6 +115,9 @@ func registerBlock(s *mcp.Server, bin string) {
 		}
 		f := flags{}
 		if err := f.jsonFlag("content", in.Content, '{'); err != nil {
+			return call{}, err
+		}
+		if err := refuseArchiveInUpdate(in.Content, in.Type); err != nil {
 			return call{}, err
 		}
 		f.str("text", in.Text)
