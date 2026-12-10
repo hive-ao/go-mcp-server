@@ -269,3 +269,27 @@ func TestBlockedCommandErrorIsReturnedAsToolError(t *testing.T) {
 		t.Errorf("IsError=%v text=%q", res.IsError, text)
 	}
 }
+
+func TestAPIToolsRejectFlagInjectionAndBadMethods(t *testing.T) {
+	session := connect(t, newFakeM365CLI(t))
+	bad := []struct {
+		tool string
+		in   map[string]any
+	}{
+		{"api_get", map[string]any{"path": "--config"}},
+		{"api_get", map[string]any{"path": "me", "query": []string{"--agent"}}},
+		{"api_write", map[string]any{"method": "DELETE", "path": "me/x"}},
+		{"api_write", map[string]any{"method": "GET", "path": "me/x"}},
+		{"api_write", map[string]any{"method": "POST", "path": "-X"}},
+	}
+	for _, c := range bad {
+		res, text := callTool(t, session, c.tool, c.in)
+		if !res.IsError {
+			t.Errorf("%s %v must be refused, got %q", c.tool, c.in, text)
+		}
+	}
+	res, text := callTool(t, session, "api_write", map[string]any{"method": "patch", "path": "me/x", "body": "{}"})
+	if res.IsError || !strings.Contains(text, "-X PATCH") {
+		t.Errorf("lower-case method should normalize: IsError=%v %q", res.IsError, text)
+	}
+}
