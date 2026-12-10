@@ -8,8 +8,8 @@ import (
 	"log"
 	"os"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/hive-ao/go-mcp-server/services/gitlab-mcp/internal/config"
 	"github.com/hive-ao/go-mcp-server/services/gitlab-mcp/internal/tools"
