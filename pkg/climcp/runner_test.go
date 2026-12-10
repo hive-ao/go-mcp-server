@@ -92,3 +92,22 @@ func TestRun(t *testing.T) {
 		})
 	}
 }
+
+func TestWithAgentFlags(t *testing.T) {
+	cases := []struct{ in, want []string }{
+		{[]string{"a", "b"}, []string{"a", "b", "--agent", "--json"}},
+		{[]string{"a", "--", "-100", "x"}, []string{"a", "--agent", "--json", "--", "-100", "x"}},
+		{nil, []string{"--agent", "--json"}},
+	}
+	for _, c := range cases {
+		got := withAgentFlags(c.in)
+		if len(got) != len(c.want) {
+			t.Fatalf("withAgentFlags(%v) = %v, want %v", c.in, got, c.want)
+		}
+		for i := range got {
+			if got[i] != c.want[i] {
+				t.Fatalf("withAgentFlags(%v) = %v, want %v", c.in, got, c.want)
+			}
+		}
+	}
+}

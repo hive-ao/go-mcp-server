@@ -22,6 +22,7 @@ use (
 	./services/mariadb-mcp
 	./services/diskman-mcp
 	./services/sysman-mcp
+	./services/telegram-mcp
 	./services/sshman-mcp
 	./services/sqlite-mcp
 	./services/client-mcp

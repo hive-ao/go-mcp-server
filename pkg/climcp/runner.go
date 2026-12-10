@@ -58,7 +58,7 @@ type agentEnvelope struct {
 // agent-mode response envelope. It returns the envelope's data payload on
 // success, or an *AgentError when the CLI reports a structured failure.
 func Run(ctx context.Context, bin string, args []string) (json.RawMessage, error) {
-	full := append(append([]string{}, args...), "--agent", "--json")
+	full := withAgentFlags(args)
 
 	cmd := exec.CommandContext(ctx, bin, full...)
 	var stdout, stderr bytes.Buffer
@@ -82,4 +82,19 @@ func Run(ctx context.Context, bin string, args []string) (json.RawMessage, error
 	}
 
 	return env.Data, nil
+}
+
+// withAgentFlags appends "--agent" "--json" to args. When args has a "--"
+// terminator (used so a positional such as a negative chat id is not read as
+// a flag) the flags go before it, otherwise the CLI would take them as
+// positionals.
+func withAgentFlags(args []string) []string {
+	for i, a := range args {
+		if a == "--" {
+			full := append([]string{}, args[:i]...)
+			full = append(full, "--agent", "--json")
+			return append(full, args[i:]...)
+		}
+	}
+	return append(append([]string{}, args...), "--agent", "--json")
 }

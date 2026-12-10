@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-10 (telegram-mcp)
+- `services/telegram-mcp` 신설 — `telegram-cli`(봇 API + 계정 API/MTProto)를 `pkg/climcp`로 부르는 툴 29개(bot 18·user 7·`api`·`auth_status`·`auth_logout`·`profile_list`), `config schema|get|export|apply|verify`(비밀 칸 4개 `kind:secret`, `verify`는 `auth status`+`bot me`로 판정). `pkg/climcp` 러너가 `--` 앞에 `--agent --json`을 넣어 음수 chat id를 넘긴다. 상세는 `changelog/20261210.md`.
+
 ## 2026-12-10 (apple-mcp)
 - `services/apple-mcp` 신설 — `apple-cli`(맥 Mail·Notes·Calendar·iCloud 드라이브)를 `pkg/climcp`로 부르는 툴 16개 + 항상-거부 삭제 스텁 4개, `config schema|get|export|apply|verify`(비밀 칸 없음, `verify`가 맥 권한 거절 시 `ok:false`와 허용 안내). 상세는 `changelog/20261210.md`.
 
