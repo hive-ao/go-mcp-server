@@ -18,7 +18,9 @@ on:
 concurrency: { group: release, cancel-in-progress: false }
 
 env:
-  SERVICES: gitlab-mcp dooray-mcp git-mcp github-mcp grafana-mcp kafka-mcp slack-mcp ga4-mcp cloudflare-mcp aws-mcp quality-mcp mariadb-mcp diskman-mcp sysman-mcp sshman-mcp docker-mcp terraform-mcp sqlite-mcp client-mcp sonarqube-mcp youtube-mcp m365-mcp brave-mcp notion-mcp weather-mcp
+  SERVICES: gitlab-mcp dooray-mcp git-mcp github-mcp grafana-mcp kafka-mcp slack-mcp ga4-mcp cloudflare-mcp aws-mcp quality-mcp mariadb-mcp diskman-mcp sysman-mcp sshman-mcp docker-mcp terraform-mcp sqlite-mcp client-mcp sonarqube-mcp youtube-mcp m365-mcp brave-mcp notion-mcp weather-mcp google-mcp telegram-mcp
+  # 맥 전용 서비스 — linux 자산을 만들지 않는다(apple-cli가 맥 전용이라 linux 바이너리는 설치만 되고 실행이 실패한다)
+  DARWIN_ONLY_SERVICES: apple-mcp
 
 jobs:
   release:
@@ -71,8 +73,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          for svc in $SERVICES; do
-            for os in darwin linux; do
+          for svc in $SERVICES $DARWIN_ONLY_SERVICES; do
+            oses="darwin linux"
+            case " $DARWIN_ONLY_SERVICES " in *" $svc "*) oses="darwin" ;; esac
+            for os in $oses; do
               for arch in arm64 amd64; do
                 (cd "services/$svc" && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "../../dist/$svc-$os-$arch" ./cmd/)
               done
