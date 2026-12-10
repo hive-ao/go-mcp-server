@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -21,6 +22,59 @@ func newFakeCLI(t *testing.T, body string, code int) string {
 		t.Fatalf("failed to write fake CLI script: %v", err)
 	}
 	return path
+}
+
+// newFakeStderrCLI writes a shell script that prints body to stderr, nothing to
+// stdout, and exits with code — a CLI that reports its --agent error envelope on
+// standard error.
+func newFakeStderrCLI(t *testing.T, body string, code int) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "fake-cli")
+	script := "#!/bin/sh\ncat >&2 <<'EOF'\n" + body + "\nEOF\nexit " + strconv.Itoa(code) + "\n"
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatalf("failed to write fake CLI script: %v", err)
+	}
+	return path
+}
+
+func TestRun_ErrorEnvelopeOnStderr(t *testing.T) {
+	tests := []struct {
+		name       string
+		body       string
+		wantErrMsg string
+		wantPrefix string
+	}{
+		{
+			name:       "pretty-printed envelope",
+			body:       "{\n  \"status\": \"error\",\n  \"error\": {\n    \"code\": \"auth\",\n    \"message\": \"no token\"\n  }\n}",
+			wantErrMsg: "auth: no token",
+		},
+		{
+			name:       "stderr that is not an envelope keeps the exit failure",
+			body:       "boom",
+			wantPrefix: "fake-cli",
+		},
+		{
+			name:       "stderr JSON without a status is not an envelope",
+			body:       `{"level":"warn"}`,
+			wantPrefix: "fake-cli",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			bin := newFakeStderrCLI(t, tt.body, 2)
+			_, err := Run(context.Background(), bin, []string{"user", "me"})
+			if err == nil {
+				t.Fatal("Run() error = nil, want error")
+			}
+			if tt.wantErrMsg != "" && err.Error() != tt.wantErrMsg {
+				t.Errorf("Run() error = %q, want %q", err.Error(), tt.wantErrMsg)
+			}
+			if tt.wantPrefix != "" && !strings.Contains(err.Error(), "실행 실패") {
+				t.Errorf("Run() error = %q, want the exit failure", err.Error())
+			}
+		})
+	}
 }
 
 func TestRun(t *testing.T) {
