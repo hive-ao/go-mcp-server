@@ -34,6 +34,7 @@ go-mcp-server/
 | [`services/kafka-mcp`](./services/kafka-mcp) | `kafka-cli` (서브프로세스) | Kafka 클러스터·토픽·컨슈머 그룹 조회와 그룹 미가입 메시지 조회를 MCP 툴로 노출 (거의 전부 읽기 전용, `topic_delete`만 항상-거부 스텁) |
 | [`services/slack-mcp`](./services/slack-mcp) | `slack-cli` (서브프로세스) | Slack 채널·스레드·사용자 조회와 메시지 송신(전송·답글·DM)을 MCP 툴로 노출 (`message_delete`만 항상-거부 스텁) |
 | [`services/apple-mcp`](./services/apple-mcp) | `apple-cli` (서브프로세스, 맥 전용) | 맥 Mail·Notes·Calendar(osascript)와 iCloud 드라이브 조회·쓰기를 MCP 툴로 노출. 계정 키 없이 맥 권한(자동화·캘린더·파일)만 쓴다. 삭제 툴 4개(`mail_delete` 등)는 항상-거부 스텁 |
+| [`services/m365-mcp`](./services/m365-mcp) | `m365-cli` (서브프로세스) | Microsoft 365 메일·캘린더·To Do·OneDrive·OneNote와 범용 Graph `api`를 MCP 툴 53개로 노출 (보내기·초대 응답·공유 링크·덮어쓰기·`api` 쓰기는 기본 막힘, 삭제는 항상-거부 스텁) |
 | [`services/gitlab-webhook-mcp`](./services/gitlab-webhook-mcp) | GitLab 웹훅 (수신) | GitLab 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |
 | [`services/dooray-webhook-mcp`](./services/dooray-webhook-mcp) | Dooray 웹훅 (수신) | Dooray 프로젝트 웹훅 이벤트를 수집해 `list_events`/`wait_for_event`로 노출 |
 | [`services/github-poll-mcp`](./services/github-poll-mcp) | GitHub (폴링) | 이슈·PR·워크플로우 실행 변경을 폴링으로 수집해 `list_events`/`wait_for_event`로 노출 — 웹훅을 받을 수 없는 환경의 대안 |

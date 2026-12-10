@@ -48,6 +48,10 @@ type YAMLField struct {
 	// Int marks a field the original CLI reads as a YAML integer: the value
 	// must parse as an integer and is written as a number, not a string.
 	Int bool
+	// Section names the top-level mapping that holds the key when it is not
+	// in the default section (m365-cli keeps auth.refresh_token under "auth").
+	// Only LayoutFlat supports it.
+	Section string
 }
 
 func (f YAMLField) yamlKey() string {
@@ -159,10 +163,14 @@ func (y *YAMLConfig) defaultInSection(root *yaml.Node) bool {
 	return false
 }
 
-func (y *YAMLConfig) readProfile(n *yaml.Node) yamlProfile {
+func (y *YAMLConfig) readProfile(root, n *yaml.Node) yamlProfile {
 	p := yamlProfile{}
 	for _, f := range y.Fields {
-		if v := yamlFieldValue(n, f); v != "" {
+		base := n
+		if f.Section != "" {
+			base = YAMLMapGet(root, f.Section)
+		}
+		if v := yamlFieldValue(base, f); v != "" {
 			p[f.Key] = v
 		}
 	}
@@ -205,12 +213,12 @@ func (y *YAMLConfig) snapshot(root *yaml.Node) *yamlSnap {
 					continue
 				}
 				s.order = append(s.order, name)
-				s.profiles[name] = y.readProfile(n)
+				s.profiles[name] = y.readProfile(root, n)
 			}
 		}
 	}
 	if inSection {
-		if dp := y.readProfile(section); len(dp) > 0 {
+		if dp := y.readProfile(root, section); len(dp) > 0 {
 			s.order = append([]string{yamlDefaultProfile}, s.order...)
 			s.profiles[yamlDefaultProfile] = dp
 		}
@@ -477,6 +485,10 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 		if name == yamlDefaultProfile && inSection {
 			section := YAMLMapGet(root, "default")
 			for _, f := range y.Fields {
+				if f.Section != "" {
+					YAMLMapDel(YAMLMapGet(root, f.Section), f.yamlKey())
+					continue
+				}
 				YAMLMapDel(section, f.yamlKey())
 			}
 			continue
@@ -496,6 +508,14 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 			nv := d.profiles[name][f.Key]
 			if old != nil && old[f.Key] == nv {
 				continue
+			}
+			target := target
+			if f.Section != "" {
+				if nv == "" {
+					YAMLMapDel(YAMLMapGet(root, f.Section), f.yamlKey())
+					continue
+				}
+				target = YAMLMapEnsure(root, f.Section)
 			}
 			switch {
 			case nv == "":

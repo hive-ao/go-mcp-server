@@ -27,6 +27,7 @@ use (
 	./services/client-mcp
 	./services/quality-mcp
 	./services/slack-mcp
+	./services/m365-mcp
 	./services/sonarqube-mcp
 	./services/terraform-mcp
 	./services/youtube-mcp

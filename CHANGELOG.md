@@ -3,6 +3,9 @@
 ## 2026-12-10 (apple-mcp)
 - `services/apple-mcp` 신설 — `apple-cli`(맥 Mail·Notes·Calendar·iCloud 드라이브)를 `pkg/climcp`로 부르는 툴 16개 + 항상-거부 삭제 스텁 4개, `config schema|get|export|apply|verify`(비밀 칸 없음, `verify`가 맥 권한 거절 시 `ok:false`와 허용 안내). 상세는 `changelog/20261210.md`.
 
+## 2026-12-10 (m365-mcp)
+- 새 `m365-mcp` — `m365-cli` 명령마다 툴(메일·캘린더·To Do·OneDrive·OneNote·`api_get`/`api_write`·`auth_status`, 48개)과 삭제 항상-거부 스텁 5개. 되돌릴 수 없는 명령은 CLI 허용 목록을 따른다. 하이브 설정 표준 `config`는 `client_id`·`client_secret`·`tenant`·`refresh_token`을 다루고, 리프레시 토큰 회전은 `verify`의 `detail.refresh_token_rotated`로 알리고 `export`가 현재 값을 돌려준다. `pkg/climcp` YAML 어댑터에 `default` 밖 섹션의 칸(`YAMLField.Section`)을 더했다. 상세는 `changelog/20261210.md`.
+
 ## 2026-12-09 (SDK 공개 — 토큰 제거)
 - `ci.yml`·`release.yml`에서 `GOPRIVATE`·`SDK_GITHUB_TOKEN` git 인증 단계 제거. 토큰·GOPRIVATE 없이 SDK 의존 모듈(`dooray-webhook-mcp`) 빌드 확인. `.gitlab-ci.yml`은 그대로.
 
@@ -11,6 +14,7 @@
 
 ## 2026-11-22 (런타임 설정 env HIVE_CLI_CONFIG)
 - aws·cloudflare·dooray·github·gitlab·grafana·kafka·mariadb·slack·sonarqube `*-mcp`가 환경 변수 `HIVE_CLI_CONFIG`(config apply JSON)를 시작할 때 한 번 메모리에서 YAML로 바꿔 원본 CLI에 `<NAME>_CLI_CONFIG_DATA`로 넘긴다(디스크에 쓰지 않음). 이때 `config get|export|apply|verify`는 종료 코드 2, `config schema`는 `env_config:true`. `pkg/climcp`에 `Render`(파일 없이 YAML 바이트)·`ApplyRuntimeConfig`를 더했다. 상세는 `changelog/20261122.md`.
+
 
 ## 2026-11-07 (slack-mcp config 도움말)
 - `slack-mcp config schema`의 봇 토큰 도움말에서 `xoxb-…`를 없애(「xoxb로 시작하는 봇 토큰」) 릴리스 금지 문자열 검사(`xox[abprs]-`)에 걸리지 않게 했다. 시험이 스키마에 그 패턴이 없음을 지킨다. 상세는 `changelog/20261107.md`.
