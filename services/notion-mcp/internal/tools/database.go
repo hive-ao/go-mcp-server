@@ -3,12 +3,6 @@
 package tools
 
 import (
-	"bytes"
-	"encoding/json"
-	"fmt"
-	"sort"
-	"strings"
-
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -53,28 +47,7 @@ type DatabaseUpdateInput struct {
 	ID          string `json:"id" jsonschema:"database ID"`
 	Title       string `json:"title,omitempty" jsonschema:"new title"`
 	Description string `json:"description,omitempty" jsonschema:"new description"`
-	Properties  string `json:"properties,omitempty" jsonschema:"property schema changes as a JSON object; setting a property to null removes that property and its values from every row"`
-}
-
-// refuseNullProperty refuses a schema change that sets a property to null: the
-// Notion API removes the property and its values from every row, and notion-cli
-// has no allow-list gate for it, so the wrapper keeps it closed.
-func refuseNullProperty(properties string) error {
-	var m map[string]json.RawMessage
-	if json.Unmarshal([]byte(properties), &m) != nil {
-		return nil
-	}
-	names := make([]string, 0, len(m))
-	for name, v := range m {
-		if string(bytes.TrimSpace(v)) == "null" {
-			names = append(names, name)
-		}
-	}
-	if len(names) == 0 {
-		return nil
-	}
-	sort.Strings(names)
-	return fmt.Errorf("속성 삭제는 지원하지 않습니다(%s): 속성을 지우면 모든 행의 그 값이 함께 사라지는 되돌릴 수 없는 작업입니다. 노션에서 사람이 직접 지워야 합니다", strings.Join(names, ", "))
+	Properties  string `json:"properties,omitempty" jsonschema:"property schema changes as a JSON object; setting a property to null removes that property and its values from every row (closed by default: needs the allow-list entry \"database update --remove-property\")"`
 }
 
 func registerDatabase(s *mcp.Server, bin string) {
@@ -144,7 +117,7 @@ func registerDatabase(s *mcp.Server, bin string) {
 
 	register(s, &mcp.Tool{
 		Name:        "database_update",
-		Description: "Change the title, description or property schema of a Notion database (add or rename properties, edit select options). Removing a property is refused: it would drop the property's values from every row, so a person must remove it in Notion.",
+		Description: "Change the title, description or property schema of a Notion database (add or rename properties, edit select options). Setting a property to null removes it and its values from every row — closed by default: it runs only if the person listed \"database update --remove-property\" under notion-cli in ~/.config/hive-cli/allow.yaml (the CLI answers not_allowed otherwise) — never edit that file yourself.",
 	}, bin, func(in DatabaseUpdateInput) (call, error) {
 		id, err := need("id", in.ID)
 		if err != nil {
@@ -154,9 +127,6 @@ func registerDatabase(s *mcp.Server, bin string) {
 		f.str("title", in.Title)
 		f.str("description", in.Description)
 		if err := f.jsonFlag("properties", in.Properties, '{'); err != nil {
-			return call{}, err
-		}
-		if err := refuseNullProperty(in.Properties); err != nil {
 			return call{}, err
 		}
 		return call{args: append([]string{"database", "update"}, f...), positional: []string{id}}, nil

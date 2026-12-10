@@ -36,6 +36,18 @@ case "$FAKE_MODE" in
   garbage)
     echo 'not json'
     exit 1 ;;
+  nullgate)
+    # like notion-cli: a null property needs the allow-list entry (ALLOW_NULL=1 stands for it)
+    for a in "$@"; do
+      case "$a" in
+        --properties=*null*)
+          if [ "$ALLOW_NULL" != "1" ]; then
+            echo '{"status":"error","error":{"code":"not_allowed","message":"notion-cli database update --remove-property는 기본으로 막혀 있습니다"}}' >&2
+            exit 7
+          fi
+          printf '%s' "${a#--properties=}" > "$SENT_FILE" ;;
+      esac
+    done ;;
 esac
 echo '{"status":"success","data":{"ok":true}}'
 `
@@ -337,7 +349,6 @@ func TestTools_RejectedInputNeverRunsTheCLI(t *testing.T) {
 		{"an empty id", "page_get", map[string]any{"id": "  "}, "id가 비어"},
 		{"an empty comment", "comment_create", map[string]any{"text": "", "page": "p"}, "text가 비어"},
 		{"an empty api path", "api", map[string]any{"path": ""}, "path가 비어"},
-		{"removing a database property", "database_update", map[string]any{"id": "d", "properties": `{"Old":null,"Keep":{"name":"K"}}`}, "속성 삭제"},
 		{"archiving a block through block_update content", "block_update", map[string]any{"id": "b", "content": `{"archived":true}`}, "block_archive"},
 		{"trashing a block through block_update content", "block_update", map[string]any{"id": "b", "content": `{"paragraph":{},"in_trash":true}`}, "block_archive"},
 		{"archiving a block through block_update type", "block_update", map[string]any{"id": "b", "text": "x", "type": "archived"}, "block_archive"},
@@ -542,4 +553,73 @@ func TestListProfiles_BrokenYAMLDoesNotEchoTheContent(t *testing.T) {
 	if strings.Contains(err.Error(), "SECRET-VALUE") {
 		t.Errorf("the error echoes the configuration: %v", err)
 	}
+}
+
+// database_update no longer refuses a null property itself: the CLI's allow list
+// ("database update --remove-property") decides, and its not_allowed answer reaches the agent.
+func TestDatabaseUpdate_NullPropertyIsLeftToTheCLIAllowList(t *testing.T) {
+	props := `{"Old":null,"Keep":{"name":"K"}}`
+
+	t.Run("closed: the CLI's not_allowed comes back and nothing is sent", func(t *testing.T) {
+		h := newHarness(t)
+		sent := filepath.Join(t.TempDir(), "sent")
+		t.Setenv("FAKE_MODE", "nullgate")
+		t.Setenv("SENT_FILE", sent)
+		t.Setenv("ALLOW_NULL", "")
+		res := h.call(t, "database_update", map[string]any{"id": "d", "properties": props})
+		if !res.IsError {
+			t.Fatal("IsError = false, want true")
+		}
+		msg := text(t, res)
+		if !strings.Contains(msg, "not_allowed") || !strings.Contains(msg, "database update --remove-property") {
+			t.Errorf("error = %q, want not_allowed and the allow-list entry name", msg)
+		}
+		if _, err := os.Stat(sent); err == nil {
+			t.Error("the null property was sent although the CLI refused")
+		}
+	})
+
+	t.Run("open: the null property reaches the CLI", func(t *testing.T) {
+		h := newHarness(t)
+		sent := filepath.Join(t.TempDir(), "sent")
+		t.Setenv("FAKE_MODE", "nullgate")
+		t.Setenv("SENT_FILE", sent)
+		t.Setenv("ALLOW_NULL", "1")
+		res := h.call(t, "database_update", map[string]any{"id": "d", "properties": props})
+		if res.IsError {
+			t.Fatalf("IsError = true: %s", text(t, res))
+		}
+		b, err := os.ReadFile(sent)
+		if err != nil || !strings.Contains(string(b), `"Old":null`) {
+			t.Errorf("sent = %q (%v), want the null property", b, err)
+		}
+	})
+
+	t.Run("no null: an ordinary schema change goes through", func(t *testing.T) {
+		h := newHarness(t)
+		t.Setenv("FAKE_MODE", "nullgate")
+		t.Setenv("SENT_FILE", filepath.Join(t.TempDir(), "sent"))
+		t.Setenv("ALLOW_NULL", "")
+		res := h.call(t, "database_update", map[string]any{"id": "d", "properties": `{"Keep":{"name":"K"}}`})
+		if res.IsError {
+			t.Fatalf("IsError = true: %s", text(t, res))
+		}
+	})
+}
+
+func TestDatabaseUpdate_DescriptionSaysItIsClosedByDefault(t *testing.T) {
+	h := newHarness(t)
+	list, err := h.session.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range list.Tools {
+		if tool.Name == "database_update" {
+			if !strings.Contains(tool.Description, "allow.yaml") || !strings.Contains(tool.Description, "--remove-property") {
+				t.Errorf("description = %q", tool.Description)
+			}
+			return
+		}
+	}
+	t.Fatal("database_update not registered")
 }
