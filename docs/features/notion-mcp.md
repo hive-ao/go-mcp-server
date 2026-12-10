@@ -17,7 +17,7 @@ AI가 Notion 워크스페이스의 페이지·블록·데이터베이스·댓글
 
 ## ⚠️ 확인할 것 (Brain Dump)
 
-- **오류 봉투는 표준 오류로 나온다.** `notion-cli`는 `--agent` 실패를 stderr에 쓴다. 그래서 `internal/tools/run.go`의 실행기가 stdout→stderr 순으로 봉투를 읽는다(`climcp.Run`은 stdout만 읽는다). `config verify`는 `climcp.Run`을 쓰므로 실패 메시지에 stderr 원문(JSON)이 그대로 실린다.
+- **오류 봉투는 표준 오류로 나온다.** `notion-cli`는 `--agent` 실패를 stderr에 쓴다. `internal/tools/run.go`의 실행기와 `climcp.Run`(`config verify`가 쓴다)이 모두 stdout→stderr 순으로 봉투를 읽는다.
 - **자유 텍스트(검색어·댓글)는 `--` 뒤로 넘긴다.** `-draft` 같은 글이 플래그로 읽히지 않게 `--agent --json`을 `--` 앞에 둔다. `climcp.Run`은 뒤에 붙여 쓸 수 없어 이 서비스가 실행기를 따로 둔다(`brave-mcp`도 같다).
 - **JSON 인자는 종류를 확인하고 넘긴다.** CLI는 `@파일`·`-`를 파일·표준 입력으로 읽으므로, 객체(`{`)·배열(`[`)인지 보지 않고 넘기면 에이전트가 로컬 파일을 읽게 할 수 있다.
 - **`database_update`의 속성 삭제(`null`)는 MCP가 거절한다.** CLI에는 이를 막는 허용 목록 문이 없다 — CLI 쪽에 문을 두는 것이 맞고, 생기면 이 거절을 CLI 위임으로 바꾼다.

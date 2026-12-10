@@ -68,10 +68,16 @@ func Run(ctx context.Context, bin string, args []string) (json.RawMessage, error
 
 	var env agentEnvelope
 	if err := json.Unmarshal(stdout.Bytes(), &env); err != nil {
-		if runErr != nil {
+		// A CLI may write its error envelope to standard error (notion-cli,
+		// brave-cli): stdout is then empty and the envelope is on stderr.
+		var fromStderr agentEnvelope
+		if json.Unmarshal(stderr.Bytes(), &fromStderr) == nil && fromStderr.Status != "" {
+			env = fromStderr
+		} else if runErr != nil {
 			return nil, fmt.Errorf("%s 실행 실패: %w (stderr: %s)", bin, runErr, stderr.String())
+		} else {
+			return nil, fmt.Errorf("%s 응답을 파싱할 수 없습니다: %w", bin, err)
 		}
-		return nil, fmt.Errorf("%s 응답을 파싱할 수 없습니다: %w", bin, err)
 	}
 
 	if env.Status == "error" {
