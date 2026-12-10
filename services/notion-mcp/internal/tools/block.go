@@ -49,21 +49,36 @@ type BlockUpdateInput struct {
 // The Notion API archives a block through the top-level archived (or in_trash)
 // field of the same PATCH that edits its content, so content or type naming one
 // of them would get around the allow list that closes block_archive.
+//
+// The keys are compared without case and without surrounding blanks, and a
+// content that cannot be read as a JSON object is refused instead of let
+// through: a reader further down the chain (a struct decoder is case-blind)
+// must not be able to see an archive field that this check did not.
 func refuseArchiveInUpdate(content, typ string) error {
-	closed := func(key string) bool { return key == "archived" || key == "in_trash" }
-	if closed(strings.TrimSpace(typ)) {
+	if isArchiveKey(typ) {
 		return fmt.Errorf("type %q는 쓸 수 없습니다: 블록 보관은 block_archive로만 하며 허용 목록이 열려 있어야 합니다", typ)
 	}
-	var m map[string]json.RawMessage
-	if json.Unmarshal([]byte(content), &m) != nil {
+	content = strings.TrimSpace(content)
+	if content == "" {
 		return nil
 	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(content), &m); err != nil {
+		return fmt.Errorf("content를 JSON 객체로 읽지 못해 보관 여부를 확인할 수 없습니다: %w", err)
+	}
 	for key := range m {
-		if closed(key) {
+		if isArchiveKey(key) {
 			return fmt.Errorf("content의 %q는 쓸 수 없습니다: 블록 보관은 block_archive로만 하며 허용 목록이 열려 있어야 합니다", key)
 		}
 	}
 	return nil
+}
+
+// isArchiveKey reports whether a top-level key of a block PATCH body is one of
+// the fields that move a block to the trash.
+func isArchiveKey(key string) bool {
+	k := strings.TrimSpace(key)
+	return strings.EqualFold(k, "archived") || strings.EqualFold(k, "in_trash")
 }
 
 func registerBlock(s *mcp.Server, bin string) {

@@ -341,6 +341,12 @@ func TestTools_RejectedInputNeverRunsTheCLI(t *testing.T) {
 		{"archiving a block through block_update content", "block_update", map[string]any{"id": "b", "content": `{"archived":true}`}, "block_archive"},
 		{"trashing a block through block_update content", "block_update", map[string]any{"id": "b", "content": `{"paragraph":{},"in_trash":true}`}, "block_archive"},
 		{"archiving a block through block_update type", "block_update", map[string]any{"id": "b", "text": "x", "type": "archived"}, "block_archive"},
+		{"archiving with another letter case", "block_update", map[string]any{"id": "b", "content": `{"Archived":true}`}, "block_archive"},
+		{"trashing with another letter case", "block_update", map[string]any{"id": "b", "content": `{"IN_TRASH":true}`}, "block_archive"},
+		{"archiving with an escaped key", "block_update", map[string]any{"id": "b", "content": `{"archived":true}`}, "block_archive"},
+		{"archiving with a blank around the key", "block_update", map[string]any{"id": "b", "content": `{" archived ":true}`}, "block_archive"},
+		{"archiving after a duplicate key", "block_update", map[string]any{"id": "b", "content": `{"archived":false,"archived":true}`}, "block_archive"},
+		{"archiving through the type with another letter case", "block_update", map[string]any{"id": "b", "text": "x", "type": "In_Trash"}, "block_archive"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -354,6 +360,35 @@ func TestTools_RejectedInputNeverRunsTheCLI(t *testing.T) {
 			}
 			if _, err := os.Stat(h.argvFile); !os.IsNotExist(err) {
 				t.Errorf("the CLI ran although the input was rejected (stat err = %v)", err)
+			}
+		})
+	}
+}
+
+// refuseArchiveInUpdate는 읽지 못한 content를 통과시키지 않고(fail-closed), 정상 편집은 막지 않는다.
+func TestRefuseArchiveInUpdate(t *testing.T) {
+	cases := []struct {
+		name         string
+		content, typ string
+		refuse       bool
+	}{
+		{"a plain edit", `{"paragraph":{"rich_text":[]}}`, "", false},
+		{"a text edit", "", "paragraph", false},
+		{"a key that only starts like an archive field", `{"archived_note":{}}`, "", false},
+		{"surrounding whitespace is fine", "  \n{\"paragraph\":{}}\t", "", false},
+		{"an unreadable content is refused", `{"paragraph":`, "", true},
+		{"a content that is not an object is refused", `["archived"]`, "", true},
+		{"an archive key is refused", `{"archived":true}`, "", true},
+		{"an archive key in other letter case is refused", `{"Archived":true}`, "", true},
+		{"a trash key is refused", `{"in_trash":true}`, "", true},
+		{"a trash type is refused", "", "in_trash", true},
+		{"an archive type with blanks is refused", "", " ARCHIVED ", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := refuseArchiveInUpdate(tc.content, tc.typ)
+			if (err != nil) != tc.refuse {
+				t.Errorf("refuseArchiveInUpdate(%q, %q) error = %v, want refuse = %v", tc.content, tc.typ, err, tc.refuse)
 			}
 		})
 	}
