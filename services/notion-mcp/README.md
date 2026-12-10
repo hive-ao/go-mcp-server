@@ -60,6 +60,7 @@ CLI 명령마다 툴 하나다(`internal/tools/register_test.go`의 `cliCommands
 
 - `page_archive`·`block_archive`·`database_archive`(노션 휴지통으로 보냄)는 CLI의 허용 목록(`~/.config/hive-cli/allow.yaml`의 `notion-cli` 아래 `page archive` 등)에 사람이 적어야 실행된다. 막혀 있으면 CLI의 `not_allowed` 오류가 그대로 돌아온다. `*_restore`는 열려 있다.
 - `api`의 POST·PUT·PATCH는 같은 파일의 `api POST`처럼 적혀 있을 때만, DELETE는 열리지 않는다. `search`·`database_query`는 POST지만 읽기라 허용 목록 없이 쓴다.
+- `block_update`로 `content`에 `archived`·`in_trash`를 실어 보관하는 길도 막혀 있다 — 보관은 `block_archive`로만 한다.
 - `database_update`가 속성을 `null`로 두어 지우는 것은 이 서버가 거절한다 — 모든 행의 그 값이 함께 사라지는 되돌릴 수 없는 작업이라 사람이 노션에서 직접 한다.
 
 ## 하이브 설정 표준 (`config` 명령)
