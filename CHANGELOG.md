@@ -1,6 +1,7 @@
 # CHANGELOG
 
-## 2026-12-10 (brave-mcp)
+## 2026-12-10 (brave-mcp·notion-mcp)
+- 새 notion-mcp(notion-cli를 감싸는 MCP, 툴 28개)와 하이브 설정 표준 config 추가. 보관(archive) 3종·`api` 쓰기는 CLI 허용 목록이 열어야 실행되고 `block_update`로 보관하는 길도 막았다. Makefile·ci.yml·.gitlab-ci.yml의 등록 줄이 `notion-mcpservices/…`로 붙어 있던 것을 바로잡음
 - 새 brave-mcp(brave-cli를 감싸는 읽기 전용 MCP, 툴 11개)와 하이브 설정 표준 config, pkg/climcp에 LayoutRoot(키가 문서 최상위인 설정) 추가
 
 ## 2026-12-10 (telegram-mcp)
