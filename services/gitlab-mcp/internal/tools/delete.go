@@ -49,11 +49,13 @@ type IssueCommentDeleteInput struct {
 	NoteID   int    `json:"note_id" jsonschema:"comment (note) ID"`
 }
 
-// DiscussionDeleteInput is the input for the discussion_delete tool (always refused).
+// DiscussionDeleteInput is the input for the discussion_delete tool.
 type DiscussionDeleteInput struct {
+	climcp.ProfileInput
 	Project      string `json:"project,omitempty" jsonschema:"GitLab project path (group/project)"`
 	MRIID        int    `json:"mr_iid" jsonschema:"merge request IID"`
 	DiscussionID string `json:"discussion_id" jsonschema:"discussion ID"`
+	NoteID       int    `json:"note_id" jsonschema:"note ID inside the discussion to delete"`
 }
 
 // LabelDeleteInput is the input for the label_delete tool (always refused).
@@ -123,10 +125,13 @@ func registerDelete(s *mcp.Server, bin string) {
 		return append(args, "--", strconv.Itoa(in.IssueIID), strconv.Itoa(in.NoteID))
 	})
 
-	climcp.RegisterRefusedTool[DiscussionDeleteInput](s, &mcp.Tool{
+	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "discussion_delete",
-		Description: "Delete an inline code-review discussion on a GitLab merge request (always refused — irreversible, requires a human)",
-	}, "discussion delete는 지원하지 않습니다: 코드리뷰 댓글 삭제는 되돌릴 수 없는 작업입니다. 사람이 GitLab 웹 UI에서 직접 삭제해야 합니다")
+		Description: "Delete one note of an inline code-review discussion on a GitLab merge request (irreversible)" + closedNote,
+	}, bin, func(in DiscussionDeleteInput) []string {
+		args := appendStr([]string{"discussion", "delete"}, "--project", in.Project)
+		return append(args, "--", strconv.Itoa(in.MRIID), in.DiscussionID, strconv.Itoa(in.NoteID))
+	})
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "label_delete",

@@ -51,6 +51,14 @@ type PRCommentDeleteInput struct {
 	CommentID int64  `json:"comment_id" jsonschema:"conversation comment ID to delete"`
 }
 
+// PRReviewDeleteInput is the input for the pr_review_delete tool.
+type PRReviewDeleteInput struct {
+	climcp.ProfileInput
+	Repo      string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
+	Number    int    `json:"number" jsonschema:"pull request number"`
+	CommentID int64  `json:"comment_id" jsonschema:"inline review comment ID to delete (from pr_review_list)"`
+}
+
 // PRDeleteInput is the input for the pr_delete tool (always refused).
 type PRDeleteInput struct {
 	Repo   string `json:"repo,omitempty" jsonschema:"repository (owner/repo)"`
@@ -95,6 +103,14 @@ func registerDelete(s *mcp.Server, bin string) {
 		Description: "Delete a conversation comment on a GitHub pull request (irreversible)" + closedNote,
 	}, bin, func(in PRCommentDeleteInput) []string {
 		args := appendStr([]string{"pr", "comment", "delete"}, "--repo", in.Repo)
+		return append(args, "--", strconv.Itoa(in.Number), strconv.FormatInt(in.CommentID, 10))
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "pr_review_delete",
+		Description: "Delete an inline code-review comment on a GitHub pull request (irreversible)" + closedNote,
+	}, bin, func(in PRReviewDeleteInput) []string {
+		args := appendStr([]string{"pr", "review", "delete"}, "--repo", in.Repo)
 		return append(args, "--", strconv.Itoa(in.Number), strconv.FormatInt(in.CommentID, 10))
 	})
 
