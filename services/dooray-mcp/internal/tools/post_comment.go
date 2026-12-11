@@ -43,6 +43,7 @@ type PostCommentDeleteInput struct {
 func registerPostComment(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "post_comment_list",
+		Annotations: readOnly,
 		Description: "List comments on a Dooray task",
 	}, bin, func(in PostCommentListInput) []string {
 		args := []string{"post", "comment", "list", in.ID, "--project", in.Project}
@@ -53,6 +54,7 @@ func registerPostComment(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "post_comment_get",
+		Annotations: readOnly,
 		Description: "Show a single comment on a Dooray task",
 	}, bin, func(in PostCommentGetInput) []string {
 		return []string{"post", "comment", "get", in.ID, in.LogID, "--project", in.Project}

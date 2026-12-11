@@ -3,8 +3,8 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // PostListInput is the input for the post_list tool.
@@ -77,6 +77,7 @@ type PostWorkflowInput struct {
 func registerPost(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "post_list",
+		Annotations: readOnly,
 		Description: "List Dooray tasks (posts) in a project — results show the workflow name only, use workflow_list to resolve workflow IDs for filtering or post_workflow",
 	}, bin, func(in PostListInput) []string {
 		args := []string{"post", "list", "--project", in.Project}
@@ -102,6 +103,7 @@ func registerPost(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "post_get",
+		Annotations: readOnly,
 		Description: "Show a Dooray task's details — the workflow field is a name only, use workflow_list to resolve its ID for post_workflow",
 	}, bin, func(in PostGetInput) []string {
 		return []string{"post", "get", in.ID, "--project", in.Project}
@@ -140,7 +142,7 @@ func registerPost(s *mcp.Server, bin string) {
 	})
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
-		Name: "post_children", Description: "List a Dooray task's direct child tasks without changing the parent-child relationship",
+		Name: "post_children", Annotations: readOnly, Description: "List a Dooray task's direct child tasks without changing the parent-child relationship",
 	}, bin, func(in PostGetInput) []string {
 		return []string{"post", "children", in.ID, "--project", in.Project}
 	})

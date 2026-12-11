@@ -3,8 +3,8 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // DriveListInput is the input for the drive_list tool.
@@ -146,6 +146,7 @@ func driveTarget(args []string, driveID, project string) []string {
 func registerDrive(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "drive_list",
+		Annotations: readOnly,
 		Description: "List Dooray drives visible to the token owner",
 	}, bin, func(in DriveListInput) []string {
 		args := []string{"drive", "list"}
@@ -157,6 +158,7 @@ func registerDrive(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "drive_get",
+		Annotations: readOnly,
 		Description: "Show a Dooray drive's details, including its members",
 	}, bin, func(in DriveGetInput) []string {
 		return []string{"drive", "get", in.DriveID}
@@ -164,6 +166,7 @@ func registerDrive(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "drive_changes",
+		Annotations: readOnly,
 		Description: "List a Dooray drive's file changes since a cursor (revision) — for polling, not for browsing; use drive_file_list to browse",
 	}, bin, func(in DriveChangesInput) []string {
 		args := []string{"drive", "changes", in.DriveID}
@@ -175,6 +178,7 @@ func registerDrive(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "drive_file_list",
+		Annotations: readOnly,
 		Description: "List files/folders directly under a Dooray drive folder (omit parent for the drive root)",
 	}, bin, func(in DriveFileListInput) []string {
 		args := driveTarget([]string{"drive", "file", "list"}, in.DriveID, in.Project)
@@ -188,6 +192,7 @@ func registerDrive(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "drive_file_get",
+		Annotations: readOnly,
 		Description: "Show a Dooray drive file's metadata",
 	}, bin, func(in DriveFileGetInput) []string {
 		return []string{"drive", "file", "get", in.FileID}
@@ -207,6 +212,7 @@ func registerDrive(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLIToolWithOutputFile(s, &mcp.Tool{
 		Name:        "drive_file_download",
+		Annotations: readOnly,
 		Description: "Download a Dooray drive file's content — the result's content_base64 field carries the file bytes",
 	}, bin, func(in DriveFileDownloadInput) []string {
 		return []string{"drive", "file", "download", in.FileID}
@@ -263,6 +269,7 @@ func registerDrive(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "drive_shared_link_list",
+		Annotations: readOnly,
 		Description: "List shared links created on a Dooray drive file",
 	}, bin, func(in DriveSharedLinkListInput) []string {
 		args := []string{"drive", "shared-link", "list", in.FileID}
@@ -271,6 +278,7 @@ func registerDrive(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "drive_shared_link_get",
+		Annotations: readOnly,
 		Description: "Show a Dooray drive file's shared link details",
 	}, bin, func(in DriveSharedLinkGetInput) []string {
 		return []string{"drive", "shared-link", "get", in.FileID, in.LinkID}

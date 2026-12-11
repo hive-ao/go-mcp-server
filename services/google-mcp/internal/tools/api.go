@@ -76,7 +76,7 @@ func profileArgs(p climcp.ProfileInput, args []string) []string {
 func registerAPI(s *mcp.Server, bin string) {
 	reg(s, bin, "auth_status", "Show the sign-in state (OAuth client, whether a refresh token exists). No network call and no token values. Signing in (google-cli auth login) needs a browser, so a person does it", func(AuthStatusInput) []string { return []string{"auth", "status"} })
 
-	mcp.AddTool(s, &mcp.Tool{Name: "api_get", Description: "Call a Google Workspace REST API (Gmail, Chat, Calendar, Drive, Keep) with GET — the escape hatch for what the other tools do not cover; returns the JSON response"},
+	mcp.AddTool(s, &mcp.Tool{Name: "api_get", Annotations: annotationsFor("api_get"), Description: "Call a Google Workspace REST API (Gmail, Chat, Calendar, Drive, Keep) with GET — the escape hatch for what the other tools do not cover; returns the JSON response"},
 		func(ctx context.Context, _ *mcp.CallToolRequest, in APIGetInput) (*mcp.CallToolResult, any, error) {
 			args, err := apiArgs(in.API, in.Path, in.Query)
 			if err != nil {

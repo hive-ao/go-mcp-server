@@ -22,3 +22,8 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerProfile(s, bin)
 	registerDelete(s)
 }
+
+// readOnly marks tools that leave nothing behind outside the call (lists,
+// lookups, searches). MCP hosts may let them run without asking; tools that
+// send, create, change or delete never carry it.
+var readOnly = &mcp.ToolAnnotations{ReadOnlyHint: true}

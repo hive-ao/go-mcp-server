@@ -411,6 +411,7 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `messenger_send` | `messenger send` | 쓰기 (채널에 실제 메시지 발송, 되돌리기 어려움) |
 | `messenger_dm` | `messenger dm` | 쓰기 (1:1 메시지 실제 발송, 되돌리기 어려움) |
 | `messenger_channel_list` | `messenger channel list` | 읽기 |
+| `messenger_message_list` | `messenger message list` | 읽기 (2026-12-11, `dooray-cli` v0.11.0 이상 필요) |
 | `messenger_channel_members` | `messenger channel members` | 읽기 |
 | `profile_list` | `config profile list` | 읽기. 프로필 이름·호스트·기본 여부(토큰 없음) |
 | `member_me` | `member me` | 읽기 (일반 토큰, Admin API 불필요) |

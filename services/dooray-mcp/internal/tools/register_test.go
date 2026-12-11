@@ -32,6 +32,7 @@ func newFakeDoorayCLI(t *testing.T) string {
 case "$1 $2 $3" in
   "post get 1") echo '{"status":"success","data":{"taskNumber":"1","subject":"hello"}}' ;;
   "member search --name") echo "{\"status\":\"success\",\"data\":{\"args\":\"$*\"}}" ;;
+  "messenger message list") echo "{\"status\":\"success\",\"data\":{\"args\":\"$*\"}}" ;;
   "messenger channel list") echo "{\"status\":\"success\",\"data\":{\"args\":\"$*\"}}" ;;
   "drive file upload")
     last=""
@@ -105,9 +106,46 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 60
+		const wantCount = 61
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
+		}
+	})
+
+	t.Run("only read tools carry readOnlyHint", func(t *testing.T) {
+		listResult, err := session.ListTools(ctx, nil)
+		if err != nil {
+			t.Fatalf("ListTools() error: %v", err)
+		}
+		readOnly := map[string]bool{}
+		for _, tool := range listResult.Tools {
+			if tool.Annotations != nil && tool.Annotations.ReadOnlyHint {
+				readOnly[tool.Name] = true
+			}
+		}
+		for _, name := range []string{"messenger_message_list", "messenger_channel_list", "post_list", "post_get", "wiki_get", "member_search", "drive_file_download"} {
+			if !readOnly[name] {
+				t.Errorf("%s should carry readOnlyHint", name)
+			}
+		}
+		for _, name := range []string{"messenger_send", "messenger_dm", "post_create", "post_update", "post_delete", "post_done", "drive_file_upload", "tag_create", "post_comment_create", "post_comment_delete"} {
+			if readOnly[name] {
+				t.Errorf("%s must not carry readOnlyHint", name)
+			}
+		}
+	})
+
+	t.Run("messenger_message_list passes channel and the optional flags", func(t *testing.T) {
+		callResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name:      "messenger_message_list",
+			Arguments: map[string]any{"channel_id": "C1", "size": 5, "since": "2026-12-01T00:00:00Z"},
+		})
+		if err != nil {
+			t.Fatalf("CallTool() error: %v", err)
+		}
+		text := firstText(t, callResult)
+		if !strings.Contains(text, "messenger message list C1 --size 5 --since 2026-12-01T00:00:00Z") {
+			t.Errorf("unexpected CLI args: %s", text)
 		}
 	})
 

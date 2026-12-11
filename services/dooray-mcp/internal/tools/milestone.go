@@ -3,8 +3,8 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type MilestoneInput struct {
@@ -20,13 +20,13 @@ type MilestoneInput struct {
 }
 
 func registerMilestone(s *mcp.Server, bin string) {
-	climcp.RegisterCLITool(s, &mcp.Tool{Name: "milestone_list", Description: "List Dooray project stages; use IDs when filtering or assigning tasks"}, bin, func(in MilestoneInput) []string {
+	climcp.RegisterCLITool(s, &mcp.Tool{Name: "milestone_list", Annotations: readOnly, Description: "List Dooray project stages; use IDs when filtering or assigning tasks"}, bin, func(in MilestoneInput) []string {
 		args := []string{"milestone", "list", "--project", in.Project}
 		args = appendStr(args, "--status", in.Status)
 		args = appendInt(args, "--page", in.Page)
 		return appendInt(args, "--size", in.Size)
 	})
-	climcp.RegisterCLITool(s, &mcp.Tool{Name: "milestone_get", Description: "Get one Dooray project stage"}, bin, func(in MilestoneInput) []string {
+	climcp.RegisterCLITool(s, &mcp.Tool{Name: "milestone_get", Annotations: readOnly, Description: "Get one Dooray project stage"}, bin, func(in MilestoneInput) []string {
 		return []string{"milestone", "get", in.ID, "--project", in.Project}
 	})
 	climcp.RegisterCLITool(s, &mcp.Tool{Name: "milestone_create", Description: "Create a Dooray project stage"}, bin, func(in MilestoneInput) []string {

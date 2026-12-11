@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-11 (메신저 메시지 읽기·readOnlyHint)
+- `dooray-mcp`에 `messenger_message_list` 추가(60개 → 61개 툴, `dooray-cli messenger message list` 감쌈 — `DOORAY_CLI_VERSION` v0.11.0 이상 필요). dooray-mcp·google-mcp의 읽기 도구(목록·조회·검색)에 MCP 표준 주석 `readOnlyHint:true`를 달았다 — 쓰기·보내기·지우기 도구에는 달지 않는다(하이브 앱이 읽기 도구는 묻지 않고 부르게). 상세는 `changelog/20261211.md`.
+
 ## 2026-12-11 (비서 앱 MCP 7개 릴리스 패키지)
 - `release.yml`에 `PACKAGE_SERVICES`(google·m365·apple·notion·telegram·brave·weather)를 두고 그 서비스는 실행 파일 말고 tar.gz·deb·rpm(nfpm)·Homebrew formula(`<svc>.rb`)·`SHA256SUMS`도 같은 Release에 올린다(`scripts/release/package.sh`, 패키지는 Actions에서만). google·telegram을 빌드 목록에 더하고 apple-mcp는 맥 전용(darwin 2개). 탭 동기화는 로컬 `scripts/release/tap-sync.sh`(push 안 함), `make nfpm-install`. 상세는 `changelog/20261211.md`.
 

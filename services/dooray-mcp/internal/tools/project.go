@@ -3,8 +3,8 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // ProjectListInput is the input for the project_list tool.
@@ -26,6 +26,7 @@ type ProjectGetInput struct {
 func registerProject(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "project_list",
+		Annotations: readOnly,
 		Description: "List Dooray projects accessible to the configured token",
 	}, bin, func(in ProjectListInput) []string {
 		args := []string{"project", "list"}
@@ -39,6 +40,7 @@ func registerProject(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "project_get",
+		Annotations: readOnly,
 		Description: "Show a Dooray project's details",
 	}, bin, func(in ProjectGetInput) []string {
 		return []string{"project", "get", in.Code}

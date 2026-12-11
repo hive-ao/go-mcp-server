@@ -3,8 +3,8 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // TagListInput is the input for the tag_list tool.
@@ -50,6 +50,7 @@ type PostTagSetInput struct {
 func registerTag(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "tag_list",
+		Annotations: readOnly,
 		Description: "List a Dooray project's tags — use this to discover tag/group IDs for tag_get, post_tag_set, and tag_group_update",
 	}, bin, func(in TagListInput) []string {
 		args := []string{"tag", "list", "--project", in.Project}
@@ -60,6 +61,7 @@ func registerTag(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "tag_get",
+		Annotations: readOnly,
 		Description: "Show a Dooray tag's details",
 	}, bin, func(in TagGetInput) []string {
 		return []string{"tag", "get", in.TagID, "--project", in.Project}

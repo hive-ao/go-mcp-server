@@ -295,3 +295,29 @@ func TestAPIToolsRejectFlagInjectionAndBadMethods(t *testing.T) {
 		t.Errorf("lower-case method should normalize: IsError=%v %q", res.IsError, text)
 	}
 }
+
+func TestReadOnlyHintOnlyOnReadTools(t *testing.T) {
+	session := connect(t, newFakeGoogleCLI(t))
+	res, err := session.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("ListTools() error: %v", err)
+	}
+	seen := map[string]bool{}
+	for _, tool := range res.Tools {
+		seen[tool.Name] = true
+		hint := tool.Annotations != nil && tool.Annotations.ReadOnlyHint
+		if hint != readOnlyTools[tool.Name] {
+			t.Errorf("%s: readOnlyHint=%v, want %v", tool.Name, hint, readOnlyTools[tool.Name])
+		}
+		for _, verb := range []string{"send", "create", "update", "delete", "trash", "modify", "share", "mkdir", "upload", "copy", "move", "respond", "quick", "write", "empty"} {
+			if hint && strings.Contains(tool.Name, verb) {
+				t.Errorf("%s looks like a write tool but carries readOnlyHint", tool.Name)
+			}
+		}
+	}
+	for name := range readOnlyTools {
+		if !seen[name] {
+			t.Errorf("readOnlyTools lists %s, which is not a registered tool", name)
+		}
+	}
+}

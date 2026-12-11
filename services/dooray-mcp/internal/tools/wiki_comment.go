@@ -3,8 +3,8 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // WikiCommentListInput is the input for the wiki_comment_list tool.
@@ -32,6 +32,7 @@ type WikiCommentCreateInput struct {
 func registerWikiComment(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "wiki_comment_list",
+		Annotations: readOnly,
 		Description: "List comments on a Dooray wiki page",
 	}, bin, func(in WikiCommentListInput) []string {
 		args := []string{"wiki", "comment", "list", in.PageID}
@@ -42,6 +43,7 @@ func registerWikiComment(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "wiki_comment_get",
+		Annotations: readOnly,
 		Description: "Show a single comment on a Dooray wiki page",
 	}, bin, func(in WikiCommentGetInput) []string {
 		return []string{"wiki", "comment", "get", in.PageID, in.CommentID}

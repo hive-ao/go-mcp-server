@@ -3,8 +3,8 @@
 package tools
 
 import (
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // WikiListInput is the input for the wiki_list tool.
@@ -41,6 +41,7 @@ type WikiUpdateInput struct {
 func registerWiki(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "wiki_list",
+		Annotations: readOnly,
 		Description: "List Dooray wiki pages at a given level (siblings under the same parent)",
 	}, bin, func(in WikiListInput) []string {
 		args := []string{"wiki", "list", "--project", in.Project}
@@ -49,6 +50,7 @@ func registerWiki(s *mcp.Server, bin string) {
 
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "wiki_get",
+		Annotations: readOnly,
 		Description: "Show a Dooray wiki page's details",
 	}, bin, func(in WikiGetInput) []string {
 		return []string{"wiki", "get", in.PageID}

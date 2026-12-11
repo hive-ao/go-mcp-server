@@ -31,11 +31,38 @@ const blocked = " Blocked by default — runs only when a person lists the comma
 
 // reg registers one CLI-backed tool.
 func reg[In any](s *mcp.Server, bin, name, desc string, toArgs func(In) []string) {
-	climcp.RegisterCLITool(s, &mcp.Tool{Name: name, Description: desc}, bin, toArgs)
+	climcp.RegisterCLITool(s, &mcp.Tool{Name: name, Description: desc, Annotations: annotationsFor(name)}, bin, toArgs)
 }
 
 // regFile registers a tool for a CLI command that saves its result with
 // --output; the content comes back base64-encoded next to the CLI metadata.
 func regFile[In any](s *mcp.Server, bin, name, desc string, toArgs func(In) []string) {
-	climcp.RegisterCLIToolWithOutputFile(s, &mcp.Tool{Name: name, Description: desc}, bin, toArgs)
+	climcp.RegisterCLIToolWithOutputFile(s, &mcp.Tool{Name: name, Description: desc, Annotations: annotationsFor(name)}, bin, toArgs)
+}
+
+// readOnlyTools are the tools that leave nothing behind in the account (lists,
+// views, searches, downloads into the call result). MCP hosts may let them run
+// without asking. A tool that is unclear is left out, so it is treated as a
+// write.
+var readOnlyTools = map[string]bool{
+	"auth_status": true, "api_get": true,
+	"chat_space_list": true, "chat_space_view": true, "chat_member_list": true,
+	"chat_message_list": true, "chat_message_view": true,
+	"calendar_list": true, "calendar_event_list": true, "calendar_event_view": true, "calendar_freebusy": true,
+	"drive_about": true, "drive_list": true, "drive_view": true, "drive_drives": true,
+	"drive_permission_list": true, "drive_download": true, "drive_export": true,
+	"gmail_profile": true, "gmail_label_list": true, "gmail_label_view": true,
+	"gmail_message_list": true, "gmail_message_view": true, "gmail_message_attachments": true, "gmail_message_attachment": true,
+	"gmail_thread_list": true, "gmail_thread_view": true, "gmail_draft_list": true, "gmail_draft_view": true,
+	"keep_note_list": true, "keep_note_view": true, "keep_note_attachment": true,
+}
+
+var readOnlyAnnotations = &mcp.ToolAnnotations{ReadOnlyHint: true}
+
+// annotationsFor returns the read-only annotation for a read tool, nil otherwise.
+func annotationsFor(name string) *mcp.ToolAnnotations {
+	if readOnlyTools[name] {
+		return readOnlyAnnotations
+	}
+	return nil
 }
