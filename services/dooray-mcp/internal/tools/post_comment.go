@@ -72,6 +72,7 @@ func registerPostComment(s *mcp.Server, bin string) {
 		Name:        "post_comment_delete",
 		Description: "Delete a comment on a Dooray task. Irreversible — blocked by default by a guard: a human must allow it in ~/.config/hive-cli/allow.yaml (dooray-cli: [post comment delete]); otherwise the CLI's refusal is returned. Use the same profile that posted the comment.",
 	}, bin, func(in PostCommentDeleteInput) []string {
-		return []string{"post", "comment", "delete", in.ID, in.LogID, "--project", in.Project}
+		// 위치 인자는 `--` 뒤로 — 값이 "-"로 시작해도 플래그로 읽히지 않는다.
+		return []string{"post", "comment", "delete", "--project", in.Project, "--", in.ID, in.LogID}
 	})
 }

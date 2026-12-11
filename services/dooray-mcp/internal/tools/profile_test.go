@@ -78,7 +78,7 @@ func TestProfileInputBecomesGlobalFlag(t *testing.T) {
 		}
 	}
 	got = echoArgv(t, session, "post_comment_delete", map[string]any{"project": "P", "id": "1", "log_id": "L", "profile": "work"})
-	if !strings.HasPrefix(got, "--profile work post comment delete 1 L --project P") {
+	if !strings.HasPrefix(got, "--profile work post comment delete --project P --agent --json -- 1 L") {
 		t.Errorf("argv = %q, want post comment delete forwarded to the CLI", got)
 	}
 	got = echoArgv(t, session, "profile_list", map[string]any{})
