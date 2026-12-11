@@ -79,9 +79,34 @@ P1이 끝나면 계획자가 한다. go-platform-cli #f3ea4988(7개 CLI Release�
 - `tap-sync.sh`로 7개 formula를 탭 클론(이 저장소 옆 `../homebrew-tap` — `tap-sync.sh` 기본값, 없으면 클론)에 커밋하고 탭에 push한다. `brew install hive-ao/tap/weather-mcp`가 이 맥에서 깔리고(짝 `weather-cli`도 따라온다) `brew test`가 돈다.
 - 스크래치 하이브 데몬(실사용 `~/.hive` 아님)에서 카탈로그의 weather를 설치하고 설정 칸을 모두 비운 채 저장한 뒤 연결 확인(verify)까지 키 없이 끝까지 간다. 막히면 하이브 쪽 결함으로 적고 하이브 계획자에게 넘긴다.
 
+## P3 Linux 실기기 deb·rpm 설치 확인 (실행기 작업자)
+
+결정 09159f2f(12-11, 사람 「한다」): Linux 실행기에서 v0.16.0 weather-mcp deb·rpm을 설치하고 `--help`·`config verify`까지 확인한다.
+
+### 지금 (12-11 실측)
+
+- 받을 기계: 실행기 「윈도우 Tailscale」(b1c82bb4, WSL Ubuntu 26.04 LTS, linux/amd64, 이 저장소 체크아웃 `/home/syaku/.hive/projects/go-mcp-server`). `dpkg`·`sudo`는 있고 `rpm`·`rpm2cpio`·`weather-cli`·`weather-mcp`는 없다. 비밀번호 없는 sudo인지는 못 쟀다(세션의 `executor exec` 허용 목록이 sudo를 막는다).
+- 자산: v0.16.0의 `weather-mcp_0.16.0_amd64.deb`·`weather-mcp-0.16.0-1.x86_64.rpm`, 짝 CLI는 go-platform-cli `cli/weather/v0.1.0`의 `weather-cli_0.1.0_amd64.deb`·`weather-cli-0.1.0-1.x86_64.rpm`. 토큰 없이 `curl -fsSL https://github.com/<저장소>/releases/download/<태그>/<자산>`으로 받고 각 Release의 `SHA256SUMS`로 대조한다.
+- deb·rpm에는 의존성이 없다(P1 결정) — weather-mcp만 깔면 `config verify`가 부를 weather-cli가 없다. 그래서 짝 CLI 꾸러미를 함께 깐다.
+- `--help`는 없다(위 「지금」 끝 줄). 이 맥 brew 0.16.0 실측: `weather-mcp --help </dev/null`은 출력 없이 exit 0(stdio 서버가 떠 EOF에 끝남), `weather-mcp config verify`는 `{"ok":true,"message":"연결됨"}` exit 0. 그래서 사람이 말한 「`--help`」 자리는 기동 확인으로 본다: `config schema`가 스키마를 찍고, stdio로 `initialize`·`tools/list`를 보내면 도구 목록이 온다.
+
+### 완료 기준
+
+- deb: 실행기에서 `dpkg`로 weather-cli·weather-mcp deb를 설치하고(시스템 설치든 `--root` 대체 루트든), 깔린 weather-mcp가 `config schema`를 찍고, stdio `tools/list`에 weather 도구가 오고, 설정 없이 `config verify`가 「연결됨」 exit 0.
+- rpm: `rpm` 도구로 두 rpm을 설치하고(deb가 깐 `/usr/bin`과 겹치지 않게 대체 루트 허용) 같은 셋이 통과한다. `rpm` 도구는 apt `rpm` 꾸러미로 깔아도 된다 — 결정 09159f2f의 허락 범위다.
+- weather-cli 없이 weather-mcp만 둔 상태의 `config verify` 출력·exit를 그대로 메모에 남긴다(판정 아님 — 의존성 없는 꾸러미를 처음 깐 사람이 보는 메시지).
+- sudo가 비밀번호를 물으면 그 명령을 그 실행기에서 도는 `hive-terminal` 블록으로 사람에게 넘기고, 사람이 친 뒤 이어서 잰다.
+- 깐 꾸러미는 지우지 않고 남긴다 — 깐 것 목록을 메모에 적는다.
+- 코드 변경이 없어 커밋하지 않는다. 명령·출력 요지·exit를 done 메모에 적는다. 결함이 보이면 고치지 않고 재현 출력을 메모에 적는다 — 계획자가 후속 할일을 쓴다.
+
+### 범위 밖
+
+Intel 맥 실행, linux arm64, rpm 계열 배포판(Fedora 등) 실기기, 다른 5개 MCP의 deb·rpm.
+
 ## 진행 상태
 
 - [x] P1 MCP 패키징 #5d83d49d — 주제 브랜치 78942fc(8604926 옮김)·42c162a
 - [x] 릴리스(계획자) — 12-11 06:2x: 1번 공개 점검 통과(18커밋 작성자·커미터 syaku@naver.com, diff 144파일 회사 값·로컬 경로 0건), 42c162a `make build test` 36모듈 통과, `feat/assistant-mcp-release` push·PR #44(https://github.com/hive-ao/go-mcp-server/pull/44). main ff는 사람 승인(결정 dc3f7b51 「이번만 허용」) 뒤 12-11 08:0x에 push(8ca1eb3→42c162a, PR #44는 GitHub가 닫음). release run 48669196329 성공 — v0.16.0(https://github.com/hive-ao/go-mcp-server/releases/tag/v0.16.0)에 7개의 tar.gz·`.rb`, apple 뺀 6개의 deb·rpm, `SHA256SUMS`. 3번 #6a238e83 `todo`로 올림. 4번 메인 체크아웃 `main`(42c162a)으로 옮김·이 문서를 커밋 하나로 옮겨 실음. 5번 README·`release.yml` 머리 주석 현행화 — 72ae837로 origin main에 들어감(결정 fcc415df).
 - [x] P2 릴리스 확인·탭 — #6a238e83이 1·2번(자산 84개 토큰 없이 받기·SHA256SUMS·strings 0건)을 통과하고 짝 CLI Release가 없어 중단, 나머지를 #5533a2dd가 끝냄(12-11). go-platform-cli #f3ea4988이 CLI 7개 Release(`cli/<이름>/v0.1.0`)·탭 CLI formula를 낸 뒤: 탭 hive-ao/homebrew-tap에 MCP formula 7개 push(1b7fc48..7a951a6) · 이 맥에서 `brew install hive-ao/tap/weather-mcp`(0.16.0, 짝 weather-cli 0.1.0)·`brew test` exit 0 · 카탈로그 hive-ao/hive-node-packages main에 7개 명세 push(efefc43..27ab778, 결정 b24bdcbc 근거로 사람 「한다」) · 스크래치 하이브 데몬에서 카탈로그 weather 설치 → 빈 칸 configure → verify 「연결됨」, 키 입력 0.
-- 못 잰 것: Linux 실기기의 deb·rpm 설치, Intel 맥 실행.
+- [ ] P3 Linux 실기기 deb·rpm 설치 확인 — 결정 09159f2f, 실행기 「윈도우 Tailscale」 작업자 할일.
+- 못 잰 것: Intel 맥 실행(범위 밖).
