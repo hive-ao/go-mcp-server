@@ -18,13 +18,6 @@ type PostDeleteInput struct {
 	ID      string `json:"id" jsonschema:"task number or post ID"`
 }
 
-// PostCommentDeleteInput is the input for the post_comment_delete tool (always refused).
-type PostCommentDeleteInput struct {
-	Project string `json:"project" jsonschema:"Dooray project code"`
-	ID      string `json:"id" jsonschema:"task number or post ID"`
-	LogID   string `json:"log_id" jsonschema:"comment (log) ID"`
-}
-
 // WikiDeleteInput is the input for the wiki_delete tool (always refused).
 type WikiDeleteInput struct {
 	PageID string `json:"page_id" jsonschema:"wiki page ID"`
@@ -65,11 +58,6 @@ func registerDelete(s *mcp.Server) {
 		Name:        "post_delete",
 		Description: "Delete a Dooray task (always refused — the Dooray API has no delete endpoint for tasks; use post_done instead)",
 	}, "post delete는 지원하지 않습니다: Dooray REST API 자체에 업무 삭제 기능이 없습니다. 완료 처리가 필요하면 post_done을 사용하세요")
-
-	climcp.RegisterRefusedTool[PostCommentDeleteInput](s, &mcp.Tool{
-		Name:        "post_comment_delete",
-		Description: "Delete a comment on a Dooray task (always refused — irreversible, requires a human)",
-	}, "post comment delete는 지원하지 않습니다: 댓글 삭제는 되돌릴 수 없는 작업입니다. 사람이 Dooray 웹에서 직접 삭제해야 합니다")
 
 	climcp.RegisterRefusedTool[WikiDeleteInput](s, &mcp.Tool{
 		Name:        "wiki_delete",

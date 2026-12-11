@@ -77,6 +77,10 @@ func TestProfileInputBecomesGlobalFlag(t *testing.T) {
 			t.Errorf("argv = %q, must not contain --profile", got)
 		}
 	}
+	got = echoArgv(t, session, "post_comment_delete", map[string]any{"project": "P", "id": "1", "log_id": "L", "profile": "work"})
+	if !strings.HasPrefix(got, "--profile work post comment delete 1 L --project P") {
+		t.Errorf("argv = %q, want post comment delete forwarded to the CLI", got)
+	}
 	got = echoArgv(t, session, "profile_list", map[string]any{})
 	if !strings.HasPrefix(got, "config profile list") {
 		t.Errorf("argv = %q, want config profile list", got)
@@ -92,7 +96,7 @@ func TestEveryCLIToolTakesProfile(t *testing.T) {
 	for _, tool := range res.Tools {
 		b, _ := json.Marshal(tool.InputSchema)
 		has := strings.Contains(string(b), `"profile"`)
-		refused := strings.HasSuffix(tool.Name, "_delete")
+		refused := strings.HasSuffix(tool.Name, "_delete") && tool.Name != "post_comment_delete" // 가드 뒤 CLI 툴이라 profile을 받는다
 		switch {
 		case tool.Name == "profile_list" || refused:
 			if has {

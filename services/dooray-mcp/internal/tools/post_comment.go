@@ -32,6 +32,14 @@ type PostCommentCreateInput struct {
 	Body    string `json:"body" jsonschema:"comment content (markdown)"`
 }
 
+// PostCommentDeleteInput is the input for the post_comment_delete tool.
+type PostCommentDeleteInput struct {
+	climcp.ProfileInput
+	Project string `json:"project" jsonschema:"Dooray project code"`
+	ID      string `json:"id" jsonschema:"task number or post ID"`
+	LogID   string `json:"log_id" jsonschema:"comment (log) ID"`
+}
+
 func registerPostComment(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "post_comment_list",
@@ -55,5 +63,15 @@ func registerPostComment(s *mcp.Server, bin string) {
 		Description: "Post a comment on a Dooray task. Goes out under the name of the token's owner for the selected profile; if unsure whose name it is, check with member_me (pass the same profile).",
 	}, bin, func(in PostCommentCreateInput) []string {
 		return []string{"post", "comment", "create", in.ID, "--body", in.Body, "--project", in.Project}
+	})
+
+	// Irreversible: dooray-cli gates this behind the shared allow-list
+	// (~/.config/hive-cli/allow.yaml). MCP does not read or bypass it; a
+	// refusal from the CLI is returned as-is.
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "post_comment_delete",
+		Description: "Delete a comment on a Dooray task. Irreversible — blocked by default by a guard: a human must allow it in ~/.config/hive-cli/allow.yaml (dooray-cli: [post comment delete]); otherwise the CLI's refusal is returned. Use the same profile that posted the comment.",
+	}, bin, func(in PostCommentDeleteInput) []string {
+		return []string{"post", "comment", "delete", in.ID, in.LogID, "--project", in.Project}
 	})
 }

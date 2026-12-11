@@ -440,12 +440,14 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `drive_shared_link_get` | `drive shared-link get` | 읽기 |
 | `drive_shared_link_update` | `drive shared-link update` | 쓰기 |
 | `post_delete` | `post delete` | **항상 거부** (`post_done` 사용 권장) |
-| `post_comment_delete` | `post comment delete` | **항상 거부** |
+| `post_comment_delete` | `post comment delete` | **가드 뒤 삭제** (2026-12-11 전환) — CLI가 allow.yaml로 기본 막고 막히면 CLI 거절이 그대로 돌아온다 |
 | `wiki_delete` | `wiki delete` | **항상 거부** |
 | `wiki_comment_delete` | `wiki comment delete` | **항상 거부** |
 | `tag_delete` | `tag delete` | **항상 거부** |
 | `drive_file_delete`(영구삭제) | *(CLI 명령 자체 없음)* | **항상 거부** — `drive_file_move`(`destination_folder_id: "trash"`) 사용 권장 |
 | `drive_shared_link_delete` | *(CLI 명령 자체 없음)* | **항상 거부** |
+
+`post_comment_delete`는 2026-12-11 항상-거부에서 CLI 호출로 바꿨다(사람 지시 「댓글은 삭제할수있게 개발해」, 근거: 잘못된 계정으로 올라간 AI 댓글을 치울 길). 열지 말지는 `dooray-cli`가 `~/.config/hive-cli/allow.yaml`(`dooray-cli: [post comment delete]`)로 정하고 MCP는 따로 열지 않는다. 입력에 `profile`을 받는다(댓글은 올린 계정 토큰으로 지워야 할 수 있다). 나머지 삭제(`post_delete`·`wiki_delete`·`wiki_comment_delete`·`tag_delete`·drive)는 그대로 항상 거부.
 
 `project_list`/`project_get`, `post_comment_get`, `wiki_comment_get`, `member_me`는 최초 화이트리스트에서 빠졌던 읽기 전용 명령이다 — 사용자가 실제 사용 중 "왜 읽기가 없냐"고 지적해 `go-platform-cli/cli/dooray/README.md`의 전체 커맨드 표를 다시 대조해 추가했다 (2026-07-08). `member_me`는 `member` 카테고리를 통째로 "관리자 권한"이라 제외했던 기존 사유가 잘못 적용된 사례였다 — README에 "Admin API 불필요"라고 명시돼 있다.
 
