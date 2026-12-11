@@ -3,6 +3,8 @@
 package tools
 
 import (
+	"strconv"
+
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -33,6 +35,28 @@ type VariableDeleteInput struct {
 	Name string `json:"name" jsonschema:"Actions variable name to delete"`
 }
 
+// IssueCommentDeleteInput is the input for the issue_comment_delete tool.
+type IssueCommentDeleteInput struct {
+	climcp.ProfileInput
+	Repo      string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
+	Number    int    `json:"number" jsonschema:"issue number (contextual only — the comment is looked up by comment_id)"`
+	CommentID int64  `json:"comment_id" jsonschema:"comment ID to delete"`
+}
+
+// PRCommentDeleteInput is the input for the pr_comment_delete tool.
+type PRCommentDeleteInput struct {
+	climcp.ProfileInput
+	Repo      string `json:"repo,omitempty" jsonschema:"repository (owner/repo); omit to use GITHUB_CLI_REPO"`
+	Number    int    `json:"number" jsonschema:"pull request number (contextual only — the comment is looked up by comment_id)"`
+	CommentID int64  `json:"comment_id" jsonschema:"conversation comment ID to delete"`
+}
+
+// PRDeleteInput is the input for the pr_delete tool (always refused).
+type PRDeleteInput struct {
+	Repo   string `json:"repo,omitempty" jsonschema:"repository (owner/repo)"`
+	Number int    `json:"number" jsonschema:"pull request number"`
+}
+
 const closedNote = " — closed by default: runs only if a person allowed it in ~/.config/hive-cli/allow.yaml (never edit that file yourself; relay the refusal to the user)"
 
 func registerDelete(s *mcp.Server, bin string) {
@@ -56,4 +80,26 @@ func registerDelete(s *mcp.Server, bin string) {
 	}, bin, func(in VariableDeleteInput) []string {
 		return appendStr([]string{"variable", "delete", in.Name}, "--repo", in.Repo)
 	})
+
+	// 위치 인자는 `--` 뒤로 보내 "-"로 시작하는 값이 플래그로 읽히지 않게 한다.
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "issue_comment_delete",
+		Description: "Delete a comment on a GitHub issue or pull request conversation (irreversible)" + closedNote,
+	}, bin, func(in IssueCommentDeleteInput) []string {
+		args := appendStr([]string{"issue", "comment", "delete"}, "--repo", in.Repo)
+		return append(args, "--", strconv.Itoa(in.Number), strconv.FormatInt(in.CommentID, 10))
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "pr_comment_delete",
+		Description: "Delete a conversation comment on a GitHub pull request (irreversible)" + closedNote,
+	}, bin, func(in PRCommentDeleteInput) []string {
+		args := appendStr([]string{"pr", "comment", "delete"}, "--repo", in.Repo)
+		return append(args, "--", strconv.Itoa(in.Number), strconv.FormatInt(in.CommentID, 10))
+	})
+
+	climcp.RegisterRefusedTool[PRDeleteInput](s, &mcp.Tool{
+		Name:        "pr_delete",
+		Description: "Delete a GitHub pull request (always refused — the GitHub API has no PR delete; use pr_close)",
+	}, "pr delete는 지원하지 않습니다: GitHub API에는 PR을 삭제하는 호출이 없습니다. pr_close로 닫으세요")
 }

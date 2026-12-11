@@ -22,6 +22,9 @@ func newFakeGitHubCLI(t *testing.T) string {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "github-cli")
 	script := `#!/bin/sh
+if [ "$3" = delete ] && { [ "$1 $2" = "issue comment" ] || [ "$1 $2" = "pr comment" ]; }; then
+  echo "{\"status\":\"error\",\"error\":{\"code\":1,\"message\":\"github-cli $1 $2 delete는 되돌릴 수 없는 작업이라 기본으로 막혀 있습니다 [argv: $*]\"}}"; exit 1
+fi
 case "$1 $2" in
   "repo view") echo '{"status":"success","data":{"name":"repo-a","full_name":"owner/repo-a"}}' ;;
   "repo archive") echo "{\"status\":\"success\",\"data\":{\"full_name\":\"$3\",\"archived\":true}}" ;;
@@ -61,7 +64,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 60 // repo(6) + issue(9) + pr(13) + label(5) + webhook(1) + file(1) + workflow(1) + run(8) + variable(4) + workflow toggle/run(3) + actions(2) + profile(1) + release(4) + secret(1) + api(1)
+		const wantCount = 63 // repo(6) + issue(9) + pr(13) + label(5) + webhook(1) + file(1) + workflow(1) + run(8) + variable(4) + workflow toggle/run(3) + actions(2) + profile(1) + release(4) + secret(1) + api(1)
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -184,6 +187,8 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 			{"repo_delete", map[string]any{"repo": "owner/repo-a"}, "repo delete owner/repo-a"},
 			{"label_delete", map[string]any{"repo": "o/r", "name": "bug"}, "label delete bug --repo o/r"},
 			{"variable_delete", map[string]any{"name": "DEPLOY_ENV"}, "variable delete DEPLOY_ENV"},
+			{"issue_comment_delete", map[string]any{"repo": "o/r", "number": 1, "comment_id": 9}, "issue comment delete --repo o/r --agent --json -- 1 9"},
+			{"pr_comment_delete", map[string]any{"repo": "o/r", "number": 2, "comment_id": 9}, "pr comment delete --repo o/r --agent --json -- 2 9"},
 		} {
 			res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: c.tool, Arguments: c.args})
 			if err != nil {

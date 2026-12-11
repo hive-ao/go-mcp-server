@@ -33,11 +33,20 @@ type MRDeleteInput struct {
 	IID     int    `json:"iid" jsonschema:"merge request IID"`
 }
 
-// CommentDeleteInput is the input for the comment_delete tool (always refused).
+// CommentDeleteInput is the input for the comment_delete tool.
 type CommentDeleteInput struct {
+	climcp.ProfileInput
 	Project string `json:"project,omitempty" jsonschema:"GitLab project path (group/project)"`
 	MRIID   int    `json:"mr_iid" jsonschema:"merge request IID"`
 	NoteID  int    `json:"note_id" jsonschema:"comment (note) ID"`
+}
+
+// IssueCommentDeleteInput is the input for the issue_comment_delete tool.
+type IssueCommentDeleteInput struct {
+	climcp.ProfileInput
+	Project  string `json:"project,omitempty" jsonschema:"GitLab project path (group/project)"`
+	IssueIID int    `json:"issue_iid" jsonschema:"issue IID"`
+	NoteID   int    `json:"note_id" jsonschema:"comment (note) ID"`
 }
 
 // DiscussionDeleteInput is the input for the discussion_delete tool (always refused).
@@ -97,10 +106,22 @@ func registerDelete(s *mcp.Server, bin string) {
 		return appendStr([]string{"mr", "delete", strconv.Itoa(in.IID)}, "--project", in.Project)
 	})
 
-	climcp.RegisterRefusedTool[CommentDeleteInput](s, &mcp.Tool{
+	// 위치 인자는 `--` 뒤로 보내 "-"로 시작하는 값이 플래그로 읽히지 않게 한다.
+	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "comment_delete",
-		Description: "Delete a comment on a GitLab merge request (always refused — irreversible, requires a human)",
-	}, "comment delete는 지원하지 않습니다: 댓글 삭제는 되돌릴 수 없는 작업입니다. 사람이 GitLab 웹 UI에서 직접 삭제해야 합니다")
+		Description: "Delete a comment on a GitLab merge request (irreversible)" + closedNote,
+	}, bin, func(in CommentDeleteInput) []string {
+		args := appendStr([]string{"comment", "delete"}, "--project", in.Project)
+		return append(args, "--", strconv.Itoa(in.MRIID), strconv.Itoa(in.NoteID))
+	})
+
+	climcp.RegisterCLITool(s, &mcp.Tool{
+		Name:        "issue_comment_delete",
+		Description: "Delete a comment on a GitLab issue (irreversible)" + closedNote,
+	}, bin, func(in IssueCommentDeleteInput) []string {
+		args := appendStr([]string{"issue", "comment", "delete"}, "--project", in.Project)
+		return append(args, "--", strconv.Itoa(in.IssueIID), strconv.Itoa(in.NoteID))
+	})
 
 	climcp.RegisterRefusedTool[DiscussionDeleteInput](s, &mcp.Tool{
 		Name:        "discussion_delete",

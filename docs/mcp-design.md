@@ -353,9 +353,12 @@ CLI 명령 전체를 자동으로 미러링하지 않는다. `go-claude-cli`의 
 | `file_tree` | `file tree` | 읽기 (2026-07-26 신설) |
 | `project_delete` | `project delete` | **항상 거부** (`RegisterRefusedTool`) |
 | `group_delete` | `group delete` | **항상 거부** |
-| `mr_delete` | `mr delete` | **항상 거부** (`mr_close` 사용 권장) |
-| `comment_delete` | `comment delete` | **항상 거부** |
+| `mr_delete` | `mr delete` | **가드 뒤 삭제** (CLI 호출, allow.yaml로 기본 막힘 — `mr_close` 권장) |
+| `comment_delete` | `comment delete` | **가드 뒤 삭제** (2026-12-11 전환) |
+| `issue_comment_delete` | `issue comment delete` | **가드 뒤 삭제** (2026-12-11 신설) |
 | `discussion_delete` | `discussion delete` | **항상 거부** |
+
+2026-12-11 사람 지시 「gitlab github 도 댓글과 MR 은 삭제할수있게해라」에 따라 gitlab-mcp `comment_delete`를 항상-거부에서 CLI 호출로 바꾸고 `issue_comment_delete`를 더했다. 열지 말지는 gitlab-cli가 `~/.config/hive-cli/allow.yaml`로 정한다. `discussion_delete`(인라인 코드리뷰 댓글)는 CLI 명령의 인자 모양을 확인하지 못해 아직 항상 거부다.
 | `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부하지만 MCP도 별도 등록) |
 
 제외: `project create/update`, `group create/update` — 파괴적이거나 관리자 권한 성격. `issue`에는 CLI 자체에 delete 명령이 없어 대응 툴도 없다. 삭제류는 제외가 아니라 위처럼 항상-거부 툴로 등록한다 (아래 "삭제 명령 처리" 참고).
@@ -554,7 +557,9 @@ gitlab-mcp/dooray-mcp의 툴은 API 호출 1번 = 결과 1개라 `data`가 단�
 | `repo_delete` | `repo delete` | **항상 거부** (CLI 자체도 이미 거부) |
 | `label_delete` | `label delete` | **항상 거부** (CLI 자체도 이미 거부) |
 
-제외: `pr_delete`/`issue_delete`/`issue_comment_delete`/`pr_comment_delete` — CLI 자체에 명령이 없다(GitHub API에 애초에 이슈/PR 삭제 엔드포인트가 없거나 SDK가 감싸지 않음). `pr review resolve`에 대응하는 것도 없다 — GitHub가 GraphQL로만 지원해 `go-platform-cli/cli/github`가 아직 감싸지 않았다(`go-platform-cli/cli/github/docs/design.md` "현재 구현 한계" 참고).
+2026-12-11 `issue_comment_delete`·`pr_comment_delete`를 더했다(CLI `issue comment delete`·`pr comment delete` 호출, allow.yaml로 기본 막힘). `pr_delete`는 GitHub API에 PR 삭제가 없어 항상-거부 툴로 두고 `pr_close`를 안내한다.
+
+제외: `issue_delete` — GitHub API에 이슈 삭제 엔드포인트가 없거나 SDK가 감싸지 않음. `pr review resolve`에 대응하는 것도 없다 — GitHub가 GraphQL로만 지원해 `go-platform-cli/cli/github`가 아직 감싸지 않았다(`go-platform-cli/cli/github/docs/design.md` "현재 구현 한계" 참고).
 
 **`run_rerun`/`run_cancel`/`run_job_rerun`을 별도 논의 없이 포함한 이유(2026-07-22)**: `gitlab-mcp`의 `pipeline_retry`/`pipeline_cancel`(위 참고)과 동일한 근거 — 재시도로 취소를, 취소로 실행 중이던 재시도를 서로 되돌릴 수 있어 `pr_merge`(되돌릴 수 없어 별도 논의)와 다른 등급이다. `run_job_log`는 SDK(`pkg/github`)가 presigned URL만 반환하는 것과 달리 CLI가 그 URL을 직접 GET해 로그 내용을 반환하므로, `pipeline_job_trace`와 동일하게 순수 읽기 툴로 분류한다.
 

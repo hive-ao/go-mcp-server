@@ -61,7 +61,7 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListTools() error: %v", err)
 		}
-		const wantCount = 98
+		const wantCount = 99
 		if len(listResult.Tools) != wantCount {
 			t.Errorf("ListTools() returned %d tools, want %d", len(listResult.Tools), wantCount)
 		}
@@ -246,6 +246,8 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 			{"project_delete", map[string]any{"project": "g/p"}},
 			{"group_delete", map[string]any{"group": "g"}},
 			{"label_delete", map[string]any{"name": "bug", "group": "g"}},
+			{"comment_delete", map[string]any{"mr_iid": 1, "note_id": 2}},
+			{"issue_comment_delete", map[string]any{"issue_iid": 1, "note_id": 2}},
 		} {
 			res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: c.tool, Arguments: c.args})
 			if err != nil {
@@ -261,13 +263,13 @@ func TestRegisterAll_ListToolsAndCallTool(t *testing.T) {
 	})
 
 	t.Run("delete tools without a CLI command stay refused without shelling out", func(t *testing.T) {
-		res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "comment_delete", Arguments: map[string]any{"mr_iid": 1, "note_id": 2}})
+		res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "discussion_delete", Arguments: map[string]any{"mr_iid": 1, "discussion_id": "d1"}})
 		if err != nil {
 			t.Fatalf("CallTool() error: %v", err)
 		}
 		text := res.Content[0].(*mcp.TextContent).Text
 		if !res.IsError || strings.Contains(text, "not found") {
-			t.Errorf("comment_delete: IsError=%v text=%q, want the refusal message", res.IsError, text)
+			t.Errorf("discussion_delete: IsError=%v text=%q, want the refusal message", res.IsError, text)
 		}
 	})
 }

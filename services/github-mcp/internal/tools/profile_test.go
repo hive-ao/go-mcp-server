@@ -94,7 +94,7 @@ func TestEveryCLIToolTakesProfile(t *testing.T) {
 		has := strings.Contains(string(b), `"profile"`)
 		// _delete tools now call github-cli (closed by its allow list) and take a profile like any other tool.
 		switch {
-		case tool.Name == "profile_list":
+		case tool.Name == "profile_list" || tool.Name == "pr_delete": // pr_delete는 항상-거부 툴
 			if has {
 				t.Errorf("tool %s must not take profile", tool.Name)
 			}
