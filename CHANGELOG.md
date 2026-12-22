@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-22 (config schema의 인증 방식)
+- `config`가 있는 21개 MCP의 `config schema`가 계정을 잇는 방식 `auth`를 낸다(지금은 모두 `key` 또는 없음). 다른 칸은 그대로다. 상세는 `changelog/20261222.md`.
+
 ## 2026-12-11 (메신저 메시지 읽기·readOnlyHint)
 - `dooray-mcp`에 `messenger_message_list` 추가(60개 → 61개 툴, `dooray-cli messenger message list` 감쌈 — `DOORAY_CLI_VERSION` v0.11.0 이상 필요). dooray-mcp·google-mcp의 읽기 도구(목록·조회·검색)에 MCP 표준 주석 `readOnlyHint:true`를 달았다 — 쓰기·보내기·지우기 도구에는 달지 않는다(하이브 앱이 읽기 도구는 묻지 않고 부르게). 상세는 `changelog/20261211.md`.
 

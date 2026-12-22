@@ -56,3 +56,7 @@ func TestKafkaServersAreAYAMLList(t *testing.T) {
 		t.Errorf("목록으로 쓰여야 한다:\n%s", raw)
 	}
 }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""))
+}

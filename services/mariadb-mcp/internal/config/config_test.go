@@ -64,3 +64,7 @@ func TestNumbersStayNumbers(t *testing.T) {
 		t.Fatal("정수 아닌 포트가 받아들여졌다")
 	}
 }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""), climcp.ConfigAuth{Method: climcp.AuthKey, Label: "계정·비밀번호", Fields: []string{"user", "password"}, Ready: true})
+}

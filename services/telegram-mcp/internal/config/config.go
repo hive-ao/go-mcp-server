@@ -43,6 +43,10 @@ func New(bin, path string) *Adapter {
 		VerifyArgs:   []string{"bot", "me"},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth: []climcp.ConfigAuth{
+			{Method: climcp.AuthKey, Label: "봇 토큰", Fields: []string{"bot_token"}, Ready: true},
+			{Method: climcp.AuthKey, ID: "account", Label: "계정 API", Fields: []string{"api_id", "api_hash", "session"}, Ready: true},
+		},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "bot_token", Label: "봇 토큰", Kind: "secret", Help: "봇 API — @BotFather가 준 토큰. 계정 API만 쓰면 비워 둔다"}},
 			{ConfigField: climcp.ConfigField{Key: "api_id", Label: "계정 API id", Kind: "secret", Help: "계정 API(MTProto) — my.telegram.org의 API development tools가 준 숫자"}, Int: true},

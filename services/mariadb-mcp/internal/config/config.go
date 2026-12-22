@@ -17,6 +17,7 @@ func New(bin, path string) *climcp.YAMLConfig {
 		DetailKeys:   []string{},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{{Method: climcp.AuthKey, Label: "계정·비밀번호", Fields: []string{"user", "password"}, Ready: true}},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "host", Label: "DB 호스트", Kind: "text", Required: true, Help: "MariaDB/MySQL 서버 주소"}},
 			{ConfigField: climcp.ConfigField{Key: "port", Label: "포트", Kind: "text", Default: "3306", Help: "비우면 3306"}, Int: true},

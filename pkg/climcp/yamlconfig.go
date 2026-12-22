@@ -84,6 +84,10 @@ type YAMLConfig struct {
 	// profile ("profile"). Empty when the default profile is fixed
 	// (LayoutDefaultSection, LayoutFlat, LayoutRoot).
 	DefaultKey string
+	// Auth is what Schema reports as the ways of connecting. A ready login
+	// method also lets a profile be saved without the required account fields
+	// that method does not ask for.
+	Auth []ConfigAuth
 
 	// Bin is the original CLI used by Verify and VerifyArgs the arguments of
 	// its lightest read command. DetailKeys are the keys of the command's
@@ -136,7 +140,20 @@ func (y *YAMLConfig) Schema() ConfigSchema {
 	for _, f := range y.Fields {
 		fields = append(fields, f.ConfigField)
 	}
-	return ConfigSchema{Profiles: !y.noProfiles(), Fields: fields}
+	return ConfigSchema{Profiles: !y.noProfiles(), Fields: fields, Auth: y.Auth}
+}
+
+// loginCovers reports whether a profile may leave the required field key empty:
+// key belongs to an account (some method names it) and a ready login method
+// does not ask the person for it. A field no method names stays required.
+func (y *YAMLConfig) loginCovers(key string) bool {
+	account, covered := false, false
+	for _, a := range y.Auth {
+		asked := containsString(a.Fields, key)
+		account = account || asked || containsString(a.Fills, key)
+		covered = covered || (a.Method == AuthLogin && a.Ready && !asked)
+	}
+	return account && covered
 }
 
 // noProfiles reports whether the configuration has no profiles (LayoutFlat,
@@ -382,6 +399,9 @@ func (y *YAMLConfig) desired(cur *yamlSnap, st ConfigState) (*yamlSnap, error) {
 			if p[f.Key] == "" && f.Required {
 				if f.Default != "" {
 					p[f.Key] = f.Default
+					continue
+				}
+				if y.loginCovers(f.Key) {
 					continue
 				}
 				return nil, &ConfigError{Code: "invalid", Message: fmt.Sprintf("프로필 %q에 %s가 필요합니다 (새 프로필이거나 기존 값이 없습니다)", ip.Name, f.Key)}

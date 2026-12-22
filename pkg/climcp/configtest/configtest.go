@@ -17,6 +17,64 @@ import (
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
 )
 
+// CheckAuth returns what is wrong with the auth of a schema: an unknown method,
+// two methods that cannot be told apart, a field that is not in the schema or a
+// filled field that is not a secret.
+func CheckAuth(s climcp.ConfigSchema) []string {
+	kinds := map[string]string{}
+	for _, f := range s.Fields {
+		kinds[f.Key] = f.Kind
+	}
+	var bad []string
+	seen := map[string]bool{}
+	for _, a := range s.Auth {
+		name := a.Method + "/" + a.ID
+		if a.Method != climcp.AuthLogin && a.Method != climcp.AuthKey {
+			bad = append(bad, "알 수 없는 method: "+a.Method)
+		}
+		if seen[name] {
+			bad = append(bad, "같은 method·id가 둘이다: "+name)
+		}
+		seen[name] = true
+		for _, k := range a.Fields {
+			if kinds[k] == "" {
+				bad = append(bad, name+": 스키마에 없는 fields 칸 "+k)
+			}
+		}
+		for _, k := range a.Fills {
+			if kinds[k] != "secret" {
+				bad = append(bad, name+": fills는 스키마의 비밀 칸이어야 한다: "+k)
+			}
+		}
+	}
+	return bad
+}
+
+// Auth runs `config schema` on a and checks that "auth" is a valid array equal
+// to want.
+func Auth(t *testing.T, a climcp.ConfigAdapter, want ...climcp.ConfigAuth) {
+	t.Helper()
+	code, out := call(t, a, "", "schema")
+	var s climcp.ConfigSchema
+	if code != 0 || json.Unmarshal([]byte(out), &s) != nil {
+		t.Fatalf("config schema: code=%d %s", code, out)
+	}
+	if s.Auth == nil {
+		t.Fatalf("auth는 배열이어야 한다: %s", out)
+	}
+	for _, b := range CheckAuth(s) {
+		t.Error(b)
+	}
+	if want == nil {
+		want = []climcp.ConfigAuth{}
+	}
+	got, _ := json.Marshal(s.Auth)
+	exp, _ := json.Marshal(want)
+	if string(got) != string(exp) {
+		t.Errorf("auth = %s, want %s", got, exp)
+	}
+}
+
 // Case describes one service.
 type Case struct {
 	// New builds the adapter for a config file path.
@@ -102,6 +160,12 @@ func Run(t *testing.T, c Case) {
 		}
 		if s.Standard != 1 || len(s.Fields) == 0 {
 			t.Fatalf("schema = %+v", s)
+		}
+		for _, b := range CheckAuth(s) {
+			t.Error(b)
+		}
+		if s.Auth == nil {
+			t.Errorf("auth는 배열이어야 한다: %s", out)
 		}
 		if !strings.Contains(out, `"lists":[]`) {
 			t.Errorf("lists는 빈 배열이어야 한다: %s", out)

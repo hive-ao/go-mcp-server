@@ -36,3 +36,7 @@ func TestConfigContract(t *testing.T) {
 		NewProfile: &climcp.ConfigProfile{Name: "extra", Values: map[string]string{"default_property": "42"}},
 	})
 }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""), climcp.ConfigAuth{Method: climcp.AuthKey, Label: "서비스 계정 키", Fields: []string{"credentials_file"}, Ready: true})
+}

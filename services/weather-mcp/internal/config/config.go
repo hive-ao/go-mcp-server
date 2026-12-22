@@ -36,6 +36,7 @@ func New(bin, path string) *Config {
 		DetailKeys:   []string{},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{climcp.KeyAuth("apikey")},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "apikey", Label: "상업용 키(선택)", Kind: "secret", Help: "Open-Meteo 상업용 키. 비우면 키 없는 무료 주소(비상업 조건)를 쓴다 — 설치만 하면 바로 쓸 수 있다"}},
 			{ConfigField: climcp.ConfigField{Key: "location_name", Label: "기본 위치 이름", Kind: "text", Help: "표시용 이름(예: 집). 위치를 안 주고 부를 때 쓰는 기본 위치의 일부"}, YAMLKey: "name", Section: "location"},

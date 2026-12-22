@@ -27,6 +27,8 @@
 
 `config verify`는 키 없이 기본 위치(없으면 서울 좌표)로 `forecast` 한 번이 되면 `ok:true`다. 결과는 `ok`·`message`만 싣고 `detail`은 비운다.
 
+- `config schema`의 `auth`(계정을 잇는 방식): `key` — `apikey`. 키는 선택이다 — 비워도 돈다.
+
 ## 실행
 
 `weather-cli`를 `PATH`에서 찾거나 `WEATHER_MCP_CLI_BIN`으로 지정한다. `./build.sh`로 빌드·설치한다. 하이브가 `HIVE_CLI_CONFIG`로 넘긴 설정은 메모리에서만 `WEATHER_CLI_CONFIG_DATA`가 된다.

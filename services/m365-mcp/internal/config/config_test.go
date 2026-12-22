@@ -239,3 +239,7 @@ func TestExportWithoutBinaryStillWorks(t *testing.T) {
 }
 
 func yamlUnmarshal(raw []byte, v any) error { return yaml.Unmarshal(raw, v) }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""), climcp.ConfigAuth{Method: climcp.AuthKey, Label: "직접 만든 키", Fields: []string{"client_id", "client_secret", "refresh_token"}, Ready: true})
+}

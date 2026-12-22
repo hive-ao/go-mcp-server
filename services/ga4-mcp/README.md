@@ -80,6 +80,7 @@ ga4-cli account summaries   # 계정·속성이 나오면 성공
 
 `ga4-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 `ga4-cli`의 설정 파일(`~/.ga4-cli/config.yaml`)을 제어·보관하는 표준 접점이며, MCP 도구로는 노출하지 않는다. 입출력은 JSON 한 덩어리(표준 출력)이고 비밀은 표준 입력으로만 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config <경로>`로 파일 경로를 바꿀 수 있다.
 
+- `config schema`의 `auth`(계정을 잇는 방식): `key` 「서비스 계정 키」 — `credentials_file`.
 - 칸: `credentials_file`(file — 비우면 Application Default Credentials)·`default_property`(text).
 - 프로필은 `profiles.<이름>`이고, `profiles.default`가 없으면 `default.credentials_file`·`default.default_property`가 프로필 `default`다. 기본 프로필은 `default.profile`. 이 설정에는 비밀 값이 없다(키 파일 경로만 다룬다).
 - `config schema|get|export|apply`는 `ga4-cli` 없이 동작한다. `config verify [--profile <이름>]`만 `ga4-cli account summaries`를 실행해 연결을 확인한다(실패는 `ok:false`, 종료 코드 0).

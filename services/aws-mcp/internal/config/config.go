@@ -18,6 +18,7 @@ func New(bin, path string) *climcp.YAMLConfig {
 		DetailKeys:   []string{"Account", "Arn", "account", "arn"},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{climcp.KeyAuth("access_key_id", "secret_access_key")},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "access_key_id", Label: "Access Key ID", Kind: "secret", Required: true}},
 			{ConfigField: climcp.ConfigField{Key: "secret_access_key", Label: "Secret Access Key", Kind: "secret", Required: true}},

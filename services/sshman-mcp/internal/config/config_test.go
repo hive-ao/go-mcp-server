@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/hive-ao/go-mcp-server/pkg/climcp/configtest"
 )
 
 const fixture = `{
@@ -229,4 +230,8 @@ func TestVerify(t *testing.T) {
 	if code, _ := run(t, a, "", "verify", "--profile", "x"); code == 0 {
 		t.Error("profile accepted")
 	}
+}
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""))
 }

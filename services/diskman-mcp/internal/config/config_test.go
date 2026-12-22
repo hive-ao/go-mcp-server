@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/hive-ao/go-mcp-server/pkg/climcp/configtest"
 )
 
 // fakeDiskman mimics `diskman --agent clean --rules`: it reads
@@ -400,4 +401,8 @@ func TestVerify(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &res) != nil || res.OK {
 		t.Fatalf("%d %s", code, out)
 	}
+}
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""))
 }

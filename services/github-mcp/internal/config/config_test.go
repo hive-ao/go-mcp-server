@@ -38,3 +38,7 @@ func TestConfigContract(t *testing.T) {
 		Bad:        func(p *climcp.ConfigProfile) { delete(p.Secrets, "token") },
 	})
 }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""), climcp.KeyAuth("token"))
+}

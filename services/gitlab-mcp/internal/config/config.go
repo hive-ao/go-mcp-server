@@ -18,6 +18,7 @@ func New(bin, path string) *climcp.YAMLConfig {
 		DetailKeys:   []string{},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{climcp.KeyAuth("token")},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "host", Label: "GitLab 주소", Kind: "text", Required: true, Help: "GitLab 인스턴스 URL"}},
 			{ConfigField: climcp.ConfigField{Key: "token", Label: "액세스 토큰", Kind: "secret", Required: true, Help: "Personal Access Token"}},

@@ -18,6 +18,7 @@ func New(bin, path string) *climcp.YAMLConfig {
 		DetailKeys:   []string{},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{{Method: climcp.AuthKey, Label: "서비스 계정 키", Fields: []string{"credentials_file"}, Ready: true}},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "credentials_file", Label: "서비스 계정 키 파일", Kind: "file", Help: "서비스 계정 JSON 키 경로. 비우면 Application Default Credentials"}},
 			{ConfigField: climcp.ConfigField{Key: "default_property", Label: "기본 속성 ID", Kind: "text", Help: "123456789 또는 properties/123456789"}},

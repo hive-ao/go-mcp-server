@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/hive-ao/go-mcp-server/pkg/climcp/configtest"
 )
 
 func run(t *testing.T, a climcp.ConfigAdapter, stdin string, args ...string) (int, string) {
@@ -150,4 +151,8 @@ func TestVerifyNotOKWhenCLIFailsOrIsMissing(t *testing.T) {
 			t.Errorf("%s: message lacks the guide: %s", name, res.Message)
 		}
 	}
+}
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New(""))
 }

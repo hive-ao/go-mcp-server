@@ -57,6 +57,7 @@ func New(bin, path string) *Config {
 		DetailKeys:   []string{},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{{Method: climcp.AuthKey, Label: "직접 만든 키", Fields: []string{"client_id", "client_secret", "refresh_token"}, Ready: true}},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "client_id", Label: "클라이언트 ID", Kind: "text", Required: true, Help: "내 구글 클라우드 프로젝트의 OAuth 클라이언트(데스크톱 앱) ID — 예: 1234-abc.apps.googleusercontent.com"}},
 			{ConfigField: climcp.ConfigField{Key: "client_secret", Label: "클라이언트 시크릿", Kind: "secret", Required: true, Help: "그 OAuth 클라이언트의 secret (GOCSPX-…)"}},

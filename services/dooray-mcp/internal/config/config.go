@@ -59,6 +59,7 @@ func (a *Adapter) path() (string, error) {
 func (a *Adapter) Schema() climcp.ConfigSchema {
 	return climcp.ConfigSchema{
 		Profiles: true,
+		Auth:     []climcp.ConfigAuth{climcp.KeyAuth("token", "admin_token")},
 		Fields: []climcp.ConfigField{
 			{Key: "host", Label: "API 주소", Kind: "text", Required: true, Default: defaultAPIHost, Help: "Dooray API 호스트"},
 			{Key: "web", Label: "웹 주소", Kind: "text", Help: "웹 UI 베이스 URL. 설정하면 등록·수정 뒤 링크를 출력한다"},

@@ -163,3 +163,50 @@ func TestBackupFileAndWriteAtomic(t *testing.T) {
 		t.Errorf("백업 내용 = %q", got)
 	}
 }
+
+func TestSchemaAuthIsAlwaysAnArray(t *testing.T) {
+	_, _, out := run(t, &fakeAdapter{}, "", "schema")
+	if !strings.Contains(out, `"auth":[]`) {
+		t.Errorf("auth가 없으면 빈 배열이어야 한다: %s", out)
+	}
+	_, _, out = run(t, &YAMLConfig{Auth: []ConfigAuth{{Method: AuthLogin}}}, "", "schema")
+	if !strings.Contains(out, `"auth":[{"method":"login","fields":[],"ready":false}]`) {
+		t.Errorf("fields는 빈 배열이어야 한다: %s", out)
+	}
+}
+
+func TestReadyLoginLetsItsUnaskedRequiredFieldsStayEmpty(t *testing.T) {
+	secret := func(key string) YAMLField {
+		return YAMLField{ConfigField: ConfigField{Key: key, Kind: "secret", Required: true}}
+	}
+	host := YAMLField{ConfigField: ConfigField{Key: "host", Kind: "text", Required: true}}
+	login := func(ready bool, fields ...string) ConfigAuth {
+		return ConfigAuth{Method: AuthLogin, Fields: fields, Fills: []string{"token"}, Ready: ready}
+	}
+	key := KeyAuth("client_id", "token")
+	profile := func(values map[string]string) ConfigState {
+		return ConfigState{Profiles: []ConfigProfile{{Name: "work", Values: values}}}
+	}
+	withHost := profile(map[string]string{"host": "h"})
+
+	for _, c := range []struct {
+		name string
+		auth []ConfigAuth
+		st   ConfigState
+		ok   bool
+	}{
+		{"준비된 로그인", []ConfigAuth{login(true), key}, withHost, true},
+		{"준비 안 된 로그인", []ConfigAuth{login(false), key}, withHost, false},
+		{"로그인 없음", []ConfigAuth{key}, withHost, false},
+		{"로그인이 묻는 칸은 필수", []ConfigAuth{login(true, "client_id"), key}, withHost, false},
+		{"어느 방식에도 없는 칸은 필수", []ConfigAuth{login(true), key}, profile(nil), false},
+	} {
+		y := &YAMLConfig{Layout: LayoutProfilesOnly, Auth: c.auth, Path: filepath.Join(t.TempDir(), "c.yaml"),
+			Fields: []YAMLField{host, secret("client_id"), secret("token")}}
+		_, renderErr := y.Render(c.st)
+		_, applyErr := y.Apply(c.st)
+		if (renderErr == nil) != c.ok || (applyErr == nil) != c.ok {
+			t.Errorf("%s: render=%v apply=%v, ok=%v", c.name, renderErr, applyErr, c.ok)
+		}
+	}
+}

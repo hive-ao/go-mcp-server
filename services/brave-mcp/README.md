@@ -66,6 +66,7 @@ CLI 명령마다 툴 하나다(11개).
 
 `brave-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 `brave-cli`의 설정 파일(`~/.brave-cli/config.yaml`)을 제어·보관하는 표준 접점이며, MCP 도구로는 노출하지 않는다. 입출력은 JSON 한 덩어리(표준 출력)이고 비밀은 표준 입력으로만 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config <경로>`로 파일 경로를 바꿀 수 있다.
 
+- `config schema`의 `auth`(계정을 잇는 방식): `key` — `token`.
 - 칸: `token`(secret, 필수) · `country` · `search_lang` · `ui_lang` · `safesearch`(off·moderate·strict) · `timeout`(초). 프로필이 없어 하나뿐인 프로필 `default`로 나온다(`schema`의 `profiles:false`).
 - `brave-cli`는 키를 설정 파일 **최상위**에 둔다(`token:`, `country:` …) — `default:` 섹션이 아니다. `output`·`agent`·`base_url` 같은 스키마 밖의 키와 주석은 `apply` 뒤에도 그대로다.
 - `config schema|get|export|apply`는 `brave-cli` 없이 동작한다. `config verify`만 `brave-cli web brave --count 1`을 실행해 토큰을 확인한다 — **요금제 호출 1회를 쓴다**. 토큰이 없거나 거절되면 `ok:false`와 안내이고 종료 코드는 0이다.

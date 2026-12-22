@@ -36,6 +36,7 @@
 
 `diskman-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 diskman의 규칙·stale·제외 설정을 제어·보관하는 표준 접점이며 MCP 도구로는 노출하지 않는다. 입출력은 JSON 한 덩어리(표준 출력), `apply`는 표준 입력으로 상태를 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config-dir <디렉터리>`로 diskman 설정 디렉터리를 바꾼다(기본 `$XDG_CONFIG_HOME/diskman`, 없으면 `~/.config/diskman`).
 
+- `config schema`의 `auth`(계정을 잇는 방식): `[]`. 계정이 없다.
 - 프로필이 없다(`profiles:false`). `fields`(`config.yaml`)는 프로필 `default` 하나로 나른다: `stale_enabled`·`stale_paths`·`stale_older_than`·`stale_min_size`·`stale_exclude`·`clean_exclude`. 배열 칸은 JSON 문자열 배열 한 줄이다. 빈 문자열은 그 키를 지운다(diskman 기본값이 쓰인다).
 - `lists.rules`(`rules.yaml`, `ai_writable:false`): 행 id = 규칙 `id`. 칸은 `name`·`group`·`paths`·`action`·`reason`·`regen`·`command`·`requires`·`app`·`name_glob`·`older_than`·`marker`·`estimate`·`os`·`disabled`. 내장 규칙을 끄려면 같은 id로 `disabled: true`를 보낸다. `id`를 바꾸면 삭제 + 추가다.
 - `get`·`export`는 사용자 파일에 있는 것만 낸다(내장 규칙 제외). 비밀 칸은 없다.

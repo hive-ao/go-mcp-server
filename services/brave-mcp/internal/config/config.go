@@ -21,6 +21,7 @@ func New(bin, path string) *climcp.YAMLConfig {
 		DetailKeys:   []string{},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{climcp.KeyAuth("token")},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "token", Label: "구독 토큰", Kind: "secret", Required: true, Help: "Brave Search API 대시보드의 구독 토큰(X-Subscription-Token)"}},
 			{ConfigField: climcp.ConfigField{Key: "country", Label: "기본 국가", Kind: "text", Help: "검색 기본 국가 코드(KR·US·ALL …). 비우면 API 기본값"}},

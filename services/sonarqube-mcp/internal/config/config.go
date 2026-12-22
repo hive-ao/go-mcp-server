@@ -18,6 +18,7 @@ func New(bin, path string) *climcp.YAMLConfig {
 		DetailKeys:   []string{},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{climcp.KeyAuth("token")},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "url", Label: "주소", Kind: "text", Required: true, Default: "http://localhost:9000", Help: "SonarQube Server 또는 Cloud(https://sonarcloud.io) 주소"}},
 			{ConfigField: climcp.ConfigField{Key: "token", Label: "사용자 토큰", Kind: "secret", Required: true, Help: "My Account › Security에서 발급"}},

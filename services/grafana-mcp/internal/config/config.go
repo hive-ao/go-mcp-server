@@ -18,6 +18,7 @@ func New(bin, path string) *climcp.YAMLConfig {
 		DetailKeys:   []string{},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{climcp.KeyAuth("token")},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "host", Label: "Grafana 주소", Kind: "text", Required: true, Help: "Grafana 인스턴스 URL"}},
 			{ConfigField: climcp.ConfigField{Key: "token", Label: "서비스 계정 토큰", Kind: "secret", Required: true, Help: "Grafana Service Account Token"}},

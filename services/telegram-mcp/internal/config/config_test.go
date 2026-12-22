@@ -191,3 +191,10 @@ func TestVerifyPassesConfigAndProfile(t *testing.T) {
 		t.Errorf("args = %q, want %q", raw, want)
 	}
 }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t,
+		New("", ""),
+		climcp.ConfigAuth{Method: climcp.AuthKey, Label: "봇 토큰", Fields: []string{"bot_token"}, Ready: true},
+		climcp.ConfigAuth{Method: climcp.AuthKey, ID: "account", Label: "계정 API", Fields: []string{"api_id", "api_hash", "session"}, Ready: true})
+}

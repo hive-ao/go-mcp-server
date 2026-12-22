@@ -43,6 +43,7 @@ m365-cli:
 | `tenant` | text | `common`(기본)·`organizations`·`consumers`·테넌트 ID·도메인 |
 | `refresh_token` | secret | `m365-cli auth login`으로 받은 토큰(설정 파일의 `auth.refresh_token`) |
 
+- `config schema`의 `auth`(계정을 잇는 방식): `key` 「직접 만든 키」 — `client_id`·`client_secret`·`refresh_token`.
 - 프로필은 없다(`profiles:false`). `m365-cli`의 `--profile`은 토큰 파일을 고르는 값이다.
 - `verify`: 토큰이 없으면 `ok:false`와 로그인 안내. 있으면 `mail folders --limit 1`로 확인한다. 회사 계정은 조직 관리자 동의가 필요할 수 있고, 그 오류는 CLI가 동의 요청 주소가 든 안내로 바꿔 `message`에 실린다.
 

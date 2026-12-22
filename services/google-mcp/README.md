@@ -48,6 +48,7 @@ google-cli:
 | `scope_calendar` · `scope_chat` · `scope_keep` | choice | `readonly`·`write` |
 | `scope_drive` | choice | `readonly`·`file`·`write` |
 
+- `config schema`의 `auth`(계정을 잇는 방식): `key` 「직접 만든 키」 — `client_id`·`client_secret`·`refresh_token`.
 - 공용 앱을 심사받지 않는다 — 사용자가 만든 클라이언트를 하이브 키 저장소에 등록해 `$이름` 참조로 쓴다. 비밀 칸은 `kind:secret`이다.
 - 범위를 바꾸면 `google-cli auth login`을 다시 해야 새 동의가 적용된다(비우면 전부 `write`).
 - 프로필은 없다(`profiles:false`) — 계정은 `google-cli --profile`이 토큰 파일로 나눈다.

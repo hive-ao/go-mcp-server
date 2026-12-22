@@ -73,6 +73,7 @@ youtube-cli channel view   # 채널 정보가 나오면 성공
 
 `youtube-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 `youtube-cli`의 설정 파일(`~/.youtube-cli/config.yaml`)을 제어·보관하는 표준 접점이며, MCP 도구로는 노출하지 않는다. 입출력은 JSON 한 덩어리(표준 출력)이고 비밀은 표준 입력으로만 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config <경로>`로 파일 경로를 바꿀 수 있다.
 
+- `config schema`의 `auth`(계정을 잇는 방식): `key` 「OAuth 클라이언트 파일」 — `client_secret_file`.
 - 칸: `client_secret_file`(file)·`profile`(text, 채널 프로필).
 - 프로필 개념이 없다 — `schema`의 `profiles:false`이고 `default` 섹션의 값을 프로필 `default` 하나로 보고한다. 이 설정에는 비밀 값이 없다(OAuth 토큰은 `youtube-cli auth`가 따로 보관한다).
 - `config schema|get|export|apply`는 `youtube-cli` 없이 동작한다. `config verify [--profile <이름>]`만 `youtube-cli channel view`를 실행해 연결을 확인한다(실패는 `ok:false`, 종료 코드 0).

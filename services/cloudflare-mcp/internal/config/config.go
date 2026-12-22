@@ -18,6 +18,7 @@ func New(bin, path string) *climcp.YAMLConfig {
 		DetailKeys:   []string{},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{climcp.KeyAuth("api_token")},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "api_token", Label: "API 토큰", Kind: "secret", Required: true, Help: "최소 권한 Cloudflare API 토큰"}},
 			{ConfigField: climcp.ConfigField{Key: "account_id", Label: "계정 ID", Kind: "text", Help: "비우면 토큰이 보는 계정이 하나일 때 그 계정"}},

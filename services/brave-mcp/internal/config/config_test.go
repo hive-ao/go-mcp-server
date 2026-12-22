@@ -175,3 +175,7 @@ func TestRuntimeConfigRendersTokenAtRoot(t *testing.T) {
 		t.Errorf("BRAVE_CLI_CONFIG_DATA 내용이 brave-cli 모양이 아니다:\n%s", text)
 	}
 }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""), climcp.KeyAuth("token"))
+}

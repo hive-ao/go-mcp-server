@@ -23,6 +23,8 @@
 
 `apple-mcp config schema|get|export|apply|verify` (MCP 툴 아님). 계정 키가 없어 `schema`의 `fields`가 비어 있고 `get`은 프로필 `default`(빈 값, `secrets_set: []`)만 낸다. `apply`는 빈 상태만 받는다. `verify`는 `apple-cli verify`로 권한을 확인하고 거절이 있으면 `ok:false`와 허용 안내를 돌려준다.
 
+- `config schema`의 `auth`(계정을 잇는 방식): `[]`. 저장할 계정 키가 없고 Mac 권한만 쓴다.
+
 ## 사전 준비·빌드
 
 - `apple-cli`를 PATH에 두거나 `APPLE_MCP_CLI_BIN`으로 지정(go-platform-cli `cli/apple`에서 `./build.sh`).

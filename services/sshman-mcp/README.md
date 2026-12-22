@@ -50,6 +50,7 @@
 
 `sshman-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 sshman의 `~/.config/sshman/config.json`을 제어·보관하는 표준 접점이며 MCP 도구로는 노출하지 않는다(그래서 에이전트 모드의 항목 쓰기 막힘과 무관하다). 입출력은 JSON 한 덩어리(표준 출력), `apply`는 표준 입력으로 상태를 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config <경로>`로 파일 경로를 바꾼다.
 
+- `config schema`의 `auth`(계정을 잇는 방식): `[]`. 계정 칸이 없다.
 - 프로필이 없다(`profiles:false`). 목록 둘 — `tunnels`(환경·이름·실행 명령·인자)·`hosts`(환경·이름·주소·사용자·포트·ProxyJump·키 파일). 둘 다 `ai_writable:false`다 — 터널 행은 실행 명령을 담는다.
 - 행 id는 `<환경>/<이름>`(환경이 없으면 `<이름>`). 터널 `args`는 JSON 문자열 배열 한 줄이다.
 - 비밀번호는 sshman이 OS 키체인에 두고 이 설정에 담지 않는다(비밀 칸 없음).

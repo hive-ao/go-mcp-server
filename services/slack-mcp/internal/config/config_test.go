@@ -49,3 +49,7 @@ func TestSchemaHasNoTokenPattern(t *testing.T) {
 		t.Fatalf("schema contains token-like pattern: %s", b)
 	}
 }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""), climcp.KeyAuth("bot_token"))
+}

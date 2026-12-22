@@ -222,3 +222,7 @@ func TestVerifyRunsAuthStatusWhenKeysAreSet(t *testing.T) {
 		t.Errorf("verify must not print secrets: %s", out)
 	}
 }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""), climcp.ConfigAuth{Method: climcp.AuthKey, Label: "직접 만든 키", Fields: []string{"client_id", "client_secret", "refresh_token"}, Ready: true})
+}

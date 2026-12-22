@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/hive-ao/go-mcp-server/pkg/climcp/configtest"
 )
 
 const fixture = `# 내 설정
@@ -401,4 +402,8 @@ func TestRenderEqualsApplyOnEmptyFile(t *testing.T) {
 	if string(got) != string(want) {
 		t.Fatalf("Render != Apply\n%s\n---\n%s", got, want)
 	}
+}
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, &Adapter{}, climcp.KeyAuth("token", "admin_token"))
 }

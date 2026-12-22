@@ -46,6 +46,30 @@ type ConfigList struct {
 	AIWritable bool          `json:"ai_writable"`
 }
 
+// The values of ConfigAuth.Method.
+const (
+	AuthLogin = "login"
+	AuthKey   = "key"
+)
+
+// ConfigAuth is one way of connecting an account. Fields are the schema fields
+// a person fills in; Fills are the secret fields the method obtains by itself.
+// ID tells apart two ways of the same Method. Ready is false while the method
+// cannot be used (for example the CLI has no login yet).
+type ConfigAuth struct {
+	Method string   `json:"method"`
+	ID     string   `json:"id,omitempty"`
+	Label  string   `json:"label,omitempty"`
+	Fields []string `json:"fields"`
+	Fills  []string `json:"fills,omitempty"`
+	Ready  bool     `json:"ready"`
+}
+
+// KeyAuth is the ready method that connects with the values of fields.
+func KeyAuth(fields ...string) ConfigAuth {
+	return ConfigAuth{Method: AuthKey, Fields: fields, Ready: true}
+}
+
 // ConfigSchema is the output of `config schema`.
 type ConfigSchema struct {
 	Standard int           `json:"standard"`
@@ -55,6 +79,9 @@ type ConfigSchema struct {
 	// EnvConfig is true when the program takes its configuration from the
 	// HIVE_CLI_CONFIG environment variable (see ApplyRuntimeConfig).
 	EnvConfig bool `json:"env_config,omitempty"`
+	// Auth lists the ways of connecting an account; empty when there is no
+	// account.
+	Auth []ConfigAuth `json:"auth"`
 }
 
 // ConfigProfile is one profile of a configuration. Values holds the non-secret
@@ -264,6 +291,14 @@ func normalizeSchema(s ConfigSchema) ConfigSchema {
 			s.Lists[i].Fields = []ConfigField{}
 		}
 	}
+	auth := make([]ConfigAuth, len(s.Auth))
+	for i, a := range s.Auth {
+		if a.Fields == nil {
+			a.Fields = []string{}
+		}
+		auth[i] = a
+	}
+	s.Auth = auth
 	return s
 }
 

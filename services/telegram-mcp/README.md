@@ -31,6 +31,7 @@
 
 `telegram-mcp config schema|get|export|apply|verify` (MCP 툴 아님).
 
+- `config schema`의 `auth`(계정을 잇는 방식): `key` 「봇 토큰」 — `bot_token` / `key` `id:account` 「계정 API」 — `api_id`·`api_hash`·`session`. 계정 API 로그인은 터미널에서 전화번호·코드를 묻는 대화형이라 `login`이 아니라 세션 문자열(`key`)이다.
 - 비밀 칸 4개 — `bot_token`·`api_id`·`api_hash`·`session` — 가 모두 `kind:secret`이다. 정본은 하이브 키 저장소이고 `get`은 `secrets_set`에 키 이름만 낸다.
 - `apply`는 `~/.telegram-cli/config.yaml`(또는 `--config`)에 쓴다. 프로필·주석·스키마 밖 키(`output`·`agent`·`timeout`)는 보존한다.
 - `verify`는 `auth status`로 설정 여부를 보고 봇 토큰은 `bot me`, 계정은 로그인 여부로 확인한다. 키가 없거나 부분 설정이거나 세션이 만료됐으면 `ok:false`와 안내(`my.telegram.org`·`auth login`)를 돌려준다.

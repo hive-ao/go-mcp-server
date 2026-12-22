@@ -171,3 +171,7 @@ func TestSchemaHasNoTokenPattern(t *testing.T) {
 		}
 	}
 }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""), climcp.KeyAuth("token"))
+}

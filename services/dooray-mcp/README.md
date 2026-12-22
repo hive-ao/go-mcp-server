@@ -78,6 +78,7 @@ MCP 툴 입출력은 텍스트라 파일 내용은 base64로 주고받는다.
 
 `apply`의 규칙:
 
+- `config schema`의 `auth`(계정을 잇는 방식): `key` — `token`·`admin_token`.
 - 들어온 프로필 집합이 곧 `profiles`다 — 없는 프로필은 지우고, 이름이 바뀐 것은 새 이름으로 쓴다(스키마 밖의 프로필 키, 예 `fileHost`는 이름을 바꾸면 따라가지 않는다). `default: true`인 프로필이 `default.profile`이 된다(없으면 기존 기본 유지).
 - `secrets`에 키가 없으면 같은 이름 프로필의 기존 값을 유지한다. 새 프로필에 `token`이 없으면 아무것도 쓰지 않고 오류다. 빈 문자열은 지우라는 뜻이다(`admin_token`).
 - `admin_token`은 토큰의 회사ID에 해당하는 `admins.<회사ID>.adminToken`에 쓴다. 같은 회사 프로필이 서로 다른 값을 보내면 오류다.

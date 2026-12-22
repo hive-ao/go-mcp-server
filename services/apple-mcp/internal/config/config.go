@@ -42,7 +42,7 @@ func New(bin string) *Adapter { return &Adapter{Bin: bin} }
 // Schema reports a configuration without fields: there is no account key to
 // store, only Mac permissions.
 func (a *Adapter) Schema() climcp.ConfigSchema {
-	return climcp.ConfigSchema{Profiles: false, Fields: []climcp.ConfigField{}, Lists: []climcp.ConfigList{}}
+	return climcp.ConfigSchema{Profiles: false, Fields: []climcp.ConfigField{}, Lists: []climcp.ConfigList{}, Auth: []climcp.ConfigAuth{}}
 }
 
 // Read returns the single empty profile "default".

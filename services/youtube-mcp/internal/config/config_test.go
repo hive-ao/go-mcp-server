@@ -33,3 +33,7 @@ func TestConfigContract(t *testing.T) {
 		},
 	})
 }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""), climcp.ConfigAuth{Method: climcp.AuthKey, Label: "OAuth 클라이언트 파일", Fields: []string{"client_secret_file"}, Ready: true})
+}

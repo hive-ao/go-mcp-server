@@ -18,6 +18,7 @@ func New(bin, path string) *climcp.YAMLConfig {
 		DetailKeys:   []string{},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{climcp.KeyAuth("bot_token")},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "bot_token", Label: "봇 토큰", Kind: "secret", Required: true, Help: "Bot User OAuth Token — xoxb로 시작하는 봇 토큰"}},
 		},

@@ -67,3 +67,7 @@ func TestSonarDefaultStaysTheDefaultSection(t *testing.T) {
 		t.Errorf("default 프로필은 default 섹션이어야 한다:\n%s", raw)
 	}
 }
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""), climcp.KeyAuth("token"))
+}

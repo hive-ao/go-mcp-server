@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
+	"github.com/hive-ao/go-mcp-server/pkg/climcp/configtest"
 )
 
 func run(t *testing.T, a climcp.ConfigAdapter, stdin string, args ...string) (int, string) {
@@ -180,4 +181,8 @@ func TestRuntimeConfigRendersAtRoot(t *testing.T) {
 	if !strings.Contains(text, "apikey: SECRET-KEY-ENV") || !strings.Contains(text, "latitude: 37.5") || !strings.Contains(text, "language: en") || strings.Contains(text, "default:") {
 		t.Errorf("WEATHER_CLI_CONFIG_DATA 내용이 weather-cli 모양이 아니다:\n%s", text)
 	}
+}
+
+func TestSchemaAuth(t *testing.T) {
+	configtest.Auth(t, New("", ""), climcp.KeyAuth("apikey"))
 }

@@ -52,6 +52,7 @@ func New(bin, path string) *Config {
 		DetailKeys:   []string{},
 		Path:         path,
 		ExplicitPath: path != "",
+		Auth:         []climcp.ConfigAuth{{Method: climcp.AuthKey, Label: "직접 만든 키", Fields: []string{"client_id", "client_secret", "refresh_token"}, Ready: true}},
 		Fields: []climcp.YAMLField{
 			{ConfigField: climcp.ConfigField{Key: "client_id", Label: "클라이언트 ID", Kind: "text", Required: true, Help: "Azure 앱 등록의 Application (client) ID — 공용 클라이언트(리디렉션 URI http://localhost)로 등록한 앱"}},
 			{ConfigField: climcp.ConfigField{Key: "client_secret", Label: "클라이언트 시크릿", Kind: "secret", Help: "공용 클라이언트면 비운다. 기밀 클라이언트로 등록했을 때만 채운다"}},
