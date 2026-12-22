@@ -31,7 +31,6 @@ output:
 func TestConfigContract(t *testing.T) {
 	configtest.Run(t, configtest.Case{
 		New:     func(path string) climcp.ConfigAdapter { return New("", path) },
-		Flat:    true,
 		Sample:  sample,
 		Secrets: []string{"s3cret-value", "rt-old-value"},
 		Comment: "# keep-me",
@@ -39,6 +38,13 @@ func TestConfigContract(t *testing.T) {
 		Change: func(p *climcp.ConfigProfile) {
 			p.Values["scope_drive"] = "file"
 		},
+		NewProfile: &climcp.ConfigProfile{
+			Name:    "work",
+			Values:  map[string]string{"client_id": "app-w"},
+			Secrets: map[string]string{"client_secret": "cs-w", "refresh_token": "rt-w"},
+		},
+		// Without the shared app a profile needs its own client.
+		Bad: func(p *climcp.ConfigProfile) { delete(p.Values, "client_id") },
 	})
 }
 
@@ -102,8 +108,8 @@ func TestSchemaDeclaresSecretFieldsAndScopeChoices(t *testing.T) {
 	if got := strings.Join(fields["scope_gmail"].Choices, ","); got != "readonly,compose,modify,write" {
 		t.Errorf("gmail choices = %s", got)
 	}
-	if s.Profiles {
-		t.Error("google-cli accounts are token files, not config profiles: profiles must be false")
+	if !s.Profiles {
+		t.Error("each account is a profile: profiles must be true")
 	}
 }
 
@@ -224,5 +230,11 @@ func TestVerifyRunsAuthStatusWhenKeysAreSet(t *testing.T) {
 }
 
 func TestSchemaAuth(t *testing.T) {
-	configtest.Auth(t, New("", ""), climcp.ConfigAuth{Method: climcp.AuthKey, Label: "직접 만든 키", Fields: []string{"client_id", "client_secret", "refresh_token"}, Ready: true})
+	for ready, bin := range map[bool]string{false: "", true: loginCLI(t, true)} {
+		configtest.Auth(t, New(bin, ""),
+			climcp.ConfigAuth{Method: climcp.AuthLogin, Label: "구글 로그인", Fields: []string{}, Fills: []string{"refresh_token"}, Ready: ready},
+			climcp.ConfigAuth{Method: climcp.AuthLogin, ID: "own", Label: "내 클라이언트로 로그인", Fields: []string{"client_id", "client_secret"}, Fills: []string{"refresh_token"}, Ready: true},
+			climcp.ConfigAuth{Method: climcp.AuthKey, Label: "직접 만든 키", Fields: []string{"client_id", "client_secret", "refresh_token"}, Ready: true},
+		)
+	}
 }

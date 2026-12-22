@@ -106,6 +106,25 @@ type YAMLConfig struct {
 	// that method does not ask for.
 	Auth []ConfigAuth
 
+	// The hooks below cover what an original CLI reads besides Fields. All are
+	// optional; root is the document root, entry the mapping of one profile.
+
+	// Declared keeps the profile "default" of the default section listed even
+	// when none of its fields has a value.
+	Declared func(entry *yaml.Node) bool
+	// Fill adds to the values of a profiles.<name> entry those the CLI takes
+	// from elsewhere in the file. An apply that sends them back unchanged
+	// writes nothing for them.
+	Fill func(root, entry *yaml.Node, values map[string]string)
+	// Finish runs for each profile after the fields of all profiles are
+	// written. old is nil for a new profile; now is nil for the profile
+	// "default" removed from the default section.
+	Finish func(root, entry *yaml.Node, named bool, old, now map[string]string)
+	// AliasDefault says the default key may name a profile without an entry
+	// that the CLI serves with the default section: the profile "default" then
+	// stands for it and the key is left as it is.
+	AliasDefault bool
+
 	// Bin is the original CLI used by Verify and VerifyArgs the arguments of
 	// its lightest read command. DetailKeys are the keys of the command's
 	// object result copied into the verify detail.
@@ -277,11 +296,15 @@ func (y *YAMLConfig) snapshot(root *yaml.Node) *yamlSnap {
 				}
 				s.order = append(s.order, name)
 				s.profiles[name] = y.readProfile(root, n, false)
+				if y.Fill != nil {
+					y.Fill(root, n, s.profiles[name])
+				}
 			}
 		}
 	}
 	if inSection {
-		if dp := y.readProfile(root, section, true); len(dp) > 0 {
+		dp := y.readProfile(root, section, true)
+		if len(dp) > 0 || (y.Declared != nil && section != nil && y.Declared(section)) {
 			s.order = append([]string{yamlDefaultProfile}, s.order...)
 			s.profiles[yamlDefaultProfile] = dp
 		}
@@ -294,6 +317,28 @@ func (y *YAMLConfig) snapshot(root *yaml.Node) *yamlSnap {
 		}
 	}
 	return s
+}
+
+// aliased reports whether the profile "default" stands for the default key's
+// name (AliasDefault).
+func (y *YAMLConfig) aliased(s *yamlSnap) bool {
+	return y.AliasDefault && s.def != yamlDefaultProfile && s.profiles[s.def] == nil
+}
+
+// Entry returns the document root and the mapping that holds the profile name,
+// as the file has them now; entry is nil when the file has none.
+func (y *YAMLConfig) Entry(name string) (root, entry *yaml.Node, err error) {
+	path, err := y.path()
+	if err != nil {
+		return nil, nil, err
+	}
+	if _, root, err = y.load(path); err != nil {
+		return nil, nil, err
+	}
+	if name == yamlDefaultProfile && y.defaultInSection(root) {
+		return root, y.section(root), nil
+	}
+	return root, YAMLMapGet(YAMLMapGet(root, "profiles"), name), nil
 }
 
 // Read implements ConfigAdapter.
@@ -312,7 +357,7 @@ func (y *YAMLConfig) Read(includeSecrets bool) (ConfigState, error) {
 		p := s.profiles[name]
 		cp := ConfigProfile{
 			Name:       name,
-			Default:    name == s.def,
+			Default:    name == s.def || (name == yamlDefaultProfile && y.aliased(s)),
 			Values:     map[string]string{},
 			SecretsSet: []string{},
 		}
@@ -430,6 +475,9 @@ func (y *YAMLConfig) desired(cur *yamlSnap, st ConfigState) (*yamlSnap, error) {
 	switch {
 	case y.DefaultKey == "":
 		d.def = yamlDefaultProfile
+	case y.aliased(cur) && (defName == "" || defName == yamlDefaultProfile) &&
+		d.profiles[yamlDefaultProfile] != nil && d.profiles[cur.def] == nil:
+		d.def = cur.def
 	case defName != "":
 		d.def = defName
 	case d.profiles[cur.def] != nil:
@@ -558,6 +606,9 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 			for _, f := range y.Fields {
 				YAMLMapDel(yamlSectionGet(f.place(root, section, true)), f.yamlKey())
 			}
+			if y.Finish != nil && section != nil {
+				y.Finish(root, section, false, cur.profiles[name], nil)
+			}
 			continue
 		}
 		YAMLMapDel(YAMLMapGet(root, "profiles"), name)
@@ -595,6 +646,17 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 			default:
 				YAMLMapSet(target, f.yamlKey(), nv)
 			}
+		}
+	}
+
+	if y.Finish != nil {
+		for _, name := range d.order {
+			named := !(name == yamlDefaultProfile && inSection)
+			entry := y.section(root)
+			if named {
+				entry = YAMLMapGet(YAMLMapGet(root, "profiles"), name)
+			}
+			y.Finish(root, entry, named, cur.profiles[name], d.profiles[name])
 		}
 	}
 

@@ -39,20 +39,31 @@ google-cli:
 
 `google-mcp config schema|get|export|apply|verify`는 MCP 툴이 아니라 하이브 설정 표준 명령이다. `google-cli`의 설정 파일(`~/.google-cli/config.yaml`)을 읽고 쓴다. `HIVE_CLI_CONFIG`가 있으면 파일 대신 그 내용을 `GOOGLE_CLI_CONFIG_DATA`로 `google-cli`에 넘긴다(디스크에 쓰지 않음).
 
+프로필 하나가 구글 계정 하나다(`profiles.<이름>`, 기본 프로필 이름은 `default.profile`, 프로필 `default`는 `default` 구획). 프로필마다 연결 방식이 달라도 되고, 한 프로필을 바꿔도 다른 프로필의 값은 그대로다.
+
 | 칸 | 종류 | 설명 |
 |---|---|---|
-| `client_id` | text(필수) | 사용자가 자기 구글 클라우드 프로젝트에 만든 OAuth 클라이언트(데스크톱 앱) ID |
-| `client_secret` | secret(필수) | 그 클라이언트의 secret |
-| `refresh_token` | secret(필수) | `google-cli auth login --print-refresh-token`으로 받은 토큰 |
-| `scope_gmail` | choice | `readonly`·`compose`·`modify`·`write` — 로그인에서 동의받을 최소 범위(`default.scopes.gmail`) |
+| `client_id` | text | 사용자가 자기 구글 클라우드 프로젝트에 만든 OAuth 클라이언트(데스크톱 앱) ID. 비우면 공용 앱 |
+| `client_secret` | secret | 그 클라이언트의 secret |
+| `refresh_token` | secret | 로그인이 채운다. 직접 넣으려면 `google-cli auth login --print-refresh-token`의 토큰 |
+| `scope_gmail` | choice | `readonly`·`compose`·`modify`·`write` — 로그인에서 동의받을 범위 |
 | `scope_calendar` · `scope_chat` · `scope_keep` | choice | `readonly`·`write` |
 | `scope_drive` | choice | `readonly`·`file`·`write` |
 
-- `config schema`의 `auth`(계정을 잇는 방식): `key` 「직접 만든 키」 — `client_id`·`client_secret`·`refresh_token`.
-- 공용 앱을 심사받지 않는다 — 사용자가 만든 클라이언트를 하이브 키 저장소에 등록해 `$이름` 참조로 쓴다. 비밀 칸은 `kind:secret`이다.
-- 범위를 바꾸면 `google-cli auth login`을 다시 해야 새 동의가 적용된다(비우면 전부 `write`).
-- 프로필은 없다(`profiles:false`) — 계정은 `google-cli --profile`이 토큰 파일로 나눈다.
-- `verify`: 클라이언트·시크릿·토큰 중 비어 있는 것이 있으면 `ok:false`와 `detail.missing`·로그인 안내. 모두 있으면 `google-cli auth status --verify`로 액세스 토큰을 실제로 받아 본다.
+### 연결 방식 (`config schema`의 `auth`)
+
+| 방식 | 넣는 칸 | 되는 서비스 |
+|---|---|---|
+| `login` 「구글 로그인」 (공용 앱) | 없음 | 지메일·챗·캘린더 |
+| `login` `id:own` 「내 클라이언트로 로그인」 | `client_id`·`client_secret` | 전부 |
+| `key` 「직접 만든 키」 | `client_id`·`client_secret`·`refresh_token` | 전부 |
+
+- **공용 앱**은 `google-cli`에 내장된 OAuth 클라이언트다. `google-cli auth builtin`이 준비됐다고 답할 때만 `ready:true`다(CLI가 없거나 옛 판이면 `false`). `client_id`가 빈 프로필은 `builtin_client: true`로 적고, `client_id`를 채우면 지운다.
+- 공용 앱은 범위를 하나도 고르지 않으면 **캘린더만** 동의를 받는다 — 지메일·챗은 `scope_gmail`·`scope_chat`을 골라야 한다. 드라이브·킵은 자기 클라이언트로만 된다.
+- 로그인은 `google-cli auth login --profile <이름>`(브라우저). 그 뒤 `config export`가 토큰을 그 프로필의 `refresh_token`에 싣는다. 설정에 옛 토큰이 있는 프로필에서 다시 로그인하면 새 토큰이 나간다. `config get`은 토큰을 내지 않는다.
+- `verify`: 고른 프로필만 본다. 비어 있는 칸이 있으면 `ok:false`와 `detail.missing`·로그인 안내(공용 앱 프로필은 클라이언트 칸을 세지 않는다). 모두 있으면 `google-cli auth status --verify`로 액세스 토큰을 실제로 받아 본다.
+- 범위를 바꾸면 다시 로그인해야 새 동의가 적용된다.
+- 필요한 `google-cli`: `auth builtin`·프로필별 클라이언트·토큰이 있는 판(go-platform-cli의 2026-12-22 변경 이후).
 
 ## 환경변수
 
