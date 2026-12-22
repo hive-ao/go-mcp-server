@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-22 (프로필 안 구획 칸·CLI 토큰 되가져오기 공용)
+- `pkg/climcp`: 구획 칸을 프로필이 있는 배치에서도 읽고 쓰고 지운다. CLI가 가진 갱신 토큰을 `config export`에 싣는 `CLIToken`을 m365에서 옮겨 왔다. m365는 설정에 토큰이 없어도 CLI의 토큰을 싣는다. 서비스의 배치·칸·`auth`는 그대로다. 상세는 `changelog/20261222.md`.
+
 ## 2026-12-22 (config schema의 인증 방식)
 - `config`가 있는 21개 MCP의 `config schema`가 계정을 잇는 방식 `auth`를 낸다(지금은 모두 `key` 또는 없음). 다른 칸은 그대로다. 상세는 `changelog/20261222.md`.
 

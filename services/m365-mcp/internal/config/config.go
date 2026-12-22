@@ -15,8 +15,6 @@ package config
 
 import (
 	"context"
-	"encoding/json"
-	"strings"
 
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
 )
@@ -66,59 +64,22 @@ func New(bin, path string) *Config {
 	return c
 }
 
-// rotatedToken asks m365-cli for the current refresh token when it differs
-// from the one in the config file. ok is false when there is nothing newer or
-// the CLI cannot say (no binary, not logged in) — the config value then stands.
-func (c *Config) rotatedToken(ctx context.Context) (token string, ok bool) {
-	if c.bin == "" || !c.rotated(ctx) {
-		return "", false
-	}
-	data, err := climcp.Run(ctx, c.bin, append(append([]string{}, c.args...), "auth", "export"))
-	if err != nil {
-		return "", false
-	}
-	var out struct {
-		RefreshToken string `json:"refresh_token"`
-	}
-	if json.Unmarshal(data, &out) != nil || strings.TrimSpace(out.RefreshToken) == "" {
-		return "", false
-	}
-	return out.RefreshToken, true
-}
-
-// rotated reports whether `auth status` says the config copy is stale.
-func (c *Config) rotated(ctx context.Context) bool {
-	data, err := climcp.Run(ctx, c.bin, append(append([]string{}, c.args...), "auth", "status"))
-	if err != nil {
-		return false
-	}
-	var st struct {
-		Rotated bool `json:"refreshTokenRotated"`
-	}
-	return json.Unmarshal(data, &st) == nil && st.Rotated
+// token is m365-cli's own copy of the refresh token.
+func (c *Config) token() climcp.CLIToken {
+	return climcp.CLIToken{Bin: c.bin, Args: c.args}
 }
 
 // Read implements climcp.ConfigAdapter. With secrets (config export) the
-// refresh token is the rotated one when m365-cli holds a newer token than the
-// config file; config get never calls the CLI.
+// refresh token is the one m365-cli holds when the config file has none or an
+// older one; config get never calls the CLI.
 func (c *Config) Read(includeSecrets bool) (climcp.ConfigState, error) {
 	st, err := c.YAMLConfig.Read(includeSecrets)
 	if err != nil || !includeSecrets {
 		return st, err
 	}
-	token, ok := c.rotatedToken(context.Background())
-	if !ok {
-		return st, nil
-	}
-	for i := range st.Profiles {
-		if st.Profiles[i].Secrets == nil {
-			st.Profiles[i].Secrets = map[string]string{}
-		}
-		st.Profiles[i].Secrets["refresh_token"] = token
-		if !contains(st.Profiles[i].SecretsSet, "refresh_token") {
-			st.Profiles[i].SecretsSet = append(st.Profiles[i].SecretsSet, "refresh_token")
-		}
-	}
+	// m365-cli's --profile only names a token file and the config has no
+	// profiles, so none is passed.
+	c.token().Export(context.Background(), &st, "refresh_token", false)
 	return st, nil
 }
 
@@ -138,7 +99,7 @@ func (c *Config) Verify(ctx context.Context, profile string) (climcp.ConfigVerif
 	if err != nil {
 		return res, err
 	}
-	if c.bin != "" && c.rotated(ctx) {
+	if c.token().Rotated(ctx, "") {
 		if res.Detail == nil {
 			res.Detail = map[string]any{}
 		}

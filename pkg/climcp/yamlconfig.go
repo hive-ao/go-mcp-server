@@ -55,12 +55,29 @@ type YAMLField struct {
 	// Float marks a field the original CLI reads as a YAML float (a
 	// coordinate): the value must parse as a number and is written as one.
 	Float bool
-	// Section names the mapping that holds the key when it is not in the
-	// default section (m365-cli keeps auth.refresh_token under "auth"). A dot
-	// walks into nested mappings ("default.scopes" for google-cli's
-	// default.scopes.gmail).
-	// Only LayoutFlat supports it.
+	// Section names the mapping that holds the key of the profile "default"
+	// kept at the top of the file, when that is not the default section
+	// (m365-cli keeps auth.refresh_token under "auth"). It is a path from the
+	// document root; a dot walks into nested mappings ("default.scopes" for
+	// google-cli's default.scopes.gmail).
 	Section string
+	// ProfileSection is Section for a profile kept under profiles.<name>: a
+	// path from that mapping, empty when the key sits directly in it.
+	ProfileSection string
+}
+
+// place returns where the field of one profile lives: the mapping to start
+// from and the dotted path below it (empty for the mapping itself). base is the
+// profile's own mapping; inSection is true for the profile "default" kept at the
+// top of the file.
+func (f YAMLField) place(root, base *yaml.Node, inSection bool) (*yaml.Node, string) {
+	if !inSection {
+		return base, f.ProfileSection
+	}
+	if f.Section != "" {
+		return root, f.Section
+	}
+	return base, ""
 }
 
 func (f YAMLField) yamlKey() string {
@@ -213,14 +230,10 @@ func (y *YAMLConfig) defaultInSection(root *yaml.Node) bool {
 	return false
 }
 
-func (y *YAMLConfig) readProfile(root, n *yaml.Node) yamlProfile {
+func (y *YAMLConfig) readProfile(root, n *yaml.Node, inSection bool) yamlProfile {
 	p := yamlProfile{}
 	for _, f := range y.Fields {
-		base := n
-		if f.Section != "" {
-			base = yamlSectionGet(root, f.Section)
-		}
-		if v := yamlFieldValue(base, f); v != "" {
+		if v := yamlFieldValue(yamlSectionGet(f.place(root, n, inSection)), f); v != "" {
 			p[f.Key] = v
 		}
 	}
@@ -263,12 +276,12 @@ func (y *YAMLConfig) snapshot(root *yaml.Node) *yamlSnap {
 					continue
 				}
 				s.order = append(s.order, name)
-				s.profiles[name] = y.readProfile(root, n)
+				s.profiles[name] = y.readProfile(root, n, false)
 			}
 		}
 	}
 	if inSection {
-		if dp := y.readProfile(root, section); len(dp) > 0 {
+		if dp := y.readProfile(root, section, true); len(dp) > 0 {
 			s.order = append([]string{yamlDefaultProfile}, s.order...)
 			s.profiles[yamlDefaultProfile] = dp
 		}
@@ -543,11 +556,7 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 		if name == yamlDefaultProfile && inSection {
 			section := y.section(root)
 			for _, f := range y.Fields {
-				if f.Section != "" {
-					YAMLMapDel(yamlSectionGet(root, f.Section), f.yamlKey())
-					continue
-				}
-				YAMLMapDel(section, f.yamlKey())
+				YAMLMapDel(yamlSectionGet(f.place(root, section, true)), f.yamlKey())
 			}
 			continue
 		}
@@ -555,11 +564,12 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 	}
 
 	for _, name := range d.order {
-		var target *yaml.Node
-		if name == yamlDefaultProfile && inSection {
-			target = y.ensureSection(root)
+		var base *yaml.Node
+		top := name == yamlDefaultProfile && inSection
+		if top {
+			base = y.ensureSection(root)
 		} else {
-			target = YAMLMapEnsure(YAMLMapEnsure(root, "profiles"), name)
+			base = YAMLMapEnsure(YAMLMapEnsure(root, "profiles"), name)
 		}
 		old := cur.profiles[name]
 		for _, f := range y.Fields {
@@ -567,17 +577,13 @@ func (y *YAMLConfig) write(root *yaml.Node, cur, d *yamlSnap) {
 			if old != nil && old[f.Key] == nv {
 				continue
 			}
-			target := target
-			if f.Section != "" {
-				if nv == "" {
-					YAMLMapDel(yamlSectionGet(root, f.Section), f.yamlKey())
-					continue
-				}
-				target = yamlSectionEnsure(root, f.Section)
+			from, path := f.place(root, base, top)
+			if nv == "" {
+				YAMLMapDel(yamlSectionGet(from, path), f.yamlKey())
+				continue
 			}
+			target := yamlSectionEnsure(from, path)
 			switch {
-			case nv == "":
-				YAMLMapDel(target, f.yamlKey())
 			case f.List:
 				YAMLMapSetList(target, f.yamlKey(), strings.Split(nv, ","))
 			case f.Int:
@@ -712,11 +718,11 @@ func YAMLScalarOf(m *yaml.Node, key string) string {
 	return ""
 }
 
-// yamlSectionGet returns the mapping named by a dotted path from root, or nil
-// when any part is missing.
+// yamlSectionGet returns the mapping named by a dotted path from root (root
+// itself for an empty path), or nil when any part is missing.
 func yamlSectionGet(root *yaml.Node, path string) *yaml.Node {
 	n := root
-	for _, part := range strings.Split(path, ".") {
+	for _, part := range yamlPathParts(path) {
 		if n = YAMLMapGet(n, part); n == nil {
 			return nil
 		}
@@ -727,8 +733,15 @@ func yamlSectionGet(root *yaml.Node, path string) *yaml.Node {
 // yamlSectionEnsure is yamlSectionGet that creates the missing mappings.
 func yamlSectionEnsure(root *yaml.Node, path string) *yaml.Node {
 	n := root
-	for _, part := range strings.Split(path, ".") {
+	for _, part := range yamlPathParts(path) {
 		n = YAMLMapEnsure(n, part)
 	}
 	return n
+}
+
+func yamlPathParts(path string) []string {
+	if path == "" {
+		return nil
+	}
+	return strings.Split(path, ".")
 }

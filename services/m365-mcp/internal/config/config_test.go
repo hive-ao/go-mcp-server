@@ -238,6 +238,26 @@ func TestExportWithoutBinaryStillWorks(t *testing.T) {
 	}
 }
 
+func TestExportTakesCLITokenWhenConfigHasNone(t *testing.T) {
+	path := writeConfig(t, "default:\n  client_id: app-1\n")
+	code, out := run(t, New(fakeCLI(t, false), path), "", "export")
+	var st climcp.ConfigState
+	if code != 0 || json.Unmarshal([]byte(out), &st) != nil || st.Profiles[0].Secrets["refresh_token"] != "rt-rotated-value" {
+		t.Fatalf("code=%d %s", code, out)
+	}
+}
+
+func TestExportWithFailingCLIKeepsFileToken(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "m365-cli")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\necho boom >&2\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	code, out := run(t, New(bin, writeConfig(t, sample)), "", "export")
+	if code != 0 || !strings.Contains(out, "rt-old-value") {
+		t.Fatalf("code=%d %s", code, out)
+	}
+}
+
 func yamlUnmarshal(raw []byte, v any) error { return yaml.Unmarshal(raw, v) }
 
 func TestSchemaAuth(t *testing.T) {
