@@ -10,6 +10,10 @@
 
 아래는 모두 계획자 판단이다. 사람이 뒤집으면 바꾼다.
 
+## 범위 (2026-12-22에 좁힘)
+
+사람 지시(그대로, `#029a3172` 스레드 19778): 「우선 비서앱에 필요한 mcp 만 대상으로 해」. 비서 앱이 쓰는 것은 dooray와 google(지메일·구글 챗)이다. dooray는 지금 토큰 방식 그대로라 남은 일은 **google 로그인**뿐이다. youtube·m365·github·gitlab·ga4 로그인은 미룬다 — 아래 절은 다시 할 때 쓰도록 남긴다. 끝난 커밋은 되돌리지 않는다.
+
 ## 지금 (`2676710` 코드 확인)
 
 - `ConfigSchema`(`pkg/climcp/config.go`)에 `auth`가 없다. `config`를 구현한 래퍼는 21개, 없는 stdio 래퍼는 7개(client·docker·git·quality·sqlite·sysman·terraform)다.
@@ -65,6 +69,16 @@
 - **`env_config:true`**: youtube·m365에 켠다. 값만으로 돌고 디스크에 쓰지 않는다. 예외는 m365다 — `m365-cli`가 회전된 토큰을 자기 토큰 파일에 두고, 래퍼가 그것을 `verify`·`export`로 되가져온다(지금 동작 그대로). ga4는 파일 칸이라 그대로 둔다.
 - **비밀이 새는 길**: 토큰은 `export`의 표준 출력에만 있다. 오류 글·표준 오류·`verify`의 `message`·`detail`에 없다.
 
+### google 로그인에서 정한 것 (`#df5af70b`)
+
+- **배치**: CLI는 `profiles.<이름>`에 `client_id`·`client_secret`·`refresh_token`·`builtin_client`·`scopes`를 둔다. `profiles.default`가 있으면 `default` 구획보다 먼저다. 기본 프로필 이름은 `default.profile`이다. 범위 칸은 `Section: "default.scopes"`, `ProfileSection: "scopes"`다.
+- **공용 앱 프로필은 `builtin_client: true`로 적는다.** 새 스키마 칸을 만들지 않고 래퍼가 정한다: `client_id`가 빈 프로필이면 `true`를 쓰고, 채워져 있으면 지운다. 적지 않으면 CLI가 `default` 구획의 사용자 클라이언트를 물려받아 엉뚱한 앱으로 로그인한다. 공용 앱이 준비되지 않았으면 `client_id`는 지금처럼 필수라 이 경우가 생기지 않는다.
+- **토큰이 아직 없는 공용 앱 프로필도 프로필로 읽는다.** `builtin_client: true`가 있으면 칸이 모두 비어도 `get`·`export` 목록에 나온다. 그래야 로그인 뒤 `export`가 토큰을 실을 자리가 있다. 설정에 아무것도 없으면 프로필을 만들어 내지 않는다(1.5단계 동작 그대로).
+- **토큰 싣기**: `CLIToken.Export`를 `profiles: true`로 쓴다. 다시 로그인한 토큰은 CLI의 `refreshTokenRotated`로 안다(`#46ddd244` 스레드에 요청).
+- **`verify`**는 고른 프로필만 본다. 공용 앱 프로필은 클라이언트 칸을 빠진 것으로 세지 않는다. 토큰이 없으면 로그인하라고 알린다.
+- **준비 여부**는 `google-cli auth builtin`의 `builtinClientReady`로 묻는다. 명령이 없거나 실패하면 `false`다.
+- 공용 앱은 지메일·챗·캘린더만 된다. 드라이브·킵은 자기 클라이언트로 한다.
+
 ### CLI에서 와야 하는 것 (`#a2286936`에 알림)
 
 이름과 플래그는 go-platform-cli가 정한다. 2단계 작업자는 그 저장소 README의 확정된 이름을 쓴다.
@@ -95,8 +109,9 @@ CLI가 정한 설정 모양은 `profiles.<이름>`이고 지금 `default` 구획
 |---|---|---|
 | 1 | `auth` 틀과 전 래퍼의 지금 방식 | 없음 |
 | 1.5 | `pkg/climcp` 프로필 안 구획·토큰 되가져오기 공용 | 1단계 |
-| 2 | youtube·google·m365·github·gitlab 로그인(`#df5af70b`) | 1.5단계, `#a2286936`(프로필은 `#46ddd244`) |
-| 3 | ga4 로그인 | 2단계, go-platform-cli ga4 로그인 |
+| 2 | google 로그인(`#df5af70b`) | 1.5단계, `#46ddd244` |
+| 미룸 | youtube·m365·github·gitlab 로그인 | go-platform-cli `#f3651331`·`#5fe55b3c` |
+| 미룸 | ga4 로그인(`#a42173bb`) | go-platform-cli `#606ca322` |
 
 릴리스 태그는 버전 올리기라 사람 허락을 받는다. go-platform-cli 릴리스 뒤에 하고, 필요한 CLI 최소 버전을 적는다.
 
@@ -116,7 +131,18 @@ CLI가 정한 설정 모양은 `profiles.<이름>`이고 지금 `default` 구획
 - CLI가 없거나 실패하면 `export`는 설정 값을 그대로 내고, 토큰은 오류 글에 없다. 설정에 토큰이 없고 CLI에 있으면 `export`에 실린다.
 - 기존 서비스 시험이 고치지 않고 통과한다.
 
-### 2단계
+### 2단계 (google만)
+
+- 한 설정에 공용 앱 프로필·자기 클라이언트 프로필·`default`를 넣고 하나만 바꿔 `apply`하면 나머지 값이 그대로다.
+- 토큰 없는 공용 앱 프로필을 `apply`하고 대역 CLI로 로그인한 뒤 `export`하면 그 프로필에만 토큰이 실린다. 그 출력을 빈 `HOME`의 `HIVE_CLI_CONFIG`로 넣으면 지메일·챗 도구가 고른 프로필의 토큰으로 나가고 `HOME`에 새 파일이 없다.
+- 설정에 옛 토큰이 있는 프로필에서 다시 로그인하면 `export`가 새 토큰을 낸다.
+- 바꾸기 전 모양의 `apply` 입력(프로필 `default` 하나)과 지금 설정 파일이 그대로 읽히고 통과한다.
+- 공용 앱이 없거나 CLI가 없거나 옛 판이면 `ready:false`이고 `schema`는 종료 코드 0이다.
+- 같은 되돌릴 수 없는 도구가 두 방식의 프로필에서 똑같이 `not_allowed`로 막힌다.
+- 토큰 값이 `get`·`verify`·오류 출력에 없다.
+
+### 미룬 로그인 (다시 할 때)
+
 
 - 한 설정에 로그인 프로필과 키 프로필을 함께 넣고 한쪽만 바꿔 `apply`하면 다른 프로필의 값이 그대로다.
 - youtube: 옛 `token.json`과 클라이언트 파일만 있는 상태에서 `export` 한 번에 값이 모두 나오고, 그 출력을 빈 `HOME`의 `HIVE_CLI_CONFIG`로 넣으면 도구 호출이 그 토큰으로 나간다. 끝난 뒤 `HOME`에 새 파일이 없다. google도 같다. m365는 회전된 토큰 파일만 예외다.
@@ -129,6 +155,6 @@ CLI가 정한 설정 모양은 `profiles.<이름>`이고 지금 `default` 구획
 ## 진행 상태
 
 - [x] 1단계 — `85fb6c7`(`#86989e28`, 2026-12-22). 하이브 설정 화면과의 연동 확인은 하이브 조각 A 몫
-- [ ] 1.5단계
-- [ ] 2단계
-- [ ] 3단계
+- [x] 1.5단계 — `4a65ee1`(`#ca60b7df`, 2026-12-22)
+- [ ] 2단계 google
+- 미룸: youtube·m365·github·gitlab, ga4
