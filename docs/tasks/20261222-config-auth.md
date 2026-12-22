@@ -1,0 +1,117 @@
+# `config schema`의 인증 방식(`auth`)과 로그인 토큰 싣기 (2026-12-22)
+
+원문 hive `#029a3172`(사람 승인), 이 저장소 몫 `#df5af70b`. 전체 계획의 정본은 hive 저장소 `docs/tasks/20261222-mcp-login-connections.md`(조각 F)다. 이 문서는 그 계약을 이 저장소에서 어떻게 구현하는지만 적는다.
+
+## 요구 (사람 2026-12-22, 그대로)
+
+- 「하이브에서 만든 mcp 들은 둘다 되도록 해야겟네 로그인이나 액세스키 사용」
+- 「자동화 앱에서 비서 앱에서 하이브 세션에서 같은 것을 사용한다고 그렇게 개발해야한다」
+- 「같은 계정은 아니야 앱마다 다를수있어 그레서 프로필이 있는거잖나」
+
+아래는 모두 계획자 판단이다. 사람이 뒤집으면 바꾼다.
+
+## 지금 (`2676710` 코드 확인)
+
+- `ConfigSchema`(`pkg/climcp/config.go`)에 `auth`가 없다. `config`를 구현한 래퍼는 21개, 없는 stdio 래퍼는 7개(client·docker·git·quality·sqlite·sysman·terraform)다.
+- `Schema()`를 직접 만드는 곳은 apple·dooray·diskman·sshman 넷이고 나머지는 `YAMLConfig.Schema()`다.
+- youtube·google·m365는 `LayoutFlat`(`profiles:false`, 계정 하나)이다. 원본 CLI 설정에도 `profiles` 맵이 없고 `--profile`은 토큰 파일 이름만 바꾼다. 설정 값으로 받는 토큰은 하나뿐이라, 지금 구조로는 로그인 프로필과 키 프로필을 섞을 수 없다.
+- youtube는 비밀 칸이 없고 `YOUTUBE_CLI_CONFIG_DATA`에도 토큰 자리가 없다. youtube·m365·ga4는 `env_config`도 내지 않는다.
+- `YAMLConfig.desired`는 `Required` 칸이 비면 `apply`·`HIVE_CLI_CONFIG`를 거절한다. google은 `client_id`·`client_secret`·`refresh_token`이 모두 필수라, 공용 앱 로그인 프로필은 지금 규칙으로 넣을 수 없다.
+- 되돌릴 수 없는 명령의 허용 목록은 CLI의 `pkg/guard`가 명령 경로로 판정한다. 인증 방식을 보지 않는다.
+
+## 결정 1 — `auth`의 모양과 규칙
+
+- `pkg/climcp`에 `ConfigAuth{method, id, label, fields, fills, ready}`를 두고 `ConfigSchema.Auth`로 낸다. `method`는 `login`·`key`. `id`는 같은 `method`가 둘 이상일 때만 적는다. `fields`는 늘 배열로, `auth`는 늘 배열로 낸다(계정이 없으면 `[]`, 키가 빠지지 않는다).
+- `YAMLConfig`에 `Auth []ConfigAuth` 칸을 더하고 `Schema()`가 싣는다. 직접 만드는 네 어댑터는 자기 `Schema()`에서 싣는다.
+- `fields`·`fills`에는 스키마에 있는 칸만 적는다. `fills`는 `kind:secret`만 된다. 이 둘은 `configtest`가 모든 래퍼에서 지킨다.
+- 어느 방식에도 없는 칸(주소·기본 속성·표시 설정)은 방식과 무관한 공통 칸이다.
+- **`required` 값은 바꾸지 않는다.** 옛 하이브는 지금 화면 그대로 검사한다.
+- **래퍼의 필수 검사만 방식을 안다.** 필수 칸이 비었을 때, 그 칸을 `fields`에 넣지 않은 `ready:true` 로그인 방식이 있으면 통과한다. `fills` 칸도 같다. 그런 방식이 없으면 지금처럼 오류다. 로그인 전 프로필의 빈 토큰은 `apply`가 받고 `verify`가 `ok:false`로 알린다.
+- `config`가 없는 7개에는 `config`를 새로 만들지 않는다. 카탈로그에서 설정 없음(`none`)이라 하이브가 `schema`를 부르지 않는다. 방식 표에 「계정 없음」으로 적는다.
+
+### 1단계에서 싣는 값 (로그인 없음)
+
+| 래퍼 | `auth` |
+|---|---|
+| github·gitlab·grafana·sonarqube·notion·brave | key: `token` |
+| dooray | key: `token`·`admin_token` |
+| slack | key: `bot_token` |
+| cloudflare | key: `api_token` |
+| aws | key: `access_key_id`·`secret_access_key` |
+| mariadb | key: `user`·`password` (라벨 「계정·비밀번호」) |
+| weather | key: `apikey` (선택 — 비워도 돈다) |
+| ga4 | key: `credentials_file` (라벨 「서비스 계정 키」) |
+| telegram | key: `bot_token` (라벨 「봇 토큰」), key `id:account`: `api_id`·`api_hash`·`session` (라벨 「계정 API」) |
+| google | key: `client_id`·`client_secret`·`refresh_token` (라벨 「직접 만든 키」) |
+| m365 | key: `client_id`·`client_secret`·`refresh_token` (라벨 「직접 만든 키」) |
+| youtube | key: `client_secret_file` (라벨 「OAuth 클라이언트 파일」) |
+| kafka·apple·diskman·sshman | `[]` |
+
+- telegram 로그인은 터미널에서 전화번호·코드를 묻는 대화형이라 하이브 로그인 단추로 돌지 않는다. 그래서 `login`이 아니라 지금 길(세션 문자열)로 둔다. 표에 까닭을 적는다.
+- google·m365·youtube는 2단계에서 `login` 방식으로 바뀐다. 1단계는 지금 되는 길을 그대로 말한다.
+
+## 결정 2 — 로그인 방식 (2단계, CLI 뒤)
+
+| 래퍼 | 방식 |
+|---|---|
+| youtube·google·m365 | `login`(공용 앱, `fields:[]`) + `login id:own`(`client_id`·`client_secret`), 둘 다 `fills:["refresh_token"]` |
+| github | `login`(`fills:["token"]`) + key `token` |
+| gitlab | `login`(`fills`에 접근 토큰과 갱신 토큰) + key `token`. 갱신은 하이브만 하고 래퍼는 CLI에 접근 토큰만 넘긴다 |
+
+- **`ready`**: 공용 앱 방식은 원본 CLI에 물은 답을 쓴다. CLI가 없거나, 답을 모르는 옛 판이거나, 물음이 실패하면 `false`다. `schema`는 CLI가 없어도 성공해야 한다(계약). `own`과 `key`는 늘 `true`다.
+- **프로필**: youtube·google·m365를 `profiles:true`로 바꾼다. 지금 파일의 `default` 구획 값은 프로필 `default`로 읽힌다. `YAMLField.Section`(m365 `auth.refresh_token`, google `default.scopes`)은 지금 `LayoutFlat`에서만 되므로 프로필 배치에서도 되게 넓힌다.
+- **토큰 내보내기**: `config export`는 설정에 토큰이 없거나 CLI가 더 새 토큰을 가졌으면 CLI에서 받아 `refresh_token`에 싣는다. m365의 `rotatedToken`을 `pkg/climcp` 공용으로 올려 셋이 함께 쓴다. `config get`은 토큰 값을 내지 않는다.
+- **youtube 이전**: 비밀 칸 `client_id`·`client_secret`·`refresh_token`을 더한다. `client_secret_file`·`profile` 칸은 남긴다 — 하이브에 저장된 옛 연결이 그 키를 보내고, 모르는 키는 `apply`가 거절하기 때문이다. `export`는 클라이언트 파일의 id·secret과 `token.json`(또는 `profile`이 가리키는 `token-<이름>.json`)의 토큰을 칸으로 옮겨 낸다.
+- **`env_config:true`**: youtube·m365에 켠다. 값만으로 돌고 디스크에 쓰지 않는다. ga4는 파일 칸이라 그대로 둔다.
+- **비밀이 새는 길**: 토큰은 `export`의 표준 출력에만 있다. 오류 글·표준 오류·`verify`의 `message`·`detail`에 없다.
+
+### CLI에서 와야 하는 것 (`#a2286936`에 알림)
+
+이름과 플래그는 go-platform-cli가 정한다. 2단계 작업자는 그 저장소 README의 확정된 이름을 쓴다.
+
+1. youtube·google·m365 설정의 `profiles.<이름>` — 프로필마다 클라이언트·토큰. `<NAME>_CLI_CONFIG_DATA`로도 같다.
+2. 프로필의 지금 갱신 토큰을 JSON으로 내는 명령(m365의 `auth export`와 같은 모양).
+3. 공용 앱이 준비됐는지 JSON으로 답하는 명령 — 네트워크·설정 없이.
+4. 설정을 값으로 받았을 때(`…_CONFIG_DATA`) 토큰을 디스크에 쓰지 않음.
+5. gitlab·github 설정에서 로그인 접근 토큰을 넣는 자리(gitlab은 개인 토큰과 헤더가 다르다).
+
+## 결정 3 — GA4 로그인
+
+- 구글 문서는 GA4 Data API를 사용자 계정으로도 인증한다고 적는다: 「You can authenticate with a user account or service account」([빠른 시작](https://developers.google.com/analytics/devguides/reporting/data/v1/quickstart-client-libraries)). 범위는 `analytics.readonly`다.
+- 그 문서의 사용자 계정 길은 gcloud ADC다. 데스크톱 앱 로그인을 따로 적지 않았고, 범위의 검증 등급도 적지 않았다. 등급은 콘솔에서 확인해야 한다.
+- `ga4-cli`에는 로그인 명령이 없고 SDK도 서비스 계정 파일과 ADC만 받는다. 그래서 되는 일이지만 CLI가 먼저다 — go-platform-cli에 백로그로 넘기고, 래퍼 몫은 그 뒤 할일로 잇는다. 1·2단계는 ga4를 `key`로 둔다.
+
+## 할일
+
+| 단계 | 할일 | 선행 |
+|---|---|---|
+| 1 | `auth` 틀과 전 래퍼의 지금 방식 | 없음 |
+| 2 | youtube·google·m365·github·gitlab 로그인(`#df5af70b`) | 1단계, `#a2286936` |
+| 3 | ga4 로그인 | 2단계, go-platform-cli ga4 로그인 |
+
+릴리스 태그는 버전 올리기라 사람 허락을 받는다. go-platform-cli 릴리스 뒤에 하고, 필요한 CLI 최소 버전을 적는다.
+
+## 완료 기준
+
+### 1단계
+
+- `config`가 있는 21개 래퍼의 `config schema`가 위 표의 `auth`를 낸다. 계정이 없는 넷은 `"auth":[]`다.
+- `auth`를 뺀 나머지 `schema` 출력은 바꾸기 전과 같다(옛 하이브 호환).
+- `auth`의 칸 이름이 스키마에 없거나 `fills`가 비밀 칸이 아니면 시험이 실패한다.
+- 준비된 로그인 방식이 있을 때만 그 방식에 없는 필수 칸이 비어도 `apply`·`Render`가 통과한다. 준비되지 않았거나 없으면 지금처럼 거절한다.
+
+### 2단계
+
+- 한 설정에 로그인 프로필과 키 프로필을 함께 넣고 한쪽만 바꿔 `apply`하면 다른 프로필의 값이 그대로다.
+- youtube: 옛 `token.json`과 클라이언트 파일만 있는 상태에서 `export` 한 번에 값이 모두 나오고, 그 출력을 빈 `HOME`의 `HIVE_CLI_CONFIG`로 넣으면 도구 호출이 그 토큰으로 나간다. 끝난 뒤 `HOME`에 새 파일이 없다. google·m365도 같다.
+- 바꾸기 전 모양의 `apply` 입력(youtube의 `client_secret_file`·`profile`, google·m365의 프로필 하나)이 그대로 통과한다.
+- 공용 앱이 없거나 CLI가 없으면 `ready:false`이고 `schema`는 종료 코드 0이다.
+- 같은 되돌릴 수 없는 도구가 로그인 프로필과 키 프로필에서 똑같이 `not_allowed`로 막힌다.
+- 토큰 값이 `get`·`verify`·오류 출력에 없다.
+- 방식 표(래퍼·로그인·키·하나만 되는 까닭)를 `#029a3172` 스레드에 남겼다.
+
+## 진행 상태
+
+- [ ] 1단계
+- [ ] 2단계
+- [ ] 3단계
