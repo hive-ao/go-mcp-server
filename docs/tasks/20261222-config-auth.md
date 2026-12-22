@@ -62,7 +62,7 @@
 - **프로필**: youtube·google·m365를 `profiles:true`로 바꾼다. 지금 파일의 `default` 구획 값은 프로필 `default`로 읽힌다. `YAMLField.Section`(m365 `auth.refresh_token`, google `default.scopes`)은 지금 `LayoutFlat`에서만 되므로 프로필 배치에서도 되게 넓힌다.
 - **토큰 내보내기**: `config export`는 설정에 토큰이 없거나 CLI가 더 새 토큰을 가졌으면 CLI에서 받아 `refresh_token`에 싣는다. m365의 `rotatedToken`을 `pkg/climcp` 공용으로 올려 셋이 함께 쓴다. `config get`은 토큰 값을 내지 않는다.
 - **youtube 이전**: 비밀 칸 `client_id`·`client_secret`·`refresh_token`을 더한다. `client_secret_file`·`profile` 칸은 남긴다 — 하이브에 저장된 옛 연결이 그 키를 보내고, 모르는 키는 `apply`가 거절하기 때문이다. `export`는 클라이언트 파일의 id·secret과 `token.json`(또는 `profile`이 가리키는 `token-<이름>.json`)의 토큰을 칸으로 옮겨 낸다.
-- **`env_config:true`**: youtube·m365에 켠다. 값만으로 돌고 디스크에 쓰지 않는다. ga4는 파일 칸이라 그대로 둔다.
+- **`env_config:true`**: youtube·m365에 켠다. 값만으로 돌고 디스크에 쓰지 않는다. 예외는 m365다 — `m365-cli`가 회전된 토큰을 자기 토큰 파일에 두고, 래퍼가 그것을 `verify`·`export`로 되가져온다(지금 동작 그대로). ga4는 파일 칸이라 그대로 둔다.
 - **비밀이 새는 길**: 토큰은 `export`의 표준 출력에만 있다. 오류 글·표준 오류·`verify`의 `message`·`detail`에 없다.
 
 ### CLI에서 와야 하는 것 (`#a2286936`에 알림)
@@ -72,7 +72,7 @@
 1. youtube·google·m365 설정의 `profiles.<이름>` — 프로필마다 클라이언트·토큰. `<NAME>_CLI_CONFIG_DATA`로도 같다.
 2. 프로필의 지금 갱신 토큰을 JSON으로 내는 명령(m365의 `auth export`와 같은 모양).
 3. 공용 앱이 준비됐는지 JSON으로 답하는 명령 — 네트워크·설정 없이.
-4. 설정을 값으로 받았을 때(`…_CONFIG_DATA`) 토큰을 디스크에 쓰지 않음.
+4. 설정을 값으로 받았을 때(`…_CONFIG_DATA`) 토큰을 디스크에 쓰지 않음(m365의 회전 토큰 파일은 예외).
 5. gitlab·github 설정에서 로그인 접근 토큰을 넣는 자리(gitlab은 개인 토큰과 헤더가 다르다).
 
 ## 결정 3 — GA4 로그인
@@ -103,7 +103,7 @@
 ### 2단계
 
 - 한 설정에 로그인 프로필과 키 프로필을 함께 넣고 한쪽만 바꿔 `apply`하면 다른 프로필의 값이 그대로다.
-- youtube: 옛 `token.json`과 클라이언트 파일만 있는 상태에서 `export` 한 번에 값이 모두 나오고, 그 출력을 빈 `HOME`의 `HIVE_CLI_CONFIG`로 넣으면 도구 호출이 그 토큰으로 나간다. 끝난 뒤 `HOME`에 새 파일이 없다. google·m365도 같다.
+- youtube: 옛 `token.json`과 클라이언트 파일만 있는 상태에서 `export` 한 번에 값이 모두 나오고, 그 출력을 빈 `HOME`의 `HIVE_CLI_CONFIG`로 넣으면 도구 호출이 그 토큰으로 나간다. 끝난 뒤 `HOME`에 새 파일이 없다. google도 같다. m365는 회전된 토큰 파일만 예외다.
 - 바꾸기 전 모양의 `apply` 입력(youtube의 `client_secret_file`·`profile`, google·m365의 프로필 하나)이 그대로 통과한다.
 - 공용 앱이 없거나 CLI가 없으면 `ready:false`이고 `schema`는 종료 코드 0이다.
 - 같은 되돌릴 수 없는 도구가 로그인 프로필과 키 프로필에서 똑같이 `not_allowed`로 막힌다.
