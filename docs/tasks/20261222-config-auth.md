@@ -115,9 +115,9 @@ CLI가 정한 설정 모양은 `profiles.<이름>`이고 지금 `default` 구획
 
 ## 릴리스 (`#4c855e11`)
 
-- **절차**: `origin/main`에 push하면 `.github/workflows/release.yml`이 다음 태그와 공개 Release를 만든다. 따로 태그를 달지 않는다. 지금 마지막 태그는 `v0.18.0`이고 `feat` 커밋이 있어 다음은 minor(`v0.19.0`)다. push가 곧 게시라 사람 허락을 받는다. 자산은 저장소의 모든 서비스가 함께 나간다.
-- **순서**: 프로필별 토큰이 있는 google-cli가 먼저 릴리스돼야 한다(`#5c32f91a` — 공용 앱 id가 빈 판). 공용 앱 id가 든 판(`#085220e2`)은 구글 검증 뒤에 나가고 이 릴리스는 그것을 기다리지 않는다. 그 전까지 공용 앱 로그인은 `ready:false`이고 자기 클라이언트 로그인과 키는 된다. 배포된 `cli/google/v0.1.0`은 `profiles`를 읽지 않고 `--profile`이 무엇이든 `default.refresh_token`을 쓴다(그 태그의 `internal/cli/cliutil/client.go`). 새 google-mcp는 계정을 `profiles.<이름>`에 나눠 적으므로, 옛 CLI와 만나면 고른 프로필이 아닌 계정으로 메일·챗이 나갈 수 있다.
-- 그래서 `#5c32f91a` 전에는 다른 까닭으로도 이 저장소의 `origin/main`에 `7692fae`를 push하지 않는다.
+- **절차**: `origin/main`에 push하면 `.github/workflows/release.yml`이 다음 태그와 공개 Release를 만든다. 따로 태그를 달지 않는다. 이 작업은 `v0.19.0`으로 나갔다. push가 곧 게시라 사람 허락을 받는다. 자산은 저장소의 모든 서비스가 함께 나간다.
+- **순서**: 프로필별 토큰이 있는 google-cli가 먼저 릴리스돼야 한다(`#5c32f91a` — 공용 앱 id가 빈 판). 공용 앱 id가 든 판(`#085220e2`)은 구글 검증 뒤에 나가고 이 릴리스는 그것을 기다리지 않는다. 그 전까지 공용 앱 로그인은 `ready:false`이고 자기 클라이언트 로그인과 키는 된다. `cli/google/v0.1.0`은 `profiles`를 읽지 않고 `--profile`이 무엇이든 `default.refresh_token`을 쓴다(그 태그의 `internal/cli/cliutil/client.go`). 새 google-mcp는 계정을 `profiles.<이름>`에 나눠 적으므로, 옛 CLI와 만나면 고른 프로필이 아닌 계정으로 메일·챗이 나갈 수 있다.
+- 그래서 google-mcp `v0.19.0`부터는 google-cli `v0.2.0` 이상과 함께 쓴다.
 - **brew**: google-mcp는 패키지 서비스다. Release 뒤 `scripts/release/tap-sync.sh google-mcp`로 탭의 formula를 맞춘다.
 
 ## 완료 기준
@@ -162,5 +162,5 @@ CLI가 정한 설정 모양은 `profiles.<이름>`이고 지금 `default` 구획
 - [x] 1단계 — `85fb6c7`(`#86989e28`, 2026-12-22). 하이브 설정 화면과의 연동 확인은 하이브 조각 A 몫
 - [x] 1.5단계 — `4a65ee1`(`#ca60b7df`, 2026-12-22)
 - [x] 2단계 google — `7692fae`(`#df5af70b`, 2026-12-22). 실계정 로그인은 공용 앱 등록 뒤
-- [ ] 릴리스 — `#4c855e11`(google-cli 새 판 `#5c32f91a` 뒤, 사람 허락)
+- [x] 릴리스 — google-mcp `v0.19.0`(`7fbbb5c`, `#4c855e11`, 2026-12-22), 탭 formula 0.19.0. 짝은 google-cli `v0.2.0`(`#5c32f91a`). 공용 앱 로그인은 `#085220e2` 뒤에 열린다
 - 미룸: youtube·m365·github·gitlab, ga4
