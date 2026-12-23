@@ -13,7 +13,7 @@ type ProfileListInput struct{}
 func registerProfile(s *mcp.Server, bin string) {
 	climcp.RegisterCLITool(s, &mcp.Tool{
 		Name:        "profile_list",
-		Description: "List the configured ga4-cli profiles (name, which is the default). A profile is one service account and default property. Every other tool takes an optional `profile` input; omit it for the default profile.",
+		Description: "List the configured ga4-cli profiles (name, which is the default). A profile is one connection (a Google account login or a service account) and its default property. Every other tool takes an optional `profile` input; omit it for the default profile.",
 	}, bin, func(in ProfileListInput) []string {
 		return []string{"config", "profile", "list"}
 	})

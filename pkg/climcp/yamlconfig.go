@@ -111,7 +111,7 @@ type YAMLConfig struct {
 
 	// Declared keeps the profile "default" of the default section listed even
 	// when none of its fields has a value.
-	Declared func(entry *yaml.Node) bool
+	Declared func(root, entry *yaml.Node) bool
 	// Fill adds to the values of a profiles.<name> entry those the CLI takes
 	// from elsewhere in the file. An apply that sends them back unchanged
 	// writes nothing for them.
@@ -124,6 +124,9 @@ type YAMLConfig struct {
 	// that the CLI serves with the default section: the profile "default" then
 	// stands for it and the key is left as it is.
 	AliasDefault bool
+	// Covered says a profile with these values may leave the required field
+	// key empty.
+	Covered func(values map[string]string, key string) bool
 
 	// Bin is the original CLI used by Verify and VerifyArgs the arguments of
 	// its lightest read command. DetailKeys are the keys of the command's
@@ -304,7 +307,7 @@ func (y *YAMLConfig) snapshot(root *yaml.Node) *yamlSnap {
 	}
 	if inSection {
 		dp := y.readProfile(root, section, true)
-		if len(dp) > 0 || (y.Declared != nil && section != nil && y.Declared(section)) {
+		if len(dp) > 0 || (y.Declared != nil && section != nil && y.Declared(root, section)) {
 			s.order = append([]string{yamlDefaultProfile}, s.order...)
 			s.profiles[yamlDefaultProfile] = dp
 		}
@@ -459,7 +462,7 @@ func (y *YAMLConfig) desired(cur *yamlSnap, st ConfigState) (*yamlSnap, error) {
 					p[f.Key] = f.Default
 					continue
 				}
-				if y.loginCovers(f.Key) {
+				if y.loginCovers(f.Key) || (y.Covered != nil && y.Covered(p, f.Key)) {
 					continue
 				}
 				return nil, &ConfigError{Code: "invalid", Message: fmt.Sprintf("프로필 %q에 %s가 필요합니다 (새 프로필이거나 기존 값이 없습니다)", ip.Name, f.Key)}

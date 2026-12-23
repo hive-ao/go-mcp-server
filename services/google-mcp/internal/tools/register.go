@@ -9,7 +9,8 @@ import (
 
 // RegisterAll registers every google-mcp tool on server, each invoking the
 // google-cli binary at bin. One tool maps to one google-cli command (Gmail,
-// Chat, Calendar, Drive, Keep and the generic `api` call). The commands
+// Chat, Calendar, Drive, Keep, Docs, Sheets, Slides, Tasks, Contacts, Forms,
+// Meet, Search Console and the generic `api` call). The commands
 // google-cli blocks by default — sending mail or chat, deleting, emptying the
 // trash, public/domain sharing, calendar changes that notify attendees, api
 // writes — stay blocked until a person allows them in
@@ -22,6 +23,14 @@ func RegisterAll(s *mcp.Server, bin string) {
 	registerCalendar(s, bin)
 	registerDrive(s, bin)
 	registerKeep(s, bin)
+	registerDocs(s, bin)
+	registerSheets(s, bin)
+	registerSlides(s, bin)
+	registerTasks(s, bin)
+	registerContacts(s, bin)
+	registerForms(s, bin)
+	registerMeet(s, bin)
+	registerSearchConsole(s, bin)
 	registerAPI(s, bin)
 }
 
@@ -55,6 +64,12 @@ var readOnlyTools = map[string]bool{
 	"gmail_message_list": true, "gmail_message_view": true, "gmail_message_attachments": true, "gmail_message_attachment": true,
 	"gmail_thread_list": true, "gmail_thread_view": true, "gmail_draft_list": true, "gmail_draft_view": true,
 	"keep_note_list": true, "keep_note_view": true, "keep_note_attachment": true,
+	"docs_view": true, "sheets_view": true, "sheets_read": true, "slides_view": true,
+	"tasks_lists": true, "tasks_list": true,
+	"contacts_list": true, "contacts_search": true, "contacts_view": true,
+	"forms_view": true, "forms_responses": true,
+	"meet_view": true, "meet_record_list": true, "meet_record_view": true, "meet_record_participants": true,
+	"searchconsole_sites": true, "searchconsole_query": true,
 }
 
 var readOnlyAnnotations = &mcp.ToolAnnotations{ReadOnlyHint: true}

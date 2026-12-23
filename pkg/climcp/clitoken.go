@@ -21,6 +21,9 @@ type CLIToken struct {
 	Bin string
 	// Args are global arguments of every call, such as "--config <path>".
 	Args []string
+	// Accept, when set, says whether an exported token may be put into the
+	// profile p; builtin is the export's builtin_client.
+	Accept func(p ConfigProfile, builtin bool) bool
 }
 
 // run calls one `auth` subcommand for profile ("" passes no --profile) and
@@ -48,14 +51,16 @@ func (c CLIToken) Rotated(ctx context.Context, profile string) bool {
 
 // newer returns the CLI's token when it should replace stored: the config has
 // none, or the CLI says it is stale.
-func (c CLIToken) newer(ctx context.Context, profile, stored string) (string, bool) {
+func (c CLIToken) newer(ctx context.Context, p ConfigProfile, profile, stored string) (string, bool) {
 	if stored != "" && !c.Rotated(ctx, profile) {
 		return "", false
 	}
 	var out struct {
 		RefreshToken string `json:"refresh_token"`
+		Builtin      bool   `json:"builtin_client"`
 	}
-	if !c.run(ctx, profile, "export", &out) || strings.TrimSpace(out.RefreshToken) == "" {
+	if !c.run(ctx, profile, "export", &out) || strings.TrimSpace(out.RefreshToken) == "" ||
+		(c.Accept != nil && !c.Accept(p, out.Builtin)) {
 		return "", false
 	}
 	return out.RefreshToken, true
@@ -72,7 +77,7 @@ func (c CLIToken) Export(ctx context.Context, st *ConfigState, key string, profi
 		if profiles {
 			name = p.Name
 		}
-		token, ok := c.newer(ctx, name, p.Secrets[key])
+		token, ok := c.newer(ctx, *p, name, p.Secrets[key])
 		if !ok {
 			continue
 		}

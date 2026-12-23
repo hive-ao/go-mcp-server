@@ -36,7 +36,9 @@ case "$*" in
     echo "{\"status\":\"success\",\"data\":{\"refreshTokenRotated\":$r}}" ;;
   *"auth export"*)
     if [ -f "$0.token-$p" ]; then
-      echo "{\"status\":\"success\",\"data\":{\"refresh_token\":\"$(cat "$0.token-$p")\"}}"
+      o=true
+      [ -f "$0.ownclient-$p" ] && o=false
+      echo "{\"status\":\"success\",\"data\":{\"refresh_token\":\"$(cat "$0.token-$p")\",\"builtin_client\":$o}}"
     else
       echo '{"status":"error","error":{"code":"auth","message":"no token"}}'; exit 2
     fi ;;

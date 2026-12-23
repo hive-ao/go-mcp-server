@@ -38,5 +38,7 @@ func TestConfigContract(t *testing.T) {
 }
 
 func TestSchemaAuth(t *testing.T) {
-	configtest.Auth(t, New("", ""), climcp.ConfigAuth{Method: climcp.AuthKey, Label: "서비스 계정 키", Fields: []string{"credentials_file"}, Ready: true})
+	configtest.Auth(t, New("", ""),
+		climcp.ConfigAuth{Method: climcp.AuthLogin, Label: "구글 로그인", Fields: []string{}, Fills: []string{"refresh_token"}},
+		climcp.ConfigAuth{Method: climcp.AuthKey, Label: "서비스 계정 키", Fields: []string{"credentials_file"}, Ready: true})
 }

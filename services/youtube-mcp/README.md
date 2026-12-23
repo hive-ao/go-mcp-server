@@ -11,9 +11,9 @@
 - PATH에 설치 — `go-platform-cli` 저장소를 clone해 `cli/youtube`에서 `./build.sh`로 빌드
 - `YOUTUBE_MCP_CLI_BIN` 환경변수로 바이너리 경로를 직접 지정
 
-`youtube-cli` 자체의 설정과 로그인이 되어 있어야 한다 — 아래 「OAuth 준비」. 이 서버는 자격증명을 다루지 않고, 브라우저가 필요한 `auth login`은 툴로 노출하지 않는다. 툴이 `auth` 오류를 내면 사람이 터미널에서 `youtube-cli auth login`을 실행해야 한다.
+`youtube-cli`의 로그인이 되어 있어야 한다. 「구글 로그인」(하이브 클라우드 — 키·클라이언트 ID 없음)이면 아래 「OAuth 준비」는 필요 없다: 설정 화면에서 로그인하거나 터미널에서 `youtube-cli auth login`. 자기 OAuth 클라이언트를 쓸 때만 아래를 따른다. 이 서버는 로그인을 툴로 노출하지 않는다 — 툴이 `auth` 오류를 내면 사람이 다시 로그인한다.
 
-## OAuth 준비 (사람이 한 번)
+## OAuth 준비 — 자기 클라이언트를 쓸 때만
 
 업로드·통계는 채널 소유자의 권한이 필요해 서비스 계정이 아니라 OAuth 사용자 동의로 인증한다.
 
@@ -73,8 +73,10 @@ youtube-cli channel view   # 채널 정보가 나오면 성공
 
 `youtube-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 `youtube-cli`의 설정 파일(`~/.youtube-cli/config.yaml`)을 제어·보관하는 표준 접점이며, MCP 도구로는 노출하지 않는다. 입출력은 JSON 한 덩어리(표준 출력)이고 비밀은 표준 입력으로만 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config <경로>`로 파일 경로를 바꿀 수 있다.
 
-- `config schema`의 `auth`(계정을 잇는 방식): `key` 「OAuth 클라이언트 파일」 — `client_secret_file`.
-- 칸: `client_secret_file`(file)·`profile`(text, 채널 프로필).
-- 프로필 개념이 없다 — `schema`의 `profiles:false`이고 `default` 섹션의 값을 프로필 `default` 하나로 보고한다. 이 설정에는 비밀 값이 없다(OAuth 토큰은 `youtube-cli auth`가 따로 보관한다).
-- `config schema|get|export|apply`는 `youtube-cli` 없이 동작한다. `config verify [--profile <이름>]`만 `youtube-cli channel view`를 실행해 연결을 확인한다(실패는 `ok:false`, 종료 코드 0).
+- `config schema`의 `auth`(계정을 잇는 방식): `login` 「구글 로그인」(넣는 칸 없음) · `login` `id:own` 「내 클라이언트로 로그인」(`client_id`·`client_secret`) · `key` 「OAuth 클라이언트 파일」(`client_secret_file`). 구글 로그인의 `ready`·`ready_services`·`not_ready_reason`은 `youtube-cli auth builtin`의 답이다.
+- 칸: `client_secret_file`(file)·`client_id`(text)·`client_secret`(secret)·`refresh_token`(secret, 로그인이 채운다).
+- 프로필 하나가 채널 계정 하나다(`profiles.<이름>`, 기본은 `default.profile`, 프로필 `default`는 `default` 구획). 옛 연결의 `profile` 값(채널 프로필)은 그 이름의 프로필이 되어 같은 토큰 파일을 읽는다.
+- 구글 로그인으로 받은 토큰의 프로필은 `builtin_client: true`로 적는다. `HIVE_CLI_CONFIG`가 있으면 파일 대신 그 내용을 `YOUTUBE_CLI_CONFIG_DATA`로 `youtube-cli`에 넘긴다(디스크에 쓰지 않음).
+- `config export`는 `youtube-cli`가 가진 토큰을 프로필마다 싣는다. `config get`은 토큰을 내지 않는다.
+- `config get|apply`는 `youtube-cli` 없이 동작한다(로그인 준비 여부와 `export`의 토큰만 CLI에 묻는다). `config verify [--profile <이름>]`만 `youtube-cli channel view`를 실행해 연결을 확인한다(실패는 `ok:false`, 종료 코드 0).
 - `apply`: 들어온 프로필 집합이 곧 설정이다(없는 프로필은 지우고 이름이 바뀐 것은 새 이름으로 쓴다). `values`·`secrets`에 키가 없으면 기존 값을 유지하고 빈 문자열은 지운다(필수 칸은 오류). 새 프로필에 필수 값이 없으면 아무것도 쓰지 않고 오류다. 스키마 밖의 키·주석은 그대로 두고, 결과가 지금과 같으면 쓰지 않으며(`changed:[]`, `backup:""`), 바꿀 때는 `<경로>.bak-<YYYYMMDDHHMMSS>`로 백업한다. 새 파일은 권한 600이다.

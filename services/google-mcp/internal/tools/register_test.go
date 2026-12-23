@@ -140,6 +140,39 @@ var argCases = []argCase{
 	{"api_get", map[string]any{"api": "drive", "path": "files"}, "api files --api drive"},
 	{"api_write", map[string]any{"api": "calendar", "method": "POST", "path": "calendars/primary/events", "body": "{}"}, "api calendars/primary/events --api calendar -X POST --input <tmp>"},
 	{"gmail_profile", map[string]any{"profile": "work"}, "--profile work gmail profile"},
+
+	{"docs_view", map[string]any{"id": "d1"}, "docs view -- d1"},
+	{"docs_create", map[string]any{"title": "T", "text": "B"}, "docs create --title T --text B"},
+	{"docs_append", map[string]any{"id": "d1", "text": "B", "tab": "t1", "index": 3}, "docs append --text B --tab t1 --index 3 -- d1"},
+	{"sheets_view", map[string]any{"id": "s1"}, "sheets view -- s1"},
+	{"sheets_create", map[string]any{"title": "T", "sheets": []string{"a", "b"}}, "sheets create --title T --sheet a --sheet b"},
+	{"sheets_read", map[string]any{"id": "s1", "range": "A1:B2", "formulas": true}, "sheets read --formulas -- s1 A1:B2"},
+	{"sheets_write", map[string]any{"id": "s1", "range": "A1", "rows": [][]any{{"a", 1}}, "parse": true}, "sheets write s1 A1 --parse --values-file <tmp>"},
+	{"sheets_append", map[string]any{"id": "s1", "range": "A1", "rows": [][]any{{"a"}}}, "sheets append s1 A1 --values-file <tmp>"},
+	{"slides_view", map[string]any{"id": "p1"}, "slides view -- p1"},
+	{"slides_create", map[string]any{"title": "T"}, "slides create --title T"},
+	{"slides_replace", map[string]any{"id": "p1", "find": "a", "replace": "b", "match_case": true}, "slides replace --find a --replace b --match-case -- p1"},
+	{"tasks_lists", map[string]any{"max": 2, "page_token": "p"}, "tasks lists --max 2 --page-token p"},
+	{"tasks_list", map[string]any{"list": "l1", "completed": true, "max": 2}, "tasks list --list l1 --completed --max 2"},
+	{"tasks_add", map[string]any{"title": "T", "notes": "N", "due": "2026-12-31", "list": "l1"}, "tasks add --title T --notes N --due 2026-12-31 --list l1"},
+	{"tasks_done", map[string]any{"id": "t1", "list": "l1"}, "tasks done --list l1 -- t1"},
+	{"tasks_delete", map[string]any{"id": "t1"}, "tasks delete -- t1"},
+	{"contacts_list", map[string]any{"max": 2}, "contacts list --max 2"},
+	{"contacts_search", map[string]any{"query": "kim", "max": 5}, "contacts search --max 5 -- kim"},
+	{"contacts_view", map[string]any{"id": "people/c1"}, "contacts view -- people/c1"},
+	{"contacts_create", map[string]any{"given_name": "G", "family_name": "F", "emails": []string{"a@x"}, "phones": []string{"1"}, "organization": "O", "title": "T", "note": "N"}, "contacts create --given-name G --family-name F --email a@x --phone 1 --org O --title T --note N"},
+	{"contacts_update", map[string]any{"id": "people/c1", "note": "N"}, "contacts update --note N -- people/c1"},
+	{"forms_view", map[string]any{"id": "f1"}, "forms view -- f1"},
+	{"forms_responses", map[string]any{"id": "f1", "max": 2}, "forms responses --max 2 -- f1"},
+	{"forms_create", map[string]any{"title": "T", "document_title": "D", "description": "d"}, "forms create --title T --document-title D --description d"},
+	{"meet_create", map[string]any{"access": "trusted"}, "meet create --access trusted"},
+	{"meet_view", map[string]any{"space": "spaces/s1"}, "meet view -- spaces/s1"},
+	{"meet_record_list", map[string]any{"filter": "f", "max": 2}, "meet record list --filter f --max 2"},
+	{"meet_record_view", map[string]any{"record": "conferenceRecords/r1"}, "meet record view -- conferenceRecords/r1"},
+	{"meet_record_participants", map[string]any{"record": "conferenceRecords/r1", "max": 2}, "meet record participants --max 2 -- conferenceRecords/r1"},
+	{"searchconsole_sites", map[string]any{}, "searchconsole sites"},
+	{"searchconsole_query", map[string]any{"site": "sc-domain:x.com", "from": "2026-01-01", "to": "2026-01-31", "dimensions": []string{"query", "page"}, "type": "web", "max": 5, "page_token": "5"}, "searchconsole query --from 2026-01-01 --to 2026-01-31 --dimensions query,page --type web --max 5 --page-token 5 -- sc-domain:x.com"},
+	{"api_get", map[string]any{"api": "sheets", "path": "spreadsheets/s1"}, "api spreadsheets/s1 --api sheets"},
 }
 
 // cliCommands is every google-cli command that returns data and is meant for
@@ -162,6 +195,14 @@ var cliCommands = []string{
 	"drive delete", "drive empty-trash",
 	"keep note list", "keep note view", "keep note create", "keep note attachment", "keep note delete",
 	"auth status", "api",
+	"docs view", "docs create", "docs append",
+	"sheets view", "sheets create", "sheets read", "sheets write", "sheets append",
+	"slides view", "slides create", "slides replace",
+	"tasks lists", "tasks list", "tasks add", "tasks done", "tasks delete",
+	"contacts list", "contacts search", "contacts view", "contacts create", "contacts update",
+	"forms view", "forms responses", "forms create",
+	"meet create", "meet view", "meet record list", "meet record view", "meet record participants",
+	"searchconsole sites", "searchconsole query",
 }
 
 func callTool(t *testing.T, s *mcp.ClientSession, name string, in map[string]any) (*mcp.CallToolResult, string) {
@@ -201,8 +242,13 @@ func TestRegisterAll_ArgumentAssembly(t *testing.T) {
 				data.Args = data.Meta.Args
 			}
 			got := tmpPath.ReplaceAllString(data.Args, "<tmp>")
-			if got != c.want+" --agent --json" && !strings.HasPrefix(got, c.want+" ") {
-				t.Errorf("args = %q, want %q", got, c.want+" --agent --json")
+			// The agent flags go before "--", where positionals begin.
+			want := c.want + " --agent --json"
+			if flags, positionals, ok := strings.Cut(c.want, " -- "); ok {
+				want = flags + " --agent --json -- " + positionals
+			}
+			if got != want && !strings.HasPrefix(got, c.want+" ") {
+				t.Errorf("args = %q, want %q", got, want)
 			}
 		})
 	}

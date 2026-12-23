@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-23 (google·youtube·ga4 구글 로그인, 구글 서비스 도구)
+- 세 MCP가 키·클라이언트 ID 없이 「구글 로그인」(하이브 클라우드)으로 연결되고 프로필마다 다른 계정을 쓴다. `config schema`의 `auth`에 `ready_services`·`not_ready_reason`. google-mcp에 문서·스프레드시트·프레젠테이션·할일·연락처·설문지·미트·서치콘솔 도구 31개. 상세는 `changelog/20261223.md`.
+
 ## 2026-12-22 (google-mcp 프로필·로그인)
 - `google-mcp`의 계정이 프로필이 되고, 프로필마다 공용 앱 로그인(지메일·챗·캘린더)·내 클라이언트 로그인·키 직접 입력을 섞어 쓴다. 로그인 토큰은 `config export`가 싣는다. 상세는 `changelog/20261222.md`.
 

@@ -13,9 +13,14 @@
 
 `ga4-cli` 자체의 설정(`~/.ga4-cli/config.yaml` 또는 `GA4_CLI_*` 환경변수)이 되어 있어야 한다 — 아래 「자격증명 준비」. 이 서버는 자격증명을 다루지 않는다.
 
-`ga4-cli`는 연결 프로필(서비스 계정 키 + 기본 속성 한 묶음 = 프로필 한 개)을 여럿 둘 수 있다. 이 서버의 모든 툴은 선택 입력 `profile`을 받아 CLI에 전역 플래그 `--profile <이름>`으로 넘긴다. 생략하면 `--profile`을 붙이지 않아 CLI의 기본 프로필을 쓴다. `profile_list` 툴이 설정된 프로필(이름·기본 여부)을 알려 준다. `--profile`은 `internal/tools` 각 입력 구조체가 `climcp.ProfileInput`을 임베드하면 `pkg/climcp`가 한 곳에서 붙인다. 프로필을 지원하는 `ga4-cli`(v0.2.0 이상)여야 동작한다(생략하면 구버전도 그대로 동작).
+`ga4-cli`는 연결 프로필(구글 계정 로그인 또는 서비스 계정 키 + 기본 속성 한 묶음 = 프로필 한 개)을 여럿 둘 수 있다. 이 서버의 모든 툴은 선택 입력 `profile`을 받아 CLI에 전역 플래그 `--profile <이름>`으로 넘긴다. 생략하면 `--profile`을 붙이지 않아 CLI의 기본 프로필을 쓴다. `profile_list` 툴이 설정된 프로필(이름·기본 여부)을 알려 준다. `--profile`은 `internal/tools` 각 입력 구조체가 `climcp.ProfileInput`을 임베드하면 `pkg/climcp`가 한 곳에서 붙인다. 프로필을 지원하는 `ga4-cli`(v0.2.0 이상)여야 동작한다(생략하면 구버전도 그대로 동작).
 
-## 자격증명 준비 (서비스 계정 키)
+## 자격증명 준비
+
+가장 간단한 길은 「구글 로그인」이다 — 하이브 클라우드를 거쳐 조회 권한에 동의하고 키는 만들지 않는다(설정 화면에서 로그인하거나 `ga4-cli auth login --profile <이름>`). 아래 서비스 계정 키는 이미 만든 연결이나 사람 계정 없이 도는 곳을 위한 길이다.
+
+### 서비스 계정 키
+
 
 GA4 API는 서비스 계정 키(JSON)로 인증한다. 그 서비스 계정을 GA4 속성에 「뷰어」로 추가해야 데이터가 보인다.
 
@@ -80,8 +85,9 @@ ga4-cli account summaries   # 계정·속성이 나오면 성공
 
 `ga4-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 `ga4-cli`의 설정 파일(`~/.ga4-cli/config.yaml`)을 제어·보관하는 표준 접점이며, MCP 도구로는 노출하지 않는다. 입출력은 JSON 한 덩어리(표준 출력)이고 비밀은 표준 입력으로만 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config <경로>`로 파일 경로를 바꿀 수 있다.
 
-- `config schema`의 `auth`(계정을 잇는 방식): `key` 「서비스 계정 키」 — `credentials_file`.
-- 칸: `credentials_file`(file — 비우면 Application Default Credentials)·`default_property`(text).
-- 프로필은 `profiles.<이름>`이고, `profiles.default`가 없으면 `default.credentials_file`·`default.default_property`가 프로필 `default`다. 기본 프로필은 `default.profile`. 이 설정에는 비밀 값이 없다(키 파일 경로만 다룬다).
-- `config schema|get|export|apply`는 `ga4-cli` 없이 동작한다. `config verify [--profile <이름>]`만 `ga4-cli account summaries`를 실행해 연결을 확인한다(실패는 `ok:false`, 종료 코드 0).
+- `config schema`의 `auth`(계정을 잇는 방식): `login` 「구글 로그인」(넣는 칸 없음) · `key` 「서비스 계정 키」(`credentials_file`). 로그인의 `ready`·`ready_services`·`not_ready_reason`은 `ga4-cli auth builtin`의 답이다.
+- 칸: `credentials_file`(file — 있으면 로그인보다 먼저 쓴다)·`default_property`(text)·`refresh_token`(secret, 로그인이 채운다).
+- 프로필은 `profiles.<이름>`이고, `profiles.default`가 없으면 `default` 구획의 칸이 프로필 `default`다. 기본 프로필은 `default.profile`.
+- 로그인 토큰의 프로필은 `builtin_client: true`로 적는다. `HIVE_CLI_CONFIG`가 있으면 파일 대신 그 내용을 `GA4_CLI_CONFIG_DATA`로 `ga4-cli`에 넘긴다(디스크에 쓰지 않음). `config export`는 `ga4-cli`가 가진 토큰을 프로필마다 싣고, `config get`은 토큰을 내지 않는다.
+- `config get|apply`는 `ga4-cli` 없이 동작한다(로그인 준비 여부와 `export`의 토큰만 CLI에 묻는다). `config verify [--profile <이름>]`만 `ga4-cli account summaries`를 실행해 연결을 확인한다(실패는 `ok:false`, 종료 코드 0).
 - `apply`: 들어온 프로필 집합이 곧 설정이다(없는 프로필은 지우고 이름이 바뀐 것은 새 이름으로 쓴다). `values`·`secrets`에 키가 없으면 기존 값을 유지하고 빈 문자열은 지운다(필수 칸은 오류). 새 프로필에 필수 값이 없으면 아무것도 쓰지 않고 오류다. 스키마 밖의 키·주석은 그대로 두고, 결과가 지금과 같으면 쓰지 않으며(`changed:[]`, `backup:""`), 바꿀 때는 `<경로>.bak-<YYYYMMDDHHMMSS>`로 백업한다. 새 파일은 권한 600이다.

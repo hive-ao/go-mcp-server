@@ -24,7 +24,7 @@ func TestYAMLHooks(t *testing.T) {
 			{ConfigField: ConfigField{Key: "host", Kind: "text"}},
 			{ConfigField: ConfigField{Key: "tenant", Kind: "text"}},
 		},
-		Declared: func(e *yaml.Node) bool { return YAMLScalarOf(e, "marked") != "" },
+		Declared: func(_, e *yaml.Node) bool { return YAMLScalarOf(e, "marked") != "" },
 		Fill:     func(_, _ *yaml.Node, v map[string]string) { v["tenant"] = "shared" },
 		Finish: func(_, _ *yaml.Node, _ bool, old, now map[string]string) {
 			switch {

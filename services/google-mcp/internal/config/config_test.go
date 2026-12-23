@@ -43,8 +43,8 @@ func TestConfigContract(t *testing.T) {
 			Values:  map[string]string{"client_id": "app-w"},
 			Secrets: map[string]string{"client_secret": "cs-w", "refresh_token": "rt-w"},
 		},
-		// Without the shared app a profile needs its own client.
-		Bad: func(p *climcp.ConfigProfile) { delete(p.Values, "client_id") },
+		// An own client needs both halves.
+		Bad: func(p *climcp.ConfigProfile) { delete(p.Secrets, "client_secret") },
 	})
 }
 

@@ -63,6 +63,11 @@ type ConfigAuth struct {
 	Fields []string `json:"fields"`
 	Fills  []string `json:"fills,omitempty"`
 	Ready  bool     `json:"ready"`
+	// ReadyServices names the services a login can be asked for right now, and
+	// NotReadyReason says why there is none: "preparing" (not opened yet) or
+	// "unreachable" (the login service cannot be reached).
+	ReadyServices  []string `json:"ready_services,omitempty"`
+	NotReadyReason string   `json:"not_ready_reason,omitempty"`
 }
 
 // KeyAuth is the ready method that connects with the values of fields.
