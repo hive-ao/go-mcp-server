@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-23 (google-mcp 구글 광고 조회)
+- `google-mcp`에 `ads_accounts`·`ads_campaigns`·`ads_report`·`ads_query`(모두 조회, 101개 → 105개)와 권한 칸 `scope_ads`(`readonly`만, 기본 고르지 않음). `ads` 명령이 든 `google-cli`가 필요하다. 상세는 `changelog/20261223.md`.
+
 ## 2026-12-23 (google·youtube·ga4 구글 로그인, 구글 서비스 도구)
 - 세 MCP가 키·클라이언트 ID 없이 「구글 로그인」(하이브 클라우드)으로 연결되고 프로필마다 다른 계정을 쓴다. `config schema`의 `auth`에 `ready_services`·`not_ready_reason`. google-mcp에 문서·스프레드시트·프레젠테이션·할일·연락처·설문지·미트·서치콘솔 도구 31개. 상세는 `changelog/20261223.md`.
 

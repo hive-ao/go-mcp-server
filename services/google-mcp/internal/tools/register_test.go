@@ -173,6 +173,12 @@ var argCases = []argCase{
 	{"searchconsole_sites", map[string]any{}, "searchconsole sites"},
 	{"searchconsole_query", map[string]any{"site": "sc-domain:x.com", "from": "2026-01-01", "to": "2026-01-31", "dimensions": []string{"query", "page"}, "type": "web", "max": 5, "page_token": "5"}, "searchconsole query --from 2026-01-01 --to 2026-01-31 --dimensions query,page --type web --max 5 --page-token 5 -- sc-domain:x.com"},
 	{"api_get", map[string]any{"api": "sheets", "path": "spreadsheets/s1"}, "api spreadsheets/s1 --api sheets"},
+	{"ads_accounts", map[string]any{}, "ads accounts"},
+	{"ads_accounts", map[string]any{"under": "123-456-7890", "page_token": "p"}, "ads accounts --under 123-456-7890 --page-token p"},
+	{"ads_campaigns", map[string]any{"customer_id": "1234567890", "login_customer_id": "999", "page_token": "p"}, "ads campaigns --login-customer-id 999 --page-token p -- 1234567890"},
+	{"ads_report", map[string]any{"customer_id": "1234567890", "from": "2026-01-01", "to": "2026-01-31", "by": "date", "login_customer_id": "999", "page_token": "p"}, "ads report --from 2026-01-01 --to 2026-01-31 --by date --login-customer-id 999 --page-token p -- 1234567890"},
+	{"ads_query", map[string]any{"customer_id": "1234567890", "query": "SELECT campaign.id FROM campaign", "login_customer_id": "999", "page_token": "p"}, "ads query --login-customer-id 999 --page-token p -- 1234567890 SELECT campaign.id FROM campaign"},
+	{"api_get", map[string]any{"api": "ads", "path": "customers:listAccessibleCustomers"}, "api customers:listAccessibleCustomers --api ads"},
 }
 
 // cliCommands is every google-cli command that returns data and is meant for
@@ -203,6 +209,7 @@ var cliCommands = []string{
 	"forms view", "forms responses", "forms create",
 	"meet create", "meet view", "meet record list", "meet record view", "meet record participants",
 	"searchconsole sites", "searchconsole query",
+	"ads accounts", "ads campaigns", "ads report", "ads query",
 }
 
 func callTool(t *testing.T, s *mcp.ClientSession, name string, in map[string]any) (*mcp.CallToolResult, string) {

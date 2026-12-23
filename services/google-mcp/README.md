@@ -1,8 +1,8 @@
 # google-mcp
 
-`google-cli`(`go-platform-cli`의 `cli/google`)를 MCP 서버로 감싼다. 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json`으로 서브프로세스 실행해 결과를 MCP 툴 응답으로 바꾼다. `google-cli`는 구글 워크스페이스 REST API — 지메일·챗·캘린더·드라이브·킵·문서·스프레드시트·프레젠테이션·할일·연락처·설문지·미트·서치콘솔 — 를 다룬다.
+`google-cli`(`go-platform-cli`의 `cli/google`)를 MCP 서버로 감싼다. 소스를 재사용하지 않고, 설치된 바이너리를 `--agent --json`으로 서브프로세스 실행해 결과를 MCP 툴 응답으로 바꾼다. `google-cli`는 구글 워크스페이스 REST API — 지메일·챗·캘린더·드라이브·킵·문서·스프레드시트·프레젠테이션·할일·연락처·설문지·미트·서치콘솔 — 와 구글 광고(조회만)를 다룬다.
 
-## 툴 (101개 — 전부 CLI 명령 하나에 하나)
+## 툴 (105개 — 전부 CLI 명령 하나에 하나)
 
 | 구분 | 툴 |
 |---|---|
@@ -14,7 +14,8 @@
 | 문서·스프레드시트·프레젠테이션 | `docs_view\|create\|append` · `sheets_view\|create\|read\|write\|append` · `slides_view\|create\|replace` |
 | 할일·연락처 | `tasks_lists` · `tasks_list\|add\|done` · `contacts_list\|search\|view\|create\|update` |
 | 설문지·미트·서치콘솔 | `forms_view\|responses\|create` · `meet_create\|view` · `meet_record_list\|view\|participants` · `searchconsole_sites\|query` |
-| 범용 | `auth_status` · `api_get`(`api`: gmail·chat·calendar·drive·keep·docs·sheets·slides·tasks·contacts·forms·meet·searchconsole) · `api_write`(POST·PUT·PATCH, 기본 막힘) |
+| 광고(조회만) | `ads_accounts` · `ads_campaigns` · `ads_report` · `ads_query` |
+| 범용 | `auth_status` · `api_get`(`api`: gmail·chat·calendar·drive·keep·docs·sheets·slides·tasks·contacts·forms·meet·searchconsole·ads — ads는 `api_get`만) · `api_write`(POST·PUT·PATCH, 기본 막힘) |
 | 기본으로 막힘 | `gmail_send` · `gmail_draft_send` · `gmail_message_delete` · `gmail_draft_delete` · `gmail_label_delete` · `chat_message_send\|update\|delete` · `calendar_event_delete` · `calendar_event_create\|quick\|update\|respond`(`notify`가 `none`이 아닐 때) · `drive_delete` · `drive_empty_trash` · `drive_permission_delete` · `drive_permission_share`(`type` domain·anyone, `notify`일 때) · `keep_note_delete` · `tasks_delete` · `meet_create`(`access` open일 때) · `api_write` |
 
 - 모든 툴은 `profile`(구글 계정 이름, `google-cli --profile`)을 받는다. 비우면 기본 계정이다.
@@ -52,6 +53,7 @@ google-cli:
 | `scope_gmail` | choice | `readonly`·`compose`·`modify`·`write` — 로그인에서 동의받을 범위 |
 | `scope_calendar` · `scope_chat` · `scope_keep` | choice | `readonly`·`write` |
 | `scope_drive` | choice | `readonly`·`file`·`write` |
+| `scope_ads` | choice | `readonly`만. 기본은 고르지 않음. 구글은 광고 권한을 읽기·쓰기로 나누지 않지만 하이브는 조회만 한다 |
 | `scope_docs` · `scope_sheets` · `scope_slides` · `scope_tasks` · `scope_contacts` · `scope_forms` · `scope_meet` · `scope_searchconsole` | choice | `readonly`·`write` |
 
 ### 연결 방식 (`config schema`의 `auth`)
@@ -68,7 +70,7 @@ google-cli:
 - 로그인은 `google-cli auth login --profile <이름>`(브라우저). 그 뒤 `config export`가 토큰을 그 프로필의 `refresh_token`에 싣는다. 설정이 이름 붙이지 않은 클라이언트(`client_secret.json`)로 받은 토큰은 옮겨도 쓸 수 없어 싣지 않는다. `config get`은 토큰을 내지 않는다.
 - `verify`: 고른 프로필만 본다. 비어 있는 칸이 있으면 `ok:false`와 `detail.missing`·로그인 안내(구글 로그인 프로필은 클라이언트 칸을 세지 않는다). 모두 있으면 `google-cli auth status --verify`로 액세스 토큰을 실제로 받아 본다.
 - 범위를 바꾸면 다시 로그인해야 새 동의가 적용된다.
-- 필요한 `google-cli`: 하이브 클라우드 로그인과 새 서비스 명령이 있는 판(go-platform-cli의 2026-12-23 변경 이후).
+- 필요한 `google-cli`: 하이브 클라우드 로그인과 새 서비스 명령이 있는 판(go-platform-cli의 2026-12-23 변경 이후). 광고 도구는 `ads` 명령이 든 판(go-platform-cli `3651ec4` 이후)이 필요하다.
 
 ## 환경변수
 

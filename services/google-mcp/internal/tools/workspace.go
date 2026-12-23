@@ -245,6 +245,60 @@ type SearchConsoleQueryInput struct {
 	Type       string   `json:"type,omitempty" jsonschema:"web (default) | image | video | news | discover | googleNews"`
 }
 
+// AdsAccountsInput is the input for ads_accounts.
+type AdsAccountsInput struct {
+	climcp.ProfileInput
+	Under     string `json:"under,omitempty" jsonschema:"manager account ID: list it and every account below it, with names and currencies"`
+	PageToken string `json:"page_token,omitempty" jsonschema:"nextPageToken of the previous result (only with under)"`
+}
+
+// AdsAccountInput addresses one Google Ads account.
+type AdsAccountInput struct {
+	climcp.ProfileInput
+	Customer        string `json:"customer_id" jsonschema:"Google Ads account ID from ads_accounts, e.g. 123-456-7890"`
+	LoginCustomerID string `json:"login_customer_id,omitempty" jsonschema:"manager account ID, when the account is reached through one"`
+	PageToken       string `json:"page_token,omitempty" jsonschema:"nextPageToken of the previous result"`
+}
+
+func (in AdsAccountInput) args(args []string) []string {
+	args = appendString(args, "--login-customer-id", in.LoginCustomerID)
+	return appendString(args, "--page-token", in.PageToken)
+}
+
+// AdsReportInput is the input for ads_report.
+type AdsReportInput struct {
+	AdsAccountInput
+	From string `json:"from" jsonschema:"start date YYYY-MM-DD"`
+	To   string `json:"to" jsonschema:"end date YYYY-MM-DD (inclusive)"`
+	By   string `json:"by,omitempty" jsonschema:"campaign (default) | date | account"`
+}
+
+// AdsQueryInput is the input for ads_query.
+type AdsQueryInput struct {
+	AdsAccountInput
+	Query string `json:"query" jsonschema:"GAQL, e.g. SELECT campaign.name, metrics.cost_micros, customer.currency_code FROM campaign WHERE segments.date DURING LAST_7_DAYS"`
+}
+
+// registerAds registers the Google Ads tools. All of them only read: changing
+// ads spends money, and Google's permission does not split reading from writing.
+func registerAds(s *mcp.Server, bin string) {
+	reg(s, bin, "ads_accounts", "List the Google Ads accounts I can see (IDs only, unless under names a manager account)", func(in AdsAccountsInput) []string {
+		args := appendString([]string{"ads", "accounts"}, "--under", in.Under)
+		return appendString(args, "--page-token", in.PageToken)
+	})
+	reg(s, bin, "ads_campaigns", "List the campaigns of a Google Ads account: status, channel and budget", func(in AdsAccountInput) []string {
+		return positional(in.args([]string{"ads", "campaigns"}), in.Customer)
+	})
+	reg(s, bin, "ads_report", "Google Ads performance over a period: impressions, clicks, cost and conversions", func(in AdsReportInput) []string {
+		args := []string{"ads", "report", "--from", in.From, "--to", in.To}
+		args = appendString(args, "--by", in.By)
+		return positional(in.args(args), in.Customer)
+	})
+	reg(s, bin, "ads_query", "Run a read-only Google Ads query (GAQL); …Micros fields also come as amounts in the account currency", func(in AdsQueryInput) []string {
+		return positional(in.args([]string{"ads", "query"}), in.Customer, in.Query)
+	})
+}
+
 // regValues registers a tool that writes a grid of values: the rows travel as a
 // JSON file, which keeps numbers and booleans as they are. The file path has to
 // be the last argument, so the positionals are checked instead of being put

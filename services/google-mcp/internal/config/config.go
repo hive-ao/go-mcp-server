@@ -31,6 +31,7 @@ var services = []struct{ name, label string }{
 	{"gmail", "지메일 범위"}, {"calendar", "캘린더 범위"}, {"drive", "드라이브 범위"}, {"chat", "챗 범위"}, {"keep", "킵 범위"},
 	{"docs", "문서 범위"}, {"sheets", "스프레드시트 범위"}, {"slides", "프레젠테이션 범위"}, {"tasks", "할일 범위"},
 	{"contacts", "연락처 범위"}, {"forms", "설문지 범위"}, {"meet", "미트 범위"}, {"searchconsole", "서치콘솔 범위"},
+	{"ads", "광고 범위"},
 }
 
 // scopeField is one product's consent level, stored as default.scopes.<service>.
@@ -38,6 +39,9 @@ func scopeField(service, label string, levels ...string) climcp.YAMLField {
 	help := "로그인에서 받을 수준 — 비우면 구글 로그인은 고른 서비스만 받는다(하나도 안 고르면 캘린더만). 바꾸면 다시 로그인한다"
 	if service == "keep" {
 		help = "내 클라이언트 로그인에서만 고를 수 있다(워크스페이스 관리자 전용). 바꾸면 다시 로그인한다"
+	}
+	if service == "ads" {
+		help = "구글은 광고 권한을 읽기·쓰기로 나누지 않지만 하이브는 조회만 한다. 고르지 않으면 받지 않는다. 바꾸면 다시 로그인한다"
 	}
 	return climcp.YAMLField{
 		ConfigField: climcp.ConfigField{Key: "scope_" + service, Label: label, Kind: "choice", Choices: levels, Help: help},
@@ -83,6 +87,8 @@ func New(bin, path string) *Config {
 			levels = []string{"readonly", "compose", "modify", "write"}
 		case "drive":
 			levels = []string{"readonly", "file", "write"}
+		case "ads":
+			levels = []string{"readonly"}
 		}
 		y.Fields = append(y.Fields, scopeField(s.name, s.label, levels...))
 		names = append(names, s.name)

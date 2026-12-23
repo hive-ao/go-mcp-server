@@ -108,6 +108,9 @@ func TestSchemaDeclaresSecretFieldsAndScopeChoices(t *testing.T) {
 	if got := strings.Join(fields["scope_gmail"].Choices, ","); got != "readonly,compose,modify,write" {
 		t.Errorf("gmail choices = %s", got)
 	}
+	if ads := fields["scope_ads"]; ads.Kind != "choice" || strings.Join(ads.Choices, ",") != "readonly" || !strings.Contains(ads.Help, "하이브는 조회만 한다") {
+		t.Errorf("ads scope = %+v", ads)
+	}
 	if !s.Profiles {
 		t.Error("each account is a profile: profiles must be true")
 	}
