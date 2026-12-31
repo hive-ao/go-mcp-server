@@ -110,8 +110,8 @@ CLI가 정한 설정 모양은 `profiles.<이름>`이고 지금 `default` 구획
 | 1 | `auth` 틀과 전 래퍼의 지금 방식 | 없음 |
 | 1.5 | `pkg/climcp` 프로필 안 구획·토큰 되가져오기 공용 | 1단계 |
 | 2 | google 로그인(`#df5af70b`) | 1.5단계, `#46ddd244` |
-| 미룸 | youtube·m365·github·gitlab 로그인 | go-platform-cli `#f3651331`·`#5fe55b3c` |
-| 미룸 | ga4 로그인(`#a42173bb`) | go-platform-cli `#606ca322` |
+| 끝 | youtube·ga4 로그인(`#39b08c8e`) | 없음 |
+| 미룸 | m365·github·gitlab 로그인(원 요구 `#029a3172`가 갖는다) | gitlab만 go-platform-cli `#5fe55b3c` |
 
 ## 릴리스 (`#4c855e11`)
 
@@ -163,4 +163,5 @@ CLI가 정한 설정 모양은 `profiles.<이름>`이고 지금 `default` 구획
 - [x] 1.5단계 — `4a65ee1`(`#ca60b7df`, 2026-12-22)
 - [x] 2단계 google — `7692fae`(`#df5af70b`, 2026-12-22). 실계정 로그인은 공용 앱 등록 뒤
 - [x] 릴리스 — google-mcp `v0.19.0`(`7fbbb5c`, `#4c855e11`, 2026-12-22), 탭 formula 0.19.0. 짝은 google-cli `v0.2.0`(`#5c32f91a`). 공용 앱 로그인은 `#085220e2` 뒤에 열린다
-- 미룸: youtube·m365·github·gitlab, ga4
+- [x] youtube·ga4 로그인 — `4053377`(`#39b08c8e`, 2026-12-23), `v0.20.0`에 실렸다. ga4는 하이브 클라우드 로그인과 서비스 계정 키 둘이다(`ga4-cli`에 「내 클라이언트로 로그인」이 없다)
+- 미룸: m365·github·gitlab — 사람이 다시 하자고 하면 「결정 2」와 「완료 기준 › 미룬 로그인」으로 새 할일을 `#029a3172`에서 잇는다. 본보기는 `pkg/climcp/hivelogin.go`와 `services/youtube-mcp/internal/config/config.go`. gitlab은 `#5fe55b3c`(gitlab-cli 로그인)가 먼저다
