@@ -68,6 +68,10 @@ type ConfigAuth struct {
 	// "unreachable" (the login service cannot be reached).
 	ReadyServices  []string `json:"ready_services,omitempty"`
 	NotReadyReason string   `json:"not_ready_reason,omitempty"`
+	// WebReturn says the login can be finished in a browser of another device
+	// (the CLI knows `auth login --return-to`). It tells what the CLI is able
+	// to do, not whether the login is open: Ready says that.
+	WebReturn bool `json:"web_return,omitempty"`
 }
 
 // KeyAuth is the ready method that connects with the values of fields.

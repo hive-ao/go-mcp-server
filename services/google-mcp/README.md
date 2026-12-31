@@ -64,7 +64,7 @@ google-cli:
 | `login` `id:own` 「내 클라이언트로 로그인」 | `client_id`·`client_secret` | 전부 |
 | `key` 「직접 만든 키」 | `client_id`·`client_secret`·`refresh_token` | 전부 |
 
-- **구글 로그인**은 하이브 클라우드를 거치는 로그인이다 — 키도 클라이언트 ID도 없다. 준비 여부는 `google-cli auth builtin`이 답한다: `ready:true`면 `ready_services`(지금 로그인할 수 있는 서비스), 아니면 `not_ready_reason`(`preparing` 아직 열리지 않음 · `unreachable` 하이브 클라우드에 닿지 않음). CLI가 없거나 옛 판이면 `ready:false`다.
+- **구글 로그인**은 하이브 클라우드를 거치는 로그인이다 — 키도 클라이언트 ID도 없다. 준비 여부는 `google-cli auth builtin`이 답한다: `ready:true`면 `ready_services`(지금 로그인할 수 있는 서비스), 아니면 `not_ready_reason`(`preparing` 아직 열리지 않음 · `unreachable` 하이브 클라우드에 닿지 않음). CLI가 없거나 옛 판이면 `ready:false`다. CLI가 `webReturn`을 답하면 구글 로그인에만 `web_return: true`가 붙는다(다른 기기 브라우저에서 로그인을 끝낼 수 있는 판이라는 뜻, `ready`와 무관).
 - 이 로그인으로 받은 토큰의 프로필은 `builtin_client: true`로 적는다(CLI가 하이브 클라우드로만 갱신한다). 로그인이 닫혀 있어도 토큰이 이미 있는 설정은 그대로 적히고, 그때는 CLI에 묻지 않는다. `client_id`를 채우면 지운다.
 - 받을 서비스는 권한 칸(`scope_*`)으로 고른다. 하나도 안 고르면 **캘린더만** 받는다. 킵은 자기 클라이언트로만 된다.
 - 로그인은 `google-cli auth login --profile <이름>`(브라우저). 그 뒤 `config export`가 토큰을 그 프로필의 `refresh_token`에 싣는다. 설정이 이름 붙이지 않은 클라이언트(`client_secret.json`)로 받은 토큰은 옮겨도 쓸 수 없어 싣지 않는다. `config get`은 토큰을 내지 않는다.

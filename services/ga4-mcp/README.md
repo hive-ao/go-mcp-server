@@ -85,7 +85,7 @@ ga4-cli account summaries   # 계정·속성이 나오면 성공
 
 `ga4-mcp config <하위>`는 MCP 서버가 아니라 설정 명령이다(첫 인자가 `config`일 때만). 하이브가 `ga4-cli`의 설정 파일(`~/.ga4-cli/config.yaml`)을 제어·보관하는 표준 접점이며, MCP 도구로는 노출하지 않는다. 입출력은 JSON 한 덩어리(표준 출력)이고 비밀은 표준 입력으로만 받는다. 오류는 종료 코드 ≠ 0과 `{"error":{"code","message"}}`다. `--config <경로>`로 파일 경로를 바꿀 수 있다.
 
-- `config schema`의 `auth`(계정을 잇는 방식): `login` 「구글 로그인」(넣는 칸 없음) · `key` 「서비스 계정 키」(`credentials_file`). 로그인의 `ready`·`ready_services`·`not_ready_reason`은 `ga4-cli auth builtin`의 답이다.
+- `config schema`의 `auth`(계정을 잇는 방식): `login` 「구글 로그인」(넣는 칸 없음) · `key` 「서비스 계정 키」(`credentials_file`). 로그인의 `ready`·`ready_services`·`not_ready_reason`은 `ga4-cli auth builtin`의 답이다. CLI가 `webReturn`을 답하면 구글 로그인에만 `web_return: true`가 붙는다(다른 기기 브라우저에서 로그인을 끝낼 수 있는 판이라는 뜻, `ready`와 무관).
 - 칸: `credentials_file`(file — 있으면 로그인보다 먼저 쓴다)·`default_property`(text)·`refresh_token`(secret, 로그인이 채운다).
 - 프로필은 `profiles.<이름>`이고, `profiles.default`가 없으면 `default` 구획의 칸이 프로필 `default`다. 기본 프로필은 `default.profile`.
 - 로그인 토큰의 프로필은 `builtin_client: true`로 적는다. `HIVE_CLI_CONFIG`가 있으면 파일 대신 그 내용을 `GA4_CLI_CONFIG_DATA`로 `ga4-cli`에 넘긴다(디스크에 쓰지 않음). `config export`는 `ga4-cli`가 가진 토큰을 프로필마다 싣고, `config get`은 토큰을 내지 않는다.

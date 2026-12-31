@@ -76,6 +76,46 @@ func TestSchemaSaysWhetherTheLoginIsOpen(t *testing.T) {
 	}
 }
 
+// A CLI that can finish the login in another browser is told on the Hive Cloud
+// login only, open or not; otherwise the schema has no such key at all.
+func TestSchemaSaysTheLoginReturnsToAnotherBrowser(t *testing.T) {
+	schema := func(bin string) string {
+		t.Helper()
+		data, err := json.Marshal(New(bin, "").Schema())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	with := func(answer, webReturn string) string {
+		return strings.TrimSuffix(answer, "}") + `,"webReturn":` + webReturn + "}"
+	}
+	for name, answer := range map[string]string{"open": open, "closed": closed} {
+		old := schema(hiveCLI(t, answer))
+		if strings.Contains(old, "web_return") {
+			t.Errorf("%s, older CLI: %s", name, old)
+		}
+		if got := schema(hiveCLI(t, with(answer, "false"))); got != old {
+			t.Errorf("%s, false:\n%s\n%s", name, got, old)
+		}
+		bin := hiveCLI(t, with(answer, "true"))
+		if login := New(bin, "").Schema().Auth[0]; login.Label != climcp.HiveLoginLabel || !login.WebReturn {
+			t.Errorf("%s, true: %+v", name, login)
+		}
+		// Exactly one method gains the key and nothing else changes, the
+		// standard number and the other methods included.
+		got := schema(bin)
+		if strings.Count(got, `,"web_return":true`) != 1 || strings.Replace(got, `,"web_return":true`, "", 1) != old {
+			t.Errorf("%s, true:\n%s\n%s", name, got, old)
+		}
+	}
+	for name, bin := range map[string]string{"no CLI": "", "missing CLI": filepath.Join(t.TempDir(), "none")} {
+		if got := schema(bin); strings.Contains(got, "web_return") {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+}
+
 // Two accounts that logged in come out of export with their own tokens, and a
 // process given only HIVE_CLI_CONFIG marks both as Hive Cloud logins, even
 // while the login is not reachable and without asking the CLI.

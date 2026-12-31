@@ -36,11 +36,13 @@ const builtinTimeout = 5 * time.Second
 
 // LoginReadiness is what `auth builtin` of a CLI answers: whether Hive Cloud
 // login is open now, for which services, and if not why ("preparing" or
-// "unreachable").
+// "unreachable"), and whether the login can return to another browser.
 type LoginReadiness struct {
 	Ready    bool     `json:"builtinClientReady"`
 	Services []string `json:"readyServices"`
 	Reason   string   `json:"notReadyReason"`
+	// WebReturn is absent from a CLI that cannot do it.
+	WebReturn bool `json:"webReturn"`
 }
 
 // HiveLoginOptions is what differs between the CLIs that sign in through Hive
@@ -116,7 +118,7 @@ func (h *HiveLogin) Readiness() LoginReadiness {
 // methods lists the ways of connecting. ready is the login's readiness.
 func (h *HiveLogin) methods(ready LoginReadiness) []ConfigAuth {
 	token := []string{refreshTokenKey}
-	login := ConfigAuth{Method: AuthLogin, Label: HiveLoginLabel, Fills: token, Ready: ready.Ready}
+	login := ConfigAuth{Method: AuthLogin, Label: HiveLoginLabel, Fills: token, Ready: ready.Ready, WebReturn: ready.WebReturn}
 	if ready.Ready {
 		login.ReadyServices = ready.Services
 	} else {

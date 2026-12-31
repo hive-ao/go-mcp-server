@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-31 (google·youtube·ga4 로그인의 web_return)
+- `google-cli`·`youtube-cli`·`ga4-cli`가 다른 기기 브라우저 로그인을 알면 `config schema`의 구글 로그인에 `web_return: true`가 붙는다. 상세는 `changelog/20261231.md`.
+
 ## 2026-12-23 (google-mcp 구글 광고 조회)
 - `google-mcp`에 `ads_accounts`·`ads_campaigns`·`ads_report`·`ads_query`(모두 조회, 101개 → 105개)와 권한 칸 `scope_ads`(`readonly`만, 기본 고르지 않음). `ads` 명령이 든 `google-cli`가 필요하다. 상세는 `changelog/20261223.md`.
 
