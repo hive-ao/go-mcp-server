@@ -164,5 +164,5 @@ CLI가 정한 설정 모양은 `profiles.<이름>`이고 지금 `default` 구획
 - [x] 2단계 google — `7692fae`(`#df5af70b`, 2026-12-22). 실계정 로그인은 공용 앱 등록 뒤
 - [x] 릴리스 — google-mcp `v0.19.0`(`7fbbb5c`, `#4c855e11`, 2026-12-22), 탭 formula 0.19.0. 짝은 google-cli `v0.2.0`(`#5c32f91a`). 공용 앱 로그인은 `#085220e2` 뒤에 열린다
 - [x] youtube·ga4 로그인 — `4053377`(`#39b08c8e`, 2026-12-23), `v0.20.0`에 실렸다. ga4는 하이브 클라우드 로그인과 서비스 계정 키 둘이다(`ga4-cli`에 「내 클라이언트로 로그인」이 없다)
-- [ ] 다른 기기 브라우저 로그인 표시(`web_return`) — 코드는 `3f57faf`(`#9caeb45e`, 2026-12-31)로 끝났고 릴리스 전이다. 릴리스 허락은 결정 `67add20b`(이 변경에 한함)로 받았다. 차례: hive-cloud 운영 배포 → google·youtube·ga4 CLI 릴리스(go-platform-cli 계획자, `#f48f842d` — 코드는 병합됨) → 이 저장소 릴리스(이 경로 계획자). CLI 릴리스 소식은 `#f48f842d` 스레드로 온다. 내기 직전에 `git log origin/main..main`으로 다른 변경이 섞였는지 잰다
+- [x] 다른 기기 브라우저 로그인 표시(`web_return`) — `3f57faf`(`#9caeb45e`), `v0.21.0`(`474360f`, 2026-12-31, 결정 `67add20b`)에 실렸다. 짝은 google-cli `v0.4.0`·youtube-cli `v0.7.0`·ga4-cli `v0.6.0`. 공개된 darwin-arm64 파일로 세 MCP의 「구글 로그인」에만 `web_return: true`가 나오는 것을 확인했다. 탭 formula는 올리지 않았다. 폰에서 끝까지 되는지는 하이브 쪽 `#2eab518a`가 잰다
 - 미룸: m365·github·gitlab — 사람이 다시 하자고 하면 「결정 2」와 「완료 기준 › 미룬 로그인」으로 새 할일을 `#029a3172`에서 잇는다. 본보기는 `pkg/climcp/hivelogin.go`와 `services/youtube-mcp/internal/config/config.go`. gitlab은 `#5fe55b3c`(gitlab-cli 로그인)가 먼저다
