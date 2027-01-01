@@ -68,7 +68,7 @@ google-cli:
 - 이 로그인으로 받은 토큰의 프로필은 `builtin_client: true`로 적는다(CLI가 하이브 클라우드로만 갱신한다). 로그인이 닫혀 있어도 토큰이 이미 있는 설정은 그대로 적히고, 그때는 CLI에 묻지 않는다. `client_id`를 채우면 지운다.
 - 받을 서비스는 권한 칸(`scope_*`)으로 고른다. 하나도 안 고르면 **캘린더만** 받는다. 킵은 자기 클라이언트로만 된다.
 - 로그인은 `google-cli auth login --profile <이름>`(브라우저). 그 뒤 `config export`가 토큰을 그 프로필의 `refresh_token`에 싣는다. 설정이 이름 붙이지 않은 클라이언트(`client_secret.json`)로 받은 토큰은 옮겨도 쓸 수 없어 싣지 않는다. `config get`은 토큰을 내지 않는다.
-- `verify`: 고른 프로필만 본다. 비어 있는 칸이 있으면 `ok:false`와 `detail.missing`·로그인 안내(구글 로그인 프로필은 클라이언트 칸을 세지 않는다). 모두 있으면 `google-cli auth status --verify`로 액세스 토큰을 실제로 받아 본다.
+- `verify`: 고른 프로필만 본다. 비어 있는 칸이 있으면 `ok:false`와 `detail.missing`·로그인 안내(구글 로그인 프로필은 클라이언트 칸을 세지 않는다). 모두 있으면 `google-cli auth status --verify`로 액세스 토큰을 실제로 받아 본다. 확인되면 계정 이메일을 `detail.email`로 알린다 — `gmail profile` → `calendar list`의 기본 캘린더 → `drive about` 차례로 읽고, 어느 것도 이메일을 주지 않거나 시간(명령 3초·전체 6초·확인 시작부터 15초)이 지나면 칸만 빠지고 `ok`는 그대로다.
 - 범위를 바꾸면 다시 로그인해야 새 동의가 적용된다.
 - 필요한 `google-cli`: 하이브 클라우드 로그인과 새 서비스 명령이 있는 판(go-platform-cli의 2026-12-23 변경 이후). 광고 도구는 `ads` 명령이 든 판(go-platform-cli `3651ec4` 이후)이 필요하다.
 

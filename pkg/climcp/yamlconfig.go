@@ -134,6 +134,10 @@ type YAMLConfig struct {
 	Bin        string
 	VerifyArgs []string
 	DetailKeys []string
+	// Email asks the CLI whose account a verified profile is; Verify puts the
+	// answer into detail.email ("" leaves it out). run calls Bin with the same
+	// --config and --profile as the check. Optional.
+	Email func(ctx context.Context, run CLIRunner) string
 
 	// Path is the config file; empty means ~/<HomeRel>. ExplicitPath is true
 	// when the user gave it, so Verify hands the same file to the CLI.
@@ -143,7 +147,18 @@ type YAMLConfig struct {
 	Now func() time.Time
 }
 
+// CLIRunner runs one command of an original CLI and returns its data.
+type CLIRunner func(ctx context.Context, args ...string) (json.RawMessage, error)
+
 const yamlDefaultProfile = "default"
+
+// Time limits of the email lookup. Hive gives up on the whole `config verify`
+// after 20 seconds, so the lookup also ends emailDeadline after the check began.
+const (
+	emailTimeout  = 6 * time.Second
+	emailCommand  = 3 * time.Second
+	emailDeadline = 15 * time.Second
+)
 
 type yamlProfile map[string]string
 
@@ -687,7 +702,9 @@ func (y *YAMLConfig) Verify(ctx context.Context, profile string) (ConfigVerifyRe
 	if profile != "" && !y.noProfiles() {
 		args = append(args, "--profile", profile)
 	}
+	base := args[:len(args):len(args)]
 	args = append(args, y.VerifyArgs...)
+	start := time.Now()
 	data, err := Run(ctx, y.Bin, args)
 	if err != nil {
 		return ConfigVerifyResult{OK: false, Message: err.Error()}, nil
@@ -705,7 +722,35 @@ func (y *YAMLConfig) Verify(ctx context.Context, profile string) (ConfigVerifyRe
 			res.Detail = detail
 		}
 	}
+	if email := y.email(ctx, start, base); email != "" {
+		if res.Detail == nil {
+			res.Detail = map[string]any{}
+		}
+		res.Detail["email"] = email
+	}
 	return res, nil
+}
+
+// email runs the Email hook within its time limits. base is the --config and
+// --profile of the check, start the time the check began.
+func (y *YAMLConfig) email(ctx context.Context, start time.Time, base []string) string {
+	if y.Email == nil {
+		return ""
+	}
+	deadline := time.Now().Add(emailTimeout)
+	if last := start.Add(emailDeadline); last.Before(deadline) {
+		deadline = last
+	}
+	ctx, cancel := context.WithDeadline(ctx, deadline)
+	defer cancel()
+	if ctx.Err() != nil {
+		return ""
+	}
+	return y.Email(ctx, func(ctx context.Context, args ...string) (json.RawMessage, error) {
+		ctx, cancel := context.WithTimeout(ctx, emailCommand)
+		defer cancel()
+		return Run(ctx, y.Bin, append(base, args...))
+	})
 }
 
 // YAMLMapGet returns m[key] of a mapping node, or nil.

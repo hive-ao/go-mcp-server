@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2027-01-01 (google-mcp 계정 이메일)
+- `google-mcp config verify`가 연결한 구글 계정의 이메일을 `detail.email`로 알린다. 상세는 `changelog/20270101.md`.
+
 ## 2026-12-31 (google·youtube·ga4 로그인의 web_return)
 - `google-cli`·`youtube-cli`·`ga4-cli`가 다른 기기 브라우저 로그인을 알면 `config schema`의 구글 로그인에 `web_return: true`가 붙는다. 상세는 `changelog/20261231.md`.
 

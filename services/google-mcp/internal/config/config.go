@@ -13,6 +13,8 @@ package config
 
 import (
 	"context"
+	"encoding/json"
+	"net/mail"
 	"strings"
 
 	"github.com/hive-ao/go-mcp-server/pkg/climcp"
@@ -71,6 +73,7 @@ func New(bin, path string) *Config {
 		Bin:          bin,
 		VerifyArgs:   []string{"auth", "status", "--verify"},
 		DetailKeys:   []string{},
+		Email:        accountEmail,
 		Path:         path,
 		ExplicitPath: path != "",
 		Fields: []climcp.YAMLField{
@@ -102,6 +105,65 @@ func New(bin, path string) *Config {
 			{Method: climcp.AuthKey, Label: "직접 만든 키", Fields: []string{"client_id", "client_secret", "refresh_token"}, Ready: true},
 		},
 	})}
+}
+
+// emailSources are the read commands that name the account, in the order tried:
+// a connection may allow any one of the three services (calendar alone when no
+// scope was chosen).
+var emailSources = []struct {
+	args []string
+	pick func(data []byte) string
+}{
+	{[]string{"gmail", "profile"}, func(data []byte) string {
+		var v struct {
+			EmailAddress string `json:"emailAddress"`
+		}
+		_ = json.Unmarshal(data, &v)
+		return v.EmailAddress
+	}},
+	{[]string{"calendar", "list"}, func(data []byte) string {
+		var v struct {
+			Calendars []struct {
+				ID      string `json:"id"`
+				Primary bool   `json:"primary"`
+			} `json:"calendars"`
+		}
+		_ = json.Unmarshal(data, &v)
+		for _, c := range v.Calendars {
+			if c.Primary {
+				return c.ID
+			}
+		}
+		return ""
+	}},
+	{[]string{"drive", "about"}, func(data []byte) string {
+		var v struct {
+			User struct {
+				EmailAddress string `json:"emailAddress"`
+			} `json:"user"`
+		}
+		_ = json.Unmarshal(data, &v)
+		return v.User.EmailAddress
+	}},
+}
+
+// accountEmail is the email of the connected account, or "" when no command
+// gives a bare address before ctx ends.
+func accountEmail(ctx context.Context, run climcp.CLIRunner) string {
+	for _, s := range emailSources {
+		if ctx.Err() != nil {
+			break
+		}
+		data, err := run(ctx, s.args...)
+		if err != nil {
+			continue
+		}
+		email := s.pick(data)
+		if a, err := mail.ParseAddress(email); err == nil && a.Address == email {
+			return email
+		}
+	}
+	return ""
 }
 
 // Verify implements climcp.ConfigAdapter for one profile. A missing client or
